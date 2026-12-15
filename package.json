@@ -1,0 +1,35 @@
+{
+  "dependencies": {
+    "@tanstack/react-query": "^5.100.10",
+    "lucide-react": "0.469.0",
+    "react": "^19.2.5",
+    "react-dom": "^19.2.5",
+    "recharts": "^2.15.3"
+  },
+  "description": "Bicara — aplikasi belajar public speaking dari nol sampai bisa, untuk introvert yang grogi tampil di depan orang. Versi website mandiri (PWA), data tersimpan lokal di perangkat pengguna.",
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.13",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^4.7.0",
+    "tailwindcss": "^4.1.13",
+    "typescript": "^5.6.3",
+    "vite": "^6.4.6"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "bicara",
+  "private": true,
+  "scripts": {
+    "icons": "node scripts/generate-icons.mjs",
+    "predev": "node scripts/generate-icons.mjs",
+    "dev": "vite",
+    "prebuild": "node scripts/generate-icons.mjs",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}
