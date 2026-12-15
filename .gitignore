@@ -1,0 +1,59 @@
+# Bicara — file yang TIDAK boleh diunggah ke GitHub.
+# Yang diunggah hanya kode sumber, dokumen, dan ikon aplikasi.
+# Rahasia, data pengguna, rekaman, dan hasil build tidak ikut.
+
+# --- Rahasia ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*
+*secret*
+id_rsa*
+.netrc
+
+# --- Dependensi & hasil build ---
+node_modules/
+dist/
+*.zip
+.vite/
+*.tsbuildinfo
+coverage/
+
+# --- Data pengguna & rekaman (seharusnya tidak pernah ada di repo) ---
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+blobs/
+*.webm
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.m4a
+*.ogg
+
+# --- Log & file sementara ---
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+*.tmp
+*.temp
+*.swp
+*~
+tmp/
+temp/
+
+# --- Editor ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# --- Ikon PWA dibuat otomatis dari scripts/generate-icons.mjs ---
+public/icons/*.png
