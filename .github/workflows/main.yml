@@ -1,0 +1,55 @@
+name: Release Bicara
+
+# Jalan otomatis saat tag versi dibuat, misalnya: git tag v1.0.0
+# Hasilnya GitHub Release berisi bicara-dist.zip (paket hasil build
+# website, bukan APK Android).
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build dan lampirkan zip ke Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Siapkan Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install paket publik
+        run: npm ci
+
+      - name: Periksa tipe TypeScript
+        run: npm run typecheck
+
+      - name: Build produksi
+        run: npm run build
+
+      - name: Buat zip hasil build
+        run: |
+          cd dist
+          zip -r ../bicara-dist.zip . > /dev/null
+          cd ..
+          ls -lh bicara-dist.zip
+
+      - name: Buat/perbarui GitHub Release dan lampirkan zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" bicara-dist.zip --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" bicara-dist.zip \
+              --title "Bicara $GITHUB_REF_NAME" \
+              --notes "Paket hasil build website Bicara (PWA). Unduh bicara-dist.zip, ekstrak, lalu hosting isinya di server HTTPS (mis. Vercel/Netlify). Ini bukan APK Android. Untuk memakai seperti aplikasi di HP, buka alamat HTTPS-nya di Chrome lalu Install Bicara dari menu Pengaturan."
+          fi
+          
