@@ -154,3 +154,26 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px 
 .switch.on { background: #58cc02; border-color: #46a302; }
 .switch.on .switch-knob { transform: translateX(28px); color: #46a302; }
 @media (prefers-reduced-motion: reduce) { .switch-knob { transition: none; } }
+
+/* --- Parity Space: cast, penempatan, ukuran pas --- */
+.hud { gap: 10px; padding: 10px 14px; }
+.brand { font-size: 17px; line-height: 1.15; min-width: 0; }
+.hud-stats { flex: none; gap: 10px; white-space: nowrap; }
+.hud-stats span { white-space: nowrap; }
+.speech-row, .chat-row { align-items: flex-start; }
+.speech-row .avatar, .chat-row .avatar, .guru-head .avatar, .stage-title .avatar {
+  background: #eef2ff; border: 2px solid #e0e7ff; border-radius: 50%; padding: 2px;
+}
+.bubble.user .speech-name { color: #e0f2fe; }
+.big-btn { min-height: 52px; padding: 13px 16px; }
+.hero-btn { min-height: 52px; padding: 13px 20px; font-size: 17px; }
+.lesson-foot { display: flex; gap: 10px; align-items: center; }
+.lesson-foot .hero-btn { flex: 1; width: auto; margin: 10px 0; }
+.lesson-foot .ghost-btn { width: auto; flex: none; margin: 0; min-height: 52px; }
+.hero .hero-btn { min-height: 52px; }
+.audience { align-items: flex-start; }
+@media (max-width: 380px) {
+  .brand { font-size: 15px; }
+  .main { padding-left: 14px; padding-right: 14px; }
+  .hero { padding: 20px 14px; }
+}

@@ -4,7 +4,7 @@ import {
   Sparkles, Square, Star, Trash2, Trophy, UserRound, Video, Volume2, VolumeX,
 } from "lucide-react";
 import { CHAPTERS, LEVELS, MATERIALS, RESOURCES, TOPICS } from "./data";
-import { AUDIENCE_NAMES, BiboAvatar, CAST, GuruAvatar, NaraAvatar, PersonAvatar, RakaAvatar, SpeechRow } from "./Avatar";
+import { AUDIENCE_NAMES, BiboAvatar, CAST, GuruAvatar, PersonAvatar, RakaAvatar, SintaAvatar, SpeechRow } from "./Avatar";
 import { isInstalled, promptInstall } from "./pwa";
 import {
   isSoundEnabled, playSound, setRecordingActive, setSoundEnabled,
@@ -140,10 +140,10 @@ export function App() {
               <div key={ch.id} className="chapter">
                 <div className="chapter-head" style={{ background: ch.color }}>
                   {[
-                    <BiboAvatar key="b" mood="semangat" pose="bicara" size={44} />,
-                    <GuruAvatar key="g" mood="senang" pose="bicara" size={44} />,
-                    <NaraAvatar key="n" mood="semangat" pose="bicara" size={44} />,
-                    <RakaAvatar key="r" mood="bangga" pose="tepuk" size={44} />,
+                    <BiboAvatar key="b" mood="semangat" pose="bicara" size={48} />,
+                    <GuruAvatar key="g" mood="senang" pose="bicara" size={48} />,
+                    <RakaAvatar key="n" mood="semangat" pose="bicara" size={48} />,
+                    <SintaAvatar key="r" mood="bangga" pose="tepuk" size={48} />,
                   ][(ch.id - 1) % 4]}
                   <div className="chapter-head-text">
                     <strong>Bab {ch.id}: {ch.title}</strong>
@@ -213,7 +213,7 @@ export function App() {
 
       {lockedMsg && tab === "belajar" && (
         <div className="toast" role="status">
-          <BiboAvatar mood="grogi" pose="bicara" size={40} />
+          <BiboAvatar mood="grogi" pose="bicara" size={44} />
           <span>{lockedMsg}</span>
         </div>
       )}
@@ -272,11 +272,11 @@ function LevelSheet({ id, done, onClose, onComplete, goLatihan }: {
             <SpeechRow
               avatar={
                 step === 1 ? <GuruAvatar mood="senang" pose="bicara" size={52} />
-                : step === 2 ? <NaraAvatar mood="semangat" pose="bicara" size={52} />
-                : step === 4 ? <RakaAvatar mood="bangga" pose="tepuk" size={52} />
+                : step === 2 ? <RakaAvatar mood="semangat" pose="bicara" size={52} />
+                : step === 4 ? <SintaAvatar mood="bangga" pose="tepuk" size={52} />
                 : <BiboAvatar mood="semangat" pose="bicara" size={52} />
               }
-              name={step === 1 ? "Bu Laras · tekniknya" : step === 2 ? "Nara · contoh bicara" : step === 4 ? "Raka · tanda berhasil" : "Bibo · giliranmu"}
+              name={step === 1 ? "Bu Laras · tekniknya" : step === 2 ? "Raka · contoh bicara" : step === 4 ? "Sinta · tanda berhasil" : "Bibo · giliranmu"}
               me={step === 2}
             >
               <span className="lesson-step-text">{level.steps[step - 1]}</span>
@@ -289,8 +289,8 @@ function LevelSheet({ id, done, onClose, onComplete, goLatihan }: {
         {last && (
           <>
             <div className="mascot-wrap">
-              <BiboAvatar mood={celebrate ? "bangga" : practiced ? "semangat" : "grogi"} pose={celebrate ? "tepuk" : "diam"} size={80} />
-              {celebrate && <RakaAvatar mood="bangga" pose="tepuk" size={60} />}
+              <BiboAvatar mood={celebrate ? "bangga" : practiced ? "semangat" : "grogi"} pose={celebrate ? "tepuk" : "diam"} size={76} />
+              {celebrate && <SintaAvatar mood="bangga" pose="tepuk" size={56} />}
             </div>
             <h1>{celebrate ? `Level ${level.id} selesai! +${level.xp} XP` : "Hampir sampai!"}</h1>
             <SpeechRow avatar={<GuruAvatar mood={celebrate ? "bangga" : "semangat"} pose="bicara" size={48} />} name="Bu Laras">
@@ -376,10 +376,10 @@ function Materi({ read, open, setOpen, onRead }: {
         <div key={stage}>
           <h2 className="stage-title">
             {[
-              <BiboAvatar key="b" mood="senang" pose="bicara" size={36} />,
-              <GuruAvatar key="g" mood="senang" pose="bicara" size={36} />,
-              <NaraAvatar key="n" mood="semangat" pose="bicara" size={36} />,
-              <RakaAvatar key="r" mood="bangga" pose="tepuk" size={36} />,
+              <BiboAvatar key="b" mood="senang" pose="bicara" size={42} />,
+              <GuruAvatar key="g" mood="senang" pose="bicara" size={42} />,
+              <RakaAvatar key="n" mood="semangat" pose="bicara" size={42} />,
+              <SintaAvatar key="r" mood="bangga" pose="tepuk" size={42} />,
             ][(stage - 1) % 4]}
             <span>Tahap {stage}: {MATERIALS.find((m) => m.stage === stage)?.stageTitle}</span>
           </h2>
@@ -393,10 +393,10 @@ function Materi({ read, open, setOpen, onRead }: {
         </div>
       ))}
       <h2 className="stage-title">
-        <RakaAvatar mood="bangga" pose="tepuk" size={36} />
+        <SintaAvatar mood="bangga" pose="tepuk" size={42} />
         <span>Video &amp; bacaan pilihan</span>
       </h2>
-      <SpeechRow avatar={<RakaAvatar mood="semangat" pose="bicara" size={44} />} name="Raka">
+      <SpeechRow avatar={<SintaAvatar mood="semangat" pose="bicara" size={48} />} name="Sinta">
         Tonton satu video saja, lalu tirukan satu tekniknya di sesi latihanmu hari ini.
       </SpeechRow>
       {RESOURCES.map((r) => (
@@ -517,10 +517,10 @@ function Latihan({ onSave, journal, initialTopic }: {
   return (
     <section>
       <div className="guru-head">
-        <RakaAvatar mood="semangat" pose="bicara" size={56} />
+        <SintaAvatar mood="semangat" pose="bicara" size={56} />
         <div>
           <h1>Sesi Latihan</h1>
-          <p className="hint guru-sub">Raka menyemangatimu: satu sesi jelas, tanpa ribet.</p>
+          <p className="hint guru-sub">Sinta menyemangatimu: satu sesi jelas, tanpa ribet.</p>
         </div>
       </div>
       <p className="hint">Pilih topik, bicara keras, rekam, dengarkan, nilai dirimu.</p>
@@ -531,9 +531,9 @@ function Latihan({ onSave, journal, initialTopic }: {
           Ganti topik acak
         </button>
         <SpeechRow avatar={<GuruAvatar mood="senang" pose="bicara" size={44} />} name="Bu Laras">
-          Nara juga pemalu, tapi dia berani mencoba. Coba mulai begini, lalu lanjutkan dengan kalimatmu sendiri:
+          Raka juga pemalu, tapi dia berani mencoba. Coba mulai begini, lalu lanjutkan dengan kalimatmu sendiri:
         </SpeechRow>
-        <SpeechRow avatar={<NaraAvatar mood="semangat" pose="bicara" size={44} />} name="Nara · contoh bicara" me>
+        <SpeechRow avatar={<RakaAvatar mood="semangat" pose="bicara" size={48} />} name="Raka · contoh bicara" me>
           “Halo semuanya, hari ini saya mau bercerita tentang {topic.charAt(0).toLowerCase() + topic.slice(1)}.”
         </SpeechRow>
         <div className="audience" aria-label="Simulasi penonton">
@@ -543,7 +543,7 @@ function Latihan({ onSave, journal, initialTopic }: {
                 variant={v}
                 mood={recording ? "senang" : audioUrl ? "bangga" : "senang"}
                 pose={recording ? "mendengar" : audioUrl ? "tepuk" : "diam"}
-                size={46}
+                size={48}
               />
               <figcaption>{AUDIENCE_NAMES[v]}</figcaption>
             </figure>
@@ -694,15 +694,15 @@ function GuruAI({ keys, setKeys, level, chapterTitle, done, xp }: {
         {chat.map((m, i) => (
           <div key={i} className={m.role === "user" ? "chat-row me" : "chat-row"}>
             {m.role === "user"
-              ? <NaraAvatar mood="semangat" pose="bicara" size={40} />
-              : <GuruAvatar mood="senang" pose="bicara" size={40} />}
-            <div className={m.role === "user" ? "bubble user" : "bubble guru"}>{m.text}</div>
+              ? <RakaAvatar mood="semangat" pose="bicara" size={44} />
+              : <GuruAvatar mood="senang" pose="bicara" size={44} />}
+            <div className={m.role === "user" ? "bubble user" : "bubble guru"}><span className="speech-name">{m.role === "user" ? "Raka · kamu" : "Bu Laras"}</span>{m.text}</div>
           </div>
         ))}
         {busy && (
           <div className="chat-row">
-            <GuruAvatar mood="berpikir" pose="mendengar" size={40} />
-            <div className="bubble guru">Guru sedang berpikir…</div>
+            <GuruAvatar mood="berpikir" pose="mendengar" size={44} />
+            <div className="bubble guru"><span className="speech-name">Bu Laras</span>Guru sedang berpikir…</div>
           </div>
         )}
       </div>
@@ -805,10 +805,10 @@ function Profil({ progress, keys, soundOn, onSoundChange, onReset }: {
         <div className="cast-row">
           <figure><BiboAvatar mood="semangat" pose="bicara" size={52} /><figcaption><strong>{CAST[0].name}</strong><span>{CAST[0].role}</span></figcaption></figure>
           <figure><GuruAvatar mood="senang" pose="mendengar" size={52} /><figcaption><strong>{CAST[1].name}</strong><span>{CAST[1].role}</span></figcaption></figure>
-          <figure><NaraAvatar mood="grogi" pose="bicara" size={52} /><figcaption><strong>{CAST[2].name}</strong><span>{CAST[2].role}</span></figcaption></figure>
-          <figure><RakaAvatar mood="bangga" pose="tepuk" size={52} /><figcaption><strong>{CAST[3].name}</strong><span>{CAST[3].role}</span></figcaption></figure>
+          <figure><RakaAvatar mood="grogi" pose="bicara" size={52} /><figcaption><strong>{CAST[2].name}</strong><span>{CAST[2].role}</span></figcaption></figure>
+          <figure><SintaAvatar mood="bangga" pose="tepuk" size={52} /><figcaption><strong>{CAST[3].name}</strong><span>{CAST[3].role}</span></figcaption></figure>
         </div>
-        <p className="hint">Ditambah penonton ramah di menu Latihan: Dimas, Sinta, Ayu, Raka, dan Putri.</p>
+        <p className="hint">Ditambah penonton ramah di menu Latihan: Tini, Nadia, dan Pak Dedi.</p>
       </div>
       {!isInstalled() && <button className="big-btn" onClick={install}>Install Belajar Public Speaking di HP</button>}
       {installMsg && <p className="hint">{installMsg}</p>}
