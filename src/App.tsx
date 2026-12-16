@@ -1,456 +1,826 @@
-import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Clapperboard, Flame, Gem, Home as HomeIcon, Mic, PartyPopper, Settings, Star, UserRound } from "lucide-react";
-import { api } from "./api";
-import { Home, type GoOpts } from "./Home";
-import { Learn } from "./Learn";
-import { Rencana, type RencanaView } from "./Rencana";
-import { Studio } from "./Studio";
-import { Chat } from "./Chat";
-import { GuidedLevel } from "./Level";
-import { Saya, type SayaView } from "./Saya";
-import { Pengaturan } from "./More";
-import { computeGame, levelForXp, nextStep } from "./game";
-import { Mascot } from "./game-ui";
-import type { TabId } from "./types";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  BookOpen, Check, ChevronRight, Flame, Lock, Mic, Mountain, Play,
+  Sparkles, Square, Star, Trash2, Trophy, UserRound, Video, Volume2, VolumeX,
+} from "lucide-react";
+import { CHAPTERS, LEVELS, MATERIALS, RESOURCES, TOPICS } from "./data";
+import { AUDIENCE_NAMES, BiboAvatar, CAST, GuruAvatar, NaraAvatar, PersonAvatar, RakaAvatar, SpeechRow } from "./Avatar";
+import { isInstalled, promptInstall } from "./pwa";
+import {
+  isSoundEnabled, playSound, setRecordingActive, setSoundEnabled,
+  soundKindForElement,
+} from "./sound";
+import {
+  askTeacher, detectProvider, loadKeys, maskKey, PROVIDER_LABEL,
+  saveKeys, testKey, type SavedKey,
+} from "./api";
 
-// Lima menu utama di bawah, semuanya berlabel teks jelas seperti Duolingo:
-// Belajar, Video, Latihan, Profil, Pengaturan. Tidak ada menu tersembunyi:
-// Materi/Rencana dibuka dari tombol berlabel di menu Belajar, Ngobrol AI
-// dari tombol besar di menu Latihan.
-const TABS: { id: TabId; label: string; Icon: ComponentType<{ className?: string }> }[] = [
-  { id: "main", label: "Belajar", Icon: HomeIcon },
-  { id: "video", label: "Video", Icon: Clapperboard },
-  { id: "latihan", label: "Latihan", Icon: Mic },
-  { id: "saya", label: "Profil", Icon: UserRound },
-  { id: "pengaturan", label: "Pengaturan", Icon: Settings },
-];
+type Tab = "belajar" | "materi" | "latihan" | "guru" | "profil";
 
-const XP_STORAGE_KEY = "bicara-game-xp";
-
-// Satu-satunya area gulir aplikasi adalah bagian tengah rangka
-// (id="bicara-scroll"). Jendela/root tidak ikut bergulir, jadi tidak ada
-// scroll ganda dan menu bawah tidak pernah melayang atau tertutup.
-function scrollTop() {
-  document.getElementById("bicara-scroll")?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+interface Progress {
+  doneLevels: number[];
+  readMaterials: number[];
+  xp: number;
+  streak: number;
+  lastDay: string;
+  journal: { at: number; topic: string; seconds: number; rating: number; note: string }[];
 }
 
-interface Celebration {
-  gain: number;
-  levelUp: boolean;
-  level: number;
-  levelTitle: string;
+const PROGRESS_KEY = "bicara-gunung-progress-v1";
+const emptyProgress: Progress = { doneLevels: [], readMaterials: [], xp: 0, streak: 0, lastDay: "", journal: [] };
+
+function loadProgress(): Progress {
+  try {
+    const raw = window.localStorage.getItem(PROGRESS_KEY);
+    return raw ? { ...emptyProgress, ...(JSON.parse(raw) as Progress) } : emptyProgress;
+  } catch { return emptyProgress; }
 }
 
 export function App() {
-  const [tab, setTab] = useState<TabId>("main");
-  const [sayaView, setSayaView] = useState<SayaView>("menu");
-  const [rencanaView, setRencanaView] = useState<RencanaView>("rencana");
-  const [studioTopic, setStudioTopic] = useState<string | undefined>(undefined);
-  const [levelDay, setLevelDay] = useState<number | null>(null);
-  const [levelStep, setLevelStep] = useState(1);
-  const [navNonce, setNavNonce] = useState(0);
-  const [celebration, setCelebration] = useState<Celebration | null>(null);
-  const [studioRecording, setStudioRecording] = useState(false);
-  const [pendingTab, setPendingTab] = useState<TabId | null>(null);
-  const firstLoadDone = useRef(false);
+  const [tab, setTab] = useState<Tab>("belajar");
+  const [progress, setProgress] = useState<Progress>(loadProgress);
+  const [openLevel, setOpenLevel] = useState<number | null>(null);
+  const [openMaterial, setOpenMaterial] = useState<number | null>(null);
+  const [keys, setKeys] = useState<SavedKey[]>(loadKeys);
+  const [lockedMsg, setLockedMsg] = useState("");
+  const [latihanTopic, setLatihanTopic] = useState<string | null>(null);
+  const [soundOn, setSoundOn] = useState(isSoundEnabled);
 
-  const state = useQuery({ queryKey: ["state"], queryFn: () => api.getState({}) });
-
-  const go = useCallback((next: TabId, opts?: GoOpts) => {
-    if (opts?.sayaView === "pengaturan") next = "pengaturan";
-    else if (opts?.sayaView) setSayaView(opts.sayaView);
-    if (next === "saya" && !opts?.sayaView) setSayaView("menu");
-    if (opts?.rencanaView) setRencanaView(opts.rencanaView);
-    if (opts?.day) { setLevelDay(opts.day); setLevelStep(1); }
-    if (opts?.studioTopic !== undefined) setStudioTopic(opts.studioTopic);
-    setTab(next);
-    setNavNonce((n) => n + 1);
-    requestAnimationFrame(scrollTop);
+  // Suara ketuk untuk semua tombol: satu pendengar global, jenis bunyi
+  // dari data-sound atau kelas tombol. Throttle di sound.ts mencegah
+  // bunyi dobel saat ketuk cepat.
+  useEffect(() => {
+    function onClick(e: MouseEvent) {
+      const el = (e.target as HTMLElement).closest<HTMLElement>(
+        "button, a.list-item, summary",
+      );
+      if (!el || (el as HTMLButtonElement).disabled) return;
+      if (el.closest(".bottom-nav") && el.classList.contains("active")) return;
+      const kind = soundKindForElement(el);
+      if (kind) playSound(kind);
+    }
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
   }, []);
 
-  const startLevel = useCallback((day: number) => {
-    setLevelDay(day);
-    setLevelStep(1);
-    setTab("main");
-    requestAnimationFrame(scrollTop);
-  }, []);
-
-  const onPractice = useCallback((topic?: string) => {
-    if (topic !== undefined) setStudioTopic(topic);
-    setTab("latihan");
-    setNavNonce((n) => n + 1);
-    requestAnimationFrame(scrollTop);
-  }, []);
-
-  // Perayaan game: XP bertambah >= 15 (level/pelajaran/hari/tangga/misi/sesi
-  // selesai) memunculkan kartu "Level selesai!". XP kecil (chat, checklist)
-  // tidak mengganggu. Kunjungan pertama hanya mencatat XP awal dari progres
-  // lama — tidak ada perayaan mundur.
   useEffect(() => {
-    if (!state.data) return;
-    const game = computeGame(state.data);
-    let stored: string | null = null;
-    try {
-      stored = window.localStorage.getItem(XP_STORAGE_KEY);
-    } catch {
-      stored = null;
-    }
-    if (stored == null) {
-      try {
-        window.localStorage.setItem(XP_STORAGE_KEY, String(game.xp));
-      } catch {
-        /* abaikan */
-      }
-      firstLoadDone.current = true;
-      return;
-    }
-    const prev = Number(stored);
-    if (
-      Number.isFinite(prev) &&
-      game.xp - prev >= 15 &&
-      firstLoadDone.current &&
-      levelDay === null &&
-      tab !== "latihan" &&
-      tab !== "ngobrol"
-    ) {
-      setCelebration({
-        gain: game.xp - prev,
-        levelUp: game.level > levelForXp(prev),
-        level: game.level,
-        levelTitle: game.levelTitle,
-      });
-    }
-    if (game.xp !== prev) {
-      try {
-        window.localStorage.setItem(XP_STORAGE_KEY, String(game.xp));
-      } catch {
-        /* abaikan */
-      }
-    }
-    firstLoadDone.current = true;
-  }, [state.data, levelDay, tab]);
+    if (!lockedMsg) return;
+    const t = window.setTimeout(() => setLockedMsg(""), 3500);
+    return () => window.clearTimeout(t);
+  }, [lockedMsg]);
+  function keLevelku() {
+    document.getElementById("node-aktif")?.scrollIntoView({ block: "center" });
+  }
 
   useEffect(() => {
-    if (!celebration && !pendingTab) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setCelebration(null);
-        setPendingTab(null);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [celebration, pendingTab]);
+    window.localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+  }, [progress]);
 
-  // Setiap pindah tab mulai dari atas — tidak mewarisi posisi scroll tab lain.
-  useEffect(() => {
-    scrollTop();
-  }, [tab]);
+  const currentLevel = useMemo(() => {
+    const next = LEVELS.find((l) => !progress.doneLevels.includes(l.id));
+    return next ? next.id : 100;
+  }, [progress.doneLevels]);
+  const current = LEVELS[currentLevel - 1]!;
+  const chapter = CHAPTERS[current.chapter - 1]!;
 
-  const isChat = tab === "ngobrol";
-  const next = state.data ? nextStep(state.data, computeGame(state.data)) : null;
-
-  const game = state.data ? computeGame(state.data) : null;
+  function completeLevel(id: number, note = "") {
+    setLockedMsg("");
+    const today = new Date().toLocaleDateString("en-CA");
+    setProgress((p) => {
+      if (p.doneLevels.includes(id)) return p;
+      const yesterday = new Date(Date.now() - 86400000).toLocaleDateString("en-CA");
+      return {
+        ...p,
+        doneLevels: [...p.doneLevels, id],
+        xp: p.xp + LEVELS[id - 1]!.xp,
+        journal: note ? [{ at: Date.now(), topic: `Level ${id}: ${LEVELS[id - 1]!.title}`, seconds: LEVELS[id - 1]!.minutes * 60, rating: 0, note }, ...p.journal].slice(0, 50) : p.journal,
+        streak: p.lastDay === today ? p.streak : p.lastDay === yesterday ? p.streak + 1 : 1,
+        lastDay: today,
+      };
+    });
+    setOpenLevel(null);
+  }
 
   return (
-    <div className="game-bg h-dvh w-full text-[var(--text)]">
-      {/* Rangka aplikasi full-screen versi website mandiri: tinggi penuh
-          layar (100dvh), HUD menempel di atas (dengan safe-area notch),
-          isi di tengah bergulir, menu bawah menempel di bawah (dengan
-          safe-area gesture bar). Latar selalu full, isi tetap terbaca
-          dengan batas lebar di layar besar. */}
-      <div className="game-bg flex h-full w-full flex-col">
-        <header className="pt-safe w-full shrink-0">
-          <div className="mx-auto flex min-h-[60px] w-full max-w-xl items-center justify-between gap-2 px-4 pt-2 pb-1">
-            {game ? (
-              <>
-                <div className="flex items-center gap-2 text-[13px] font-black" aria-label="Ringkasan progresmu">
-                  <span className="flex items-center gap-1 rounded-full bg-[#fff3d6] px-2.5 py-1 text-[#9a5a00]" aria-label={`${game.streak} hari beruntun`}>
-                    <Flame className="h-5 w-5 fill-[#ff9600] text-[#ff9600]" aria-hidden="true" /> {game.streak} hari
-                  </span>
-                  <span className="flex items-center gap-1 rounded-full bg-[#ddf4ff] px-2.5 py-1 text-[#0b6fa3]" aria-label={`${game.xp} XP`}>
-                    <Gem className="h-5 w-5" aria-hidden="true" /> {game.xp} XP
-                  </span>
-                  <span className="flex items-center gap-1 rounded-full bg-[#fff3d6] px-2.5 py-1 text-[var(--amber)]" aria-label={`${game.totalStars} bintang`}>
-                    <Star className="h-5 w-5 fill-[#ffc800] text-[#e6a800]" aria-hidden="true" /> {game.totalStars}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => { setSayaView("menu"); go("saya"); }}
-                  aria-label="Buka menu Profil"
-                  aria-current={tab === "saya" ? "page" : undefined}
-                  className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full border-2 px-3 font-black ${tab === "saya" ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]"}`}
-                >
-                  <UserRound className="h-6 w-6" aria-hidden="true" /> Profil
-                </button>
-              </>
-            ) : (
-              <span aria-hidden="true" />
-            )}
-          </div>
-        </header>
+    <div className="app">
+      <header className="hud">
+        <div className="brand"><Mountain size={22} /> Bicara</div>
+        <div className="hud-stats">
+          <span><Flame size={18} /> {progress.streak}</span>
+          <span><Star size={18} /> {progress.xp} XP</span>
+          
+        </div>
+      </header>
 
-        <div id="bicara-scroll" className={`min-h-0 w-full flex-1 ${isChat ? "overflow-hidden" : "overflow-y-auto"}`}>
-          <main className={`mx-auto flex min-h-full w-full max-w-xl flex-col px-4 pt-2 ${isChat ? "h-full pb-3" : "pb-8"}`}>
-        {state.isPending && (
-          <div className="flex flex-1 flex-col items-center justify-center py-16 text-center" role="status">
-            <Mascot size={96} />
-            <p className="mt-2 font-bold text-[var(--dim)]">Sebentar ya, Bibo menyiapkan levelmu…</p>
-          </div>
-        )}
-        {state.error && (
-          <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
-            <p className="font-medium text-[var(--text)]">Data gagal dimuat.</p>
-            <p className="mt-1 text-sm text-[var(--dim)]">Coba muat ulang. Progresmu tersimpan di perangkat ini.</p>
-            <button
-              type="button"
-              onClick={() => state.refetch()}
-              className="btn-3d mt-4 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-2.5 font-black tracking-wide text-white uppercase"
-            >
-              Muat Ulang
-            </button>
-          </div>
-        )}
-        {state.data && (
-          <>
-            <div key={`${tab}-${navNonce}`} className="page-enter flex min-h-0 flex-1 flex-col">
-              {tab === "main" &&
-                (levelDay !== null ? (
-                  <GuidedLevel
-                    key={`level-${levelDay}`}
-                    state={state.data}
-                    day={levelDay}
-                    step={levelStep}
-                    setStep={setLevelStep}
-                    onBack={() => setLevelDay(null)}
-                    onNextDay={startLevel}
-                    onPractice={onPractice}
-                    onToolkit={() => go("rencana", { rencanaView: "toolkit" })}
-                  />
-                ) : (
-                  <Home state={state.data} go={go} onStartLevel={startLevel} />
-                ))}
-              {tab === "materi" && (
-                <div className="w-full">
-                  <button type="button" onClick={() => go("main")} className="flex items-center gap-1 py-2 font-bold text-[var(--dim)]">
-                    <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Kembali ke Belajar
-                  </button>
-                  <Learn state={state.data} onPractice={onPractice} onStartLevel={startLevel} initialSection="pelajaran" />
-                </div>
-              )}
-              {tab === "video" && (
-                <div className="w-full">
-                  <Learn state={state.data} onPractice={onPractice} onStartLevel={startLevel} initialSection="video" />
-                </div>
-              )}
-              {tab === "latihan" && (
-                <div className="w-full">
-                  {levelDay !== null && (
-                    <button
-                      type="button"
-                      onClick={() => go("main")}
-                      className="btn-3d mb-3 flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3.5 font-black tracking-wide text-white uppercase"
-                    >
-                      <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Selesai? Kembali ke Level {levelDay}
-                    </button>
-                  )}
-                  <Studio key={`studio-${navNonce}`} initialTopic={studioTopic} onRecordingChange={setStudioRecording} onChat={() => go("ngobrol")} />
-                </div>
-              )}
-              {tab === "rencana" && (
-                <div className="w-full">
-                  <button type="button" onClick={() => go("main")} className="flex items-center gap-1 py-2 font-bold text-[var(--dim)]">
-                    <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Kembali ke Belajar
-                  </button>
-                  <Rencana key={`rencana-${navNonce}`} state={state.data} initialView={rencanaView} onPractice={onPractice} onStartLevel={startLevel} />
-                </div>
-              )}
-              {tab === "ngobrol" && (
-                <div className="flex min-h-0 flex-1 flex-col">
-                  <button type="button" onClick={() => go("latihan")} className="flex items-center gap-1 py-2 font-bold text-[var(--dim)]">
-                    <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Kembali ke Latihan
-                  </button>
-                  <Chat state={state.data} goSettings={() => go("saya", { sayaView: "pengaturan" })} />
-                </div>
-              )}
-              {tab === "saya" && (
-                <Saya
-                  key={`saya-${navNonce}`}
-                  state={state.data}
-                  initialView={sayaView}
-                  onPractice={onPractice}
-                  onOpenSettings={() => go("pengaturan")}
-                  onResetDone={() => {
-                    setLevelDay(null);
-                    go("main");
-                  }}
-                />
-              )}
-              {tab === "pengaturan" && (
-                <Pengaturan
-                  key={`pengaturan-${navNonce}`}
-                  state={state.data}
-                  onResetDone={() => {
-                    setLevelDay(null);
-                    go("main");
-                  }}
-                />
-              )}
+      <main className="main">
+        {tab === "belajar" && (
+          <section>
+            <div className="hero">
+              <SpeechRow avatar={<BiboAvatar mood={progress.doneLevels.length === 0 ? "senang" : "semangat"} pose="bicara" size={72} />} name="Bibo">
+                {progress.doneLevels.length === 0
+                  ? "Halo! Aku Bibo. Kita naik Gunung Bicara pelan-pelan, mulai dari kaki gunung di bawah."
+                  : `Kamu sudah menyelesaikan ${progress.doneLevels.length} level. Ayo lanjut satu level lagi hari ini!`}
+              </SpeechRow>
+              <p className="eyebrow">Bab {chapter.id} · {chapter.title}</p>
+              <h1>{progress.doneLevels.length === 0 ? "Halo! Kita mulai dari bawah." : "Siap naik satu level?"}</h1>
+              <p className="hero-sub">Level {currentLevel}: {current.title} · sekitar {current.minutes} menit</p>
+              <button className="big-btn hero-btn" onClick={() => { setLockedMsg(""); setOpenLevel(currentLevel); }}>
+                <Play size={26} /> {progress.doneLevels.length === 0 ? "MULAI" : "LANJUT"}
+              </button>
+              <p className="hint">{progress.doneLevels.length}/100 level selesai</p>
+              
             </div>
+            <div className="map-head">
+              <h2>Peta Gunung Bicara</h2><p className="hint map-note">Puncaknya di atas. Kamu mulai dari bawah — ketuk “Ke levelku”.</p>
+              <button className="ghost-btn slim-btn" onClick={keLevelku}>Ke levelku</button>
+            </div>
+            {/* Peta digambar dari puncak (atas) ke kaki gunung (bawah):
+                level 1 di paling bawah, level 100 di paling atas. */}
+            {[...CHAPTERS].reverse().map((ch) => (
+              <div key={ch.id} className="chapter">
+                <div className="chapter-head" style={{ background: ch.color }}>
+                  {[
+                    <BiboAvatar key="b" mood="semangat" pose="bicara" size={44} />,
+                    <GuruAvatar key="g" mood="senang" pose="bicara" size={44} />,
+                    <NaraAvatar key="n" mood="semangat" pose="bicara" size={44} />,
+                    <RakaAvatar key="r" mood="bangga" pose="tepuk" size={44} />,
+                  ][(ch.id - 1) % 4]}
+                  <div className="chapter-head-text">
+                    <strong>Bab {ch.id}: {ch.title}</strong>
+                    <span>{ch.goal}</span>
+                  </div>
+                </div>
+                <div className="path">
+                  {LEVELS.filter((l) => l.chapter === ch.id).reverse().map((l, idx) => {
+                    const done = progress.doneLevels.includes(l.id);
+                    const isCurrent = l.id === currentLevel;
+                    const locked = l.id > currentLevel;
+                    const offset = [0, 56, 84, 56, 0, -56, -84, -56, 0, 40][idx % 10];
+                    return (
+                      <button
+                        key={l.id}
+                        id={isCurrent ? "node-aktif" : undefined}
+                        className={`node ${done ? "done" : ""} ${isCurrent ? "current" : ""} ${locked ? "locked" : ""}`}
+                        style={{ transform: `translateX(${offset}px)`, background: done || isCurrent ? ch.color : undefined }}
+                        onClick={() => locked ? setLockedMsg(`Selesaikan Level ${currentLevel} dulu ya, baru Level ${l.id} terbuka.`) : (setLockedMsg(""), setOpenLevel(l.id))}
+                        aria-label={`Level ${l.id}: ${l.title}`}
+                      >
+                        {done ? <Check size={24} /> : locked ? <Lock size={20} /> : l.id}{isCurrent && <span className="here">{progress.doneLevels.length === 0 ? "MULAI" : "LANJUT"}</span>}
+                        {isCurrent && (
+                          <span className={(offset ?? 0) >= 0 ? "node-bibo left" : "node-bibo right"} aria-hidden="true">
+                            <BiboAvatar mood="semangat" pose="bicara" size={48} />
+                          </span>
+                        )}
+                        <span className="node-num">{l.id}</span><small>{l.title}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+            <p className="hint center">Kamu mulai dari kaki gunung di bawah. Setiap level yang selesai membawamu naik.</p>
+          </section>
+        )}
+
+        {tab === "materi" && (
+          <Materi
+            read={progress.readMaterials}
+            open={openMaterial}
+            setOpen={setOpenMaterial}
+            onRead={(id) => setProgress((p) => p.readMaterials.includes(id) ? p : { ...p, readMaterials: [...p.readMaterials, id], xp: p.xp + 5 })}
+          />
+        )}
+        {tab === "latihan" && (
+          <Latihan key={latihanTopic ?? "bebas"} initialTopic={latihanTopic ?? undefined} onSave={(entry) => setProgress((p) => ({ ...p, journal: [entry, ...p.journal].slice(0, 50), xp: p.xp + 10 }))} journal={progress.journal} />
+        )}
+        {tab === "guru" && (
+          <GuruAI keys={keys} setKeys={setKeys} level={currentLevel} chapterTitle={chapter.title} done={progress.doneLevels.length} xp={progress.xp} />
+        )}
+        {tab === "profil" && (
+          <Profil progress={progress} keys={keys} soundOn={soundOn} onSoundChange={(on) => { setSoundEnabled(on); setSoundOn(on); if (on) playSound("correct"); }} onReset={() => { setProgress(emptyProgress); }} />
+        )}
+      </main>
+
+      {openLevel !== null && (
+        <LevelSheet
+          id={openLevel}
+          done={progress.doneLevels.includes(openLevel)}
+          onClose={() => setOpenLevel(null)}
+          onComplete={(note) => completeLevel(openLevel, note)}
+          goLatihan={() => { setLatihanTopic(`Misi Level ${openLevel}: ${LEVELS[openLevel - 1]!.title}`); setOpenLevel(null); setTab("latihan"); }}
+        />
+      )}
+
+      {lockedMsg && tab === "belajar" && (
+        <div className="toast" role="status">
+          <BiboAvatar mood="grogi" pose="bicara" size={40} />
+          <span>{lockedMsg}</span>
+        </div>
+      )}
+      <nav className="bottom-nav">
+        {([
+          ["belajar", Mountain, "Belajar"],
+          ["materi", BookOpen, "Materi"],
+          ["latihan", Mic, "Latihan"],
+          ["guru", Sparkles, "Guru AI"],
+          ["profil", UserRound, "Profil"],
+        ] as const).map(([id, Icon, label]) => (
+          <button key={id} className={tab === id ? "active" : ""} onClick={() => { setTab(id); window.scrollTo(0, 0); }}>
+            <Icon size={24} /><span>{label}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+function LevelSheet({ id, done, onClose, onComplete, goLatihan }: {
+  id: number; done: boolean; onClose: () => void; onComplete: (note: string) => void; goLatihan: () => void;
+}) {
+  const level = LEVELS[id - 1]!;
+  const ch = CHAPTERS[level.chapter - 1]!;
+  const [step, setStep] = useState(0);
+  const [practiced, setPracticed] = useState(done);
+  const [note, setNote] = useState("");
+  const [celebrate, setCelebrate] = useState(false);
+  const total = level.steps.length + 2; // intro + semua langkah + layar selesai
+  const last = step === total - 1;
+  return (
+    <div className="lesson" role="dialog" aria-label={`Level ${level.id}: ${level.title}`}>
+      <div className="lesson-top">
+        <button className="icon-btn lesson-x" onClick={onClose} aria-label="Tutup pelajaran">✕</button>
+        <div className="progress-track" aria-label={`Langkah ${step + 1} dari ${total}`}>
+          <div className="progress-fill" style={{ width: `${((step + 1) / total) * 100}%` }} />
+        </div>
+        <span className="hint">{step + 1}/{total}</span>
+      </div>
+      <div className="lesson-body">
+        {step === 0 && (
+          <>
+            <div className="mascot-wrap"><BiboAvatar mood="semangat" size={76} /></div>
+            <p className="eyebrow">Level {level.id} · Bab {ch.id}</p>
+            <h1>{level.title}</h1>
+            <SpeechRow avatar={<GuruAvatar mood="senang" pose="bicara" size={48} />} name="Bu Laras">
+              {level.mission}
+            </SpeechRow>
+            <p className="hint">Sekitar {level.minutes} menit · +{level.xp} XP</p>
           </>
         )}
-          </main>
-        </div>
-
-      {celebration && (
-        <div
-          className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 pb-safe sm:items-center"
-          role="dialog"
-          aria-modal="true"
-          aria-label={celebration.levelUp ? `Naik ke level ${celebration.level}` : "Level selesai"}
-        >
-          <div className="pop-in relative w-full max-w-sm overflow-hidden rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] p-6 text-center">
-            {["#58cc02", "#1cb0f6", "#ffc800", "#ff9600", "#ff4b4b", "#a560e8", "#58cc02", "#ffc800"].map(
-              (c, i) => (
-                <span
-                  key={i}
-                  className="confetti-dot"
-                  style={{ left: `${8 + i * 12}%`, background: c, animationDelay: `${i * 0.07}s` }}
-                  aria-hidden="true"
-                />
-              ),
+        {step > 0 && !last && (
+          <>
+            <p className="eyebrow">Langkah {step} dari {level.steps.length}</p>
+            <SpeechRow
+              avatar={
+                step === 1 ? <GuruAvatar mood="senang" pose="bicara" size={52} />
+                : step === 2 ? <NaraAvatar mood="semangat" pose="bicara" size={52} />
+                : step === 4 ? <RakaAvatar mood="bangga" pose="tepuk" size={52} />
+                : <BiboAvatar mood="semangat" pose="bicara" size={52} />
+              }
+              name={step === 1 ? "Bu Laras · tekniknya" : step === 2 ? "Nara · contoh bicara" : step === 4 ? "Raka · tanda berhasil" : "Bibo · giliranmu"}
+              me={step === 2}
+            >
+              <span className="lesson-step-text">{level.steps[step - 1]}</span>
+            </SpeechRow>
+            {step === level.steps.length && (
+              <button className="ghost-btn" onClick={goLatihan}><Mic size={18} /> Rekam di menu Latihan</button>
             )}
-            <div className="flex justify-center">
-              <Mascot size={110} />
+          </>
+        )}
+        {last && (
+          <>
+            <div className="mascot-wrap">
+              <BiboAvatar mood={celebrate ? "bangga" : practiced ? "semangat" : "grogi"} pose={celebrate ? "tepuk" : "diam"} size={80} />
+              {celebrate && <RakaAvatar mood="bangga" pose="tepuk" size={60} />}
             </div>
-            <div className="mt-1 flex justify-center gap-1" role="img" aria-label="3 dari 3 bintang">
-              {[0, 1, 2].map((i) => (
-                <Star
-                  key={i}
-                  aria-hidden="true"
-                  className="star-pop h-9 w-9 fill-[#ffc800] text-[#e6a800]"
-                  style={{ animationDelay: `${0.15 + i * 0.15}s` }}
-                />
-              ))}
-            </div>
-            <h2 className="font-display mt-2 flex items-center justify-center gap-2 text-2xl font-extrabold text-[var(--text)]">
-              <PartyPopper className="h-6 w-6 text-[var(--amber)]" aria-hidden="true" />
-              {celebration.levelUp ? `Naik Level ${celebration.level}!` : "Level Selesai!"}
-            </h2>
-            <p className="mt-1 text-sm text-[var(--dim)]">
-              {celebration.levelUp
-                ? `Kamu sekarang ${celebration.levelTitle}. Bibo bangga padamu!`
-                : "Kerja bagus! Satu langkah kecil lagi menuju berani tampil."}
-            </p>
-            <p className="mx-auto mt-3 flex w-fit items-center gap-1.5 rounded-full bg-[#ddf4ff] px-4 py-1.5 text-lg font-extrabold text-[#0f7fb8]">
-              <Gem className="h-5 w-5" aria-hidden="true" /> +{celebration.gain} XP
-            </p>
-            {next && <p className="mt-3 text-sm font-semibold text-[var(--text)]">Berikutnya: {next.label}</p>}
-            <button
-              type="button"
-              autoFocus
-              onClick={() => {
-                setCelebration(null);
-                if (next?.day) startLevel(next.day);
-                else if (next) go(next.tab, { studioTopic: next.studioTopic, sayaView: next.learn === "penilaian" ? "penilaian" : undefined });
-              }}
-              className="btn-3d mt-4 w-full rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-6 py-4 text-base font-black tracking-widest text-white uppercase"
-            >
-              Lanjut
+            <h1>{celebrate ? `Level ${level.id} selesai! +${level.xp} XP` : "Hampir sampai!"}</h1>
+            <SpeechRow avatar={<GuruAvatar mood={celebrate ? "bangga" : "semangat"} pose="bicara" size={48} />} name="Bu Laras">
+              {celebrate
+                ? "Kerja bagus! Suaramu makin berani. Satu level lagi terlewati menuju puncak."
+                : practiced
+                  ? "Bagus, kamu sudah bicara keras. Centang di bawah, lalu kita rayakan."
+                  : "Grogi itu wajar. Tarik napas, lalu bicara keras sekali saja — Bibo menemanimu."}
+            </SpeechRow>
+            <label className="check-row">
+              <input type="checkbox" checked={practiced} onChange={(e) => { setPracticed(e.target.checked); playSound(e.target.checked ? "correct" : "choice"); }} />
+              Saya sudah latihan bicara keras
+            </label>
+            <input className="text-input" value={note} onChange={(e) => setNote(e.target.value)}
+              placeholder="1 hal bagus, 1 hal diperbaiki…" />
+          </>
+        )}
+      </div>
+      <div className="lesson-foot">
+        {step > 0 && <button className="ghost-btn" data-sound="back" onClick={() => setStep(step - 1)}>Kembali</button>}
+        {!last ? (
+          <button className="big-btn hero-btn" onClick={() => setStep(step + 1)}>
+            {step === 0 ? "MULAI LATIHAN" : "LANJUT"}
+          </button>
+        ) : (
+          celebrate ? (
+            <button className="big-btn hero-btn" data-sound="correct" onClick={() => onComplete(note)}>KEMBALI KE PETA</button>
+          ) : (
+            <button className="big-btn hero-btn" data-sound="complete" onClick={() => setCelebrate(true)} disabled={done || !practiced}>
+              {done ? "SUDAH SELESAI ✓" : "SELESAI, NAIK LEVEL"}
             </button>
-            <button
-              type="button"
-              onClick={() => setCelebration(null)}
-              className="mt-2 w-full rounded-full px-6 py-2.5 font-bold text-[var(--dim)]"
-            >
-              Istirahat Dulu di Sini
-            </button>
-          </div>
-        </div>
-      )}
-
-      {pendingTab && (
-        <div
-          className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 pb-safe sm:items-center"
-          role="alertdialog"
-          aria-modal="true"
-          aria-label="Rekaman sedang berjalan"
-        >
-          <div className="pop-in w-full max-w-sm rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] p-5 text-center">
-            <h2 className="font-display text-xl font-black text-[var(--text)]">Rekaman sedang berjalan</h2>
-            <p className="mt-1.5 text-sm font-semibold text-[var(--dim)]">
-              Kalau kamu pindah menu sekarang, rekaman ini berhenti dan tidak tersimpan. Tetap di sini untuk menyelesaikannya?
-            </p>
-            <button
-              type="button"
-              autoFocus
-              onClick={() => setPendingTab(null)}
-              className="btn-3d mt-4 w-full rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-6 py-3.5 font-black tracking-wide text-white uppercase"
-            >
-              Tetap Merekam
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                const target = pendingTab;
-                setPendingTab(null);
-                if (target === "main") setLevelDay(null);
-                go(target);
-              }}
-              className="mt-2 w-full rounded-full px-6 py-2.5 font-bold text-[var(--record)]"
-            >
-              Pindah &amp; Hentikan Rekaman
-            </button>
-          </div>
-        </div>
-      )}
-
-        {/* Menu bawah adalah baris terakhir rangka full-screen: selalu
-            menempel di bawah layar, di atas gesture bar HP, tidak melayang. */}
-        <nav
-          className="pb-nav-safe w-full shrink-0 border-t-2 border-[var(--border)] bg-[var(--surface)]"
-          aria-label="Navigasi utama Bicara"
-        >
-          <div className="mx-auto grid w-full max-w-2xl grid-cols-5 px-1">
-          {TABS.map(({ id, label, Icon }) => {
-            const active =
-              tab === id ||
-              (id === "latihan" && tab === "ngobrol") ||
-              (id === "main" && (tab === "materi" || tab === "rencana"));
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => {
-                  if (studioRecording && tab === "latihan" && id !== "latihan") {
-                    setPendingTab(id);
-                    return;
-                  }
-                  if (id === "main") setLevelDay(null);
-                  if (id === "saya") setSayaView("menu");
-                  go(id);
-                }}
-                aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center gap-0.5 px-0 py-2 text-[10px] font-black whitespace-nowrap sm:text-[11px] ${
-                  active ? "text-[var(--accent-text)]" : "text-[var(--dim)]"
-                }`}
-              >
-                <span
-                  className={`flex items-center justify-center rounded-full px-3 py-1 ${
-                    active ? "bg-[var(--accent-soft)]" : ""
-                  }`}
-                >
-                  <Icon className="h-5 w-5" />
-                </span>
-                {label}
-              </button>
-            );
-          })}
-          </div>
-        </nav>
+          )
+        )}
       </div>
     </div>
+  );
+}
+
+function Materi({ read, open, setOpen, onRead }: {
+  read: number[]; open: number | null; setOpen: (id: number | null) => void; onRead: (id: number) => void;
+}) {
+  const stages = [...new Set(MATERIALS.map((m) => m.stage))];
+  const material = open !== null ? MATERIALS[open - 1]! : null;
+  const listScroll = useRef(0);
+  useEffect(() => {
+    if (!material && listScroll.current > 0) window.scrollTo(0, listScroll.current);
+  }, [material]);
+  if (material) {
+    return (
+      <section className="card">
+        <p className="eyebrow">Tahap {material.stage}: {material.stageTitle} · Materi {material.id}/44</p>
+        <h1>{material.title}</h1>
+        <SpeechRow avatar={<GuruAvatar mood="senang" pose="bicara" size={52} />} name="Bu Laras">
+          {material.body[0]}
+        </SpeechRow>
+        {material.body.slice(1).map((p) => <p key={p}>{p}</p>)}
+        <SpeechRow avatar={<GuruAvatar mood="semangat" pose="bicara" size={48} />} name="Bu Laras · praktik hari ini">
+          {material.practice}
+        </SpeechRow>
+        <button className="big-btn" data-sound="correct" onClick={() => { onRead(material.id); setOpen(null); }}>
+          {read.includes(material.id) ? "Sudah dibaca ✓ Kembali" : "Selesai membaca (+5 XP)"}
+        </button>
+        {material.id < MATERIALS.length && (
+          <button className="ghost-btn" onClick={() => { onRead(material.id); setOpen(material.id + 1); window.scrollTo(0, 0); }}>
+            Materi berikutnya: {MATERIALS[material.id]!.title}
+          </button>
+        )}
+        <button className="ghost-btn" data-sound="back" onClick={() => setOpen(null)}>Kembali ke daftar materi</button>
+      </section>
+    );
+  }
+  return (
+    <section>
+      <div className="guru-head">
+        <GuruAvatar mood="senang" pose="bicara" size={56} />
+        <div>
+          <h1>Materi Bicara</h1>
+          <p className="hint guru-sub">Bu Laras menemanimu membaca, satu materi kecil setiap hari.</p>
+        </div>
+      </div>
+      <p className="hint">44 materi dalam 11 tahap, dari fondasi berani sampai jadi pembicara handal. {read.length}/44 sudah dibaca.</p>
+      {stages.map((stage) => (
+        <div key={stage}>
+          <h2 className="stage-title">
+            {[
+              <BiboAvatar key="b" mood="senang" pose="bicara" size={36} />,
+              <GuruAvatar key="g" mood="senang" pose="bicara" size={36} />,
+              <NaraAvatar key="n" mood="semangat" pose="bicara" size={36} />,
+              <RakaAvatar key="r" mood="bangga" pose="tepuk" size={36} />,
+            ][(stage - 1) % 4]}
+            <span>Tahap {stage}: {MATERIALS.find((m) => m.stage === stage)?.stageTitle}</span>
+          </h2>
+          {MATERIALS.filter((m) => m.stage === stage).map((m) => (
+            <button key={m.id} className="list-item" onClick={() => { listScroll.current = window.scrollY; setOpen(m.id); window.scrollTo(0, 0); }}>
+              <span className={read.includes(m.id) ? "dot done" : "dot"}>{read.includes(m.id) ? <Check size={16} /> : m.id}</span>
+              <span className="grow">{m.title}</span>
+              <ChevronRight size={18} />
+            </button>
+          ))}
+        </div>
+      ))}
+      <h2 className="stage-title">
+        <RakaAvatar mood="bangga" pose="tepuk" size={36} />
+        <span>Video &amp; bacaan pilihan</span>
+      </h2>
+      <SpeechRow avatar={<RakaAvatar mood="semangat" pose="bicara" size={44} />} name="Raka">
+        Tonton satu video saja, lalu tirukan satu tekniknya di sesi latihanmu hari ini.
+      </SpeechRow>
+      {RESOURCES.map((r) => (
+        <a key={r.url} className="list-item" href={r.url} target="_blank" rel="noreferrer">
+          <Video size={20} /><span className="grow">{r.title}</span><span className="hint">{r.kind}</span>
+        </a>
+      ))}
+    </section>
+  );
+}
+
+function Latihan({ onSave, journal, initialTopic }: {
+  onSave: (e: Progress["journal"][number]) => void;
+  journal: Progress["journal"];
+  initialTopic?: string;
+}) {
+  const [topic, setTopic] = useState(initialTopic ?? TOPICS[0]!);
+  const [seconds, setSeconds] = useState(0);
+  const [recording, setRecording] = useState(false);
+  const [audioUrl, setAudioUrl] = useState<string | null>(null);
+  const [isVideo, setIsVideo] = useState(false);
+  const [timerOnly, setTimerOnly] = useState(false);
+  const previewRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const recogRef = useRef<{ stop: () => void } | null>(null);
+  const savedRef = useRef(false);
+  const [transcript, setTranscript] = useState("");
+  const [rating, setRating] = useState(3);
+  const [error, setError] = useState("");
+  const recorder = useRef<MediaRecorder | null>(null);
+  const chunks = useRef<Blob[]>([]);
+  const timer = useRef<number | null>(null);
+
+  const fillers = useMemo(() => {
+    const words = transcript.toLowerCase().split(/\s+/).filter(Boolean);
+    const fillerWords = ["eh", "emm", "anu"];
+    return words.filter((w) => fillerWords.includes(w)).length;
+  }, [transcript]);
+
+  async function start(video: boolean) {
+    savedRef.current = false;
+    setError(""); setTranscript(""); setSeconds(0); setIsVideo(video);
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    setAudioUrl(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia(video ? { audio: true, video: true } : { audio: true });
+      const rec = new MediaRecorder(stream);
+      chunks.current = [];
+      rec.ondataavailable = (e) => chunks.current.push(e.data);
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        setAudioUrl(URL.createObjectURL(new Blob(chunks.current, { type: rec.mimeType })));
+      };
+      recorder.current = rec;
+      streamRef.current = stream;
+      rec.start();
+      setRecording(true);
+      timer.current = window.setInterval(() => setSeconds((s) => s + 1), 1000);
+      const SR = (window as unknown as { SpeechRecognition?: new () => {
+        lang: string; continuous: boolean; interimResults: boolean;
+        onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        start: () => void; stop: () => void;
+      }; webkitSpeechRecognition?: unknown }).SpeechRecognition
+        ?? (window as unknown as { webkitSpeechRecognition?: new () => {
+          lang: string; continuous: boolean; interimResults: boolean;
+          onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+          start: () => void; stop: () => void;
+        } }).webkitSpeechRecognition;
+      if (SR) {
+        const recog = new SR();
+        recog.lang = "id-ID"; recog.continuous = true; recog.interimResults = true;
+        recog.onresult = (e) => {
+          let text = "";
+          for (let i = 0; i < e.results.length; i++) text += e.results[i]![0]!.transcript + " ";
+          setTranscript(text.trim());
+        };
+        recogRef.current = recog;
+        try { recog.start(); } catch { /* transkrip opsional */ }
+      }
+    } catch {
+      setError("Kamera/mikrofon tidak bisa diakses. Izinkan aksesnya di browser, dan pastikan Bicara dibuka lewat HTTPS. Kamu tetap bisa latihan tanpa rekaman memakai timer di bawah.");
+    }
+  }
+
+  function stop() {
+    recogRef.current?.stop();
+    recogRef.current = null;
+    if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    if (previewRef.current) previewRef.current.srcObject = null;
+    setRecording(false);
+    setTimerOnly(false);
+    if (timer.current) window.clearInterval(timer.current);
+  }
+  function startTimerOnly() {
+    savedRef.current = false;
+    setError(""); setSeconds(0); setTimerOnly(true); setRecording(true);
+    timer.current = window.setInterval(() => setSeconds((s) => s + 1), 1000);
+  }
+  useEffect(() => {
+    setRecordingActive(recording);
+    return () => setRecordingActive(false);
+  }, [recording]);
+  useEffect(() => {
+    if (recording && isVideo && previewRef.current && streamRef.current) {
+      previewRef.current.srcObject = streamRef.current;
+    }
+  }, [recording, isVideo]);
+  // Pindah menu saat merekam: mikrofon/kamera WAJIB mati.
+  useEffect(() => () => {
+    recogRef.current?.stop();
+    if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop();
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    if (timer.current) window.clearInterval(timer.current);
+  }, []);
+
+  return (
+    <section>
+      <div className="guru-head">
+        <RakaAvatar mood="semangat" pose="bicara" size={56} />
+        <div>
+          <h1>Sesi Latihan</h1>
+          <p className="hint guru-sub">Raka menyemangatimu: satu sesi jelas, tanpa ribet.</p>
+        </div>
+      </div>
+      <p className="hint">Pilih topik, bicara keras, rekam, dengarkan, nilai dirimu.</p>
+      <div className="card">
+        <p className="eyebrow">Topik hari ini</p>
+        <h2>{topic}</h2>
+        <button className="ghost-btn" onClick={() => setTopic(TOPICS[Math.floor(Math.random() * TOPICS.length)]!)}>
+          Ganti topik acak
+        </button>
+        <SpeechRow avatar={<GuruAvatar mood="senang" pose="bicara" size={44} />} name="Bu Laras">
+          Nara juga pemalu, tapi dia berani mencoba. Coba mulai begini, lalu lanjutkan dengan kalimatmu sendiri:
+        </SpeechRow>
+        <SpeechRow avatar={<NaraAvatar mood="semangat" pose="bicara" size={44} />} name="Nara · contoh bicara" me>
+          “Halo semuanya, hari ini saya mau bercerita tentang {topic.charAt(0).toLowerCase() + topic.slice(1)}.”
+        </SpeechRow>
+        <div className="audience" aria-label="Simulasi penonton">
+          {[0, 1, 2, 3, 4].map((v) => (
+            <figure key={v}>
+              <PersonAvatar
+                variant={v}
+                mood={recording ? "senang" : audioUrl ? "bangga" : "senang"}
+                pose={recording ? "mendengar" : audioUrl ? "tepuk" : "diam"}
+                size={46}
+              />
+              <figcaption>{AUDIENCE_NAMES[v]}</figcaption>
+            </figure>
+          ))}
+        </div>
+        <p className="hint center">
+          {recording
+            ? "Penonton mendengarkanmu. Tatap mereka bergantian, bicara pelan dan jelas."
+            : audioUrl
+              ? "Penonton tersenyum. Dengarkan rekamanmu sekali, lalu nilai dirimu di bawah."
+              : "Bayangkan lima penonton ini duduk di depanmu, ramah dan menunggu ceritamu."}
+        </p>
+        <div className="timer">{String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</div>
+        {!recording ? (
+          <div className="row">
+            <button className="big-btn grow" data-sound="none" onClick={() => start(false)}><Mic size={20} /> Rekam suara</button>
+            <button className="ghost-btn grow" data-sound="none" onClick={() => start(true)}><Video size={20} /> Rekam video</button>
+          </div>
+        ) : null}
+        {!recording ? (
+          <button className="ghost-btn" data-sound="tap" onClick={startTimerOnly}>Latihan tanpa rekaman (timer saja)</button>
+        ) : (
+          <button className="big-btn danger" data-sound="none" onClick={stop}><Square size={20} /> Berhenti{timerOnly ? " timer" : ""}</button>
+        )}
+        {error && <p className="error">{error}</p>}
+        {recording && isVideo && <video ref={previewRef} autoPlay muted playsInline className="player" />}
+        {audioUrl && (isVideo
+          ? <video controls src={audioUrl} className="player" />
+          : <audio controls src={audioUrl} className="player" />)}
+        <p className="hint">Rekaman hanya ada di perangkat ini dan tidak disimpan permanen. Transkrip otomatis memakai layanan browser; di Chrome, suara dikirim ke Google untuk diubah jadi teks.</p>
+        {transcript && (
+          <div className="practice-box">
+            <strong>Transkrip (otomatis, bisa tidak sempurna)</strong>
+            <p>{transcript}</p>
+            <p className="hint">Kata pengisi terdeteksi: {fillers}. Makin sedikit makin bagus.</p>
+          </div>
+        )}
+        <p><strong>Nilai dirimu:</strong> {["", "1 = masih grogi banget", "2 = grogi tapi jalan", "3 = lumayan", "4 = cukup lancar", "5 = lancar"][rating]}</p>
+        <div className="row">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} className={rating === n ? "chip active" : "chip"} data-sound={n <= 2 ? "retry" : n === 3 ? "choice" : "correct"} onClick={() => setRating(n)}>{n}</button>
+          ))}
+        </div>
+        <SpeechRow
+          avatar={<BiboAvatar mood={recording ? "semangat" : rating <= 2 ? "grogi" : rating === 3 ? "senang" : "bangga"} pose={recording ? "bicara" : rating >= 4 ? "tepuk" : "mendengar"} size={48} />}
+          name="Bibo"
+        >
+          {recording
+            ? "Terus bicara, kamu bisa! Satu kalimat lagi."
+            : rating <= 2
+              ? "Masih grogi tidak apa-apa. Semua pembicara handal mulai dari sini — ulangi sekali lagi, lebih pelan."
+              : rating === 3
+                ? "Lumayan! Suaramu sudah keluar. Besok kita buat lebih lancar lagi."
+                : "Bangga! Kamu bicara dengan berani. Simpan sesi ini dan rayakan kemajuanmu."}
+        </SpeechRow>
+        <button
+          className="big-btn"
+          data-sound="correct"
+          disabled={recording || seconds < 5}
+          onClick={() => { if (savedRef.current || seconds < 5) return; savedRef.current = true; onSave({ at: Date.now(), topic, seconds, rating, note: transcript.slice(0, 200) }); setSeconds(0); setTranscript(""); if (audioUrl) URL.revokeObjectURL(audioUrl); setAudioUrl(null); }}
+        >
+          {seconds < 5 ? "Latihan dulu minimal 5 detik" : "Simpan sesi latihan (+10 XP)"}
+        </button>
+      </div>
+      <h2 className="stage-title">Jurnal latihan</h2>
+      {journal.length === 0 && (
+        <SpeechRow avatar={<BiboAvatar mood="senang" pose="bicara" size={44} />} name="Bibo">
+          Belum ada sesi tersimpan. Sesi pertamamu menunggu — lima detik saja sudah hebat.
+        </SpeechRow>
+      )}
+      {journal.map((j) => (
+        <div key={j.at} className="list-item">
+          <span className="grow">{j.topic}<br /><small>{new Date(j.at).toLocaleString("id-ID")} · {j.seconds} detik · nilai {j.rating}/5{j.note ? ` · “${j.note}”` : ""}</small></span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function GuruAI({ keys, setKeys, level, chapterTitle, done, xp }: {
+  keys: SavedKey[]; setKeys: (k: SavedKey[]) => void;
+  level: number; chapterTitle: string; done: number; xp: number;
+}) {
+  const [draft, setDraft] = useState("");
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [input, setInput] = useState("");
+  const [chat, setChat] = useState<{ role: "user" | "assistant"; text: string }[]>(() => {
+    try {
+      const saved = window.localStorage.getItem("bicara-guru-chat-v1");
+      if (saved) return JSON.parse(saved) as { role: "user" | "assistant"; text: string }[];
+    } catch { /* abaikan */ }
+    return [{ role: "assistant", text: `Halo! Aku Guru AI Bicara. Kamu sekarang di Level ${level} (${chapterTitle}), ${done}/100 level selesai, ${xp} XP. Ceritakan latihan terakhirmu, atau minta aku beri latihan dan evaluasi. Kita naik gunung ini pelan-pelan, satu level setiap hari.` }];
+  });
+  useEffect(() => {
+    window.localStorage.setItem("bicara-guru-chat-v1", JSON.stringify(chat.slice(-30)));
+  }, [chat]);
+  const detected = draft.trim() ? detectProvider(draft) : null;
+
+  async function addKey() {
+    setBusy(true); setStatus("Mendeteksi dan mengetes key…");
+    try {
+      const { provider } = await testKey(draft);
+      const next = [...keys.filter((k) => k.key !== draft.trim()), { provider, key: draft.trim(), addedAt: Date.now() }];
+      saveKeys(next); setKeys(next); setDraft("");
+      playSound("correct");
+      setStatus(`Berhasil! Key ${PROVIDER_LABEL[provider]} terdeteksi dan tersimpan di perangkat ini. Kamu bisa menambah key cadangan lain kapan saja.`);
+    } catch (err) {
+      playSound("retry");
+      setStatus(err instanceof Error ? err.message : "Key gagal dites dan tidak disimpan.");
+    } finally { setBusy(false); }
+  }
+
+  function removeKey(key: string) {
+    const next = keys.filter((k) => k.key !== key);
+    saveKeys(next); setKeys(next);
+  }
+
+  async function send() {
+    const text = input.trim();
+    if (!text || busy) return;
+    const history = [...chat, { role: "user" as const, text }];
+    setChat(history); setInput(""); setBusy(true);
+    const system = `Kamu Guru AI Bicara, guru public speaking yang sabar untuk introvert yang grogi. Muridmu di Level ${level} dari 100 (bab: ${chapterTitle}), ${done} level selesai, ${xp} XP. Jawab dalam Bahasa Indonesia sederhana dan hangat. Selalu beri: 1) apresiasi spesifik, 2) satu koreksi terpenting saja, 3) satu latihan kecil konkret untuk hari ini. Jangan meremehkan, jangan terlalu panjang. Tetap di topik public speaking; jangan pernah meminta data pribadi, kesehatan, keuangan, kata sandi, atau API key.`;
+    try {
+      if (keys.length === 0) throw new Error("no-key");
+      const { text: reply, provider } = await askTeacher(keys, system, history);
+      setChat([...history, { role: "assistant", text: `${reply}\n\n— dijawab ${PROVIDER_LABEL[provider]}` }]);
+    } catch (err) {
+      const local = keys.length === 0
+        ? `Aku dengar kamu. Di Level ${level}, fokus kita: ${chapterTitle.toLowerCase()}. Latihan kecil hari ini: bicara keras 2 menit tentang topik favoritmu, rekam di menu Latihan, lalu dengarkan sekali. Untuk evaluasi AI penuh, tempel API key kamu di Pengaturan Guru AI di bawah — cukup tempel, aku yang mendeteksi providernya.`
+        : `Maaf, AI sedang tidak bisa dihubungi (${err instanceof Error ? err.message : "error"}). Sambil menunggu, latihan kecil hari ini: ulangi level ${level} sekali lagi dan rekam.`;
+      setChat([...history, { role: "assistant", text: local }]);
+    } finally { setBusy(false); }
+  }
+
+  return (
+    <section>
+      <div className="guru-head">
+        <GuruAvatar mood={busy ? "berpikir" : "senang"} pose={busy ? "mendengar" : "bicara"} size={56} />
+        <div>
+          <h1>Guru AI</h1>
+          <p className="hint guru-sub">Bu Laras, guru hangatmu — siap mendengar dan memberi latihan kecil.</p>
+        </div>
+      </div>
+      <p className="hint">Isi chat dikirim ke provider AI dari API key kamu. Bila provider utama sedang gangguan, chat yang sama dicoba ke key cadanganmu. Jangan kirim data pribadi, kata sandi, atau API key di chat.</p>
+      <div className="chat">
+        {chat.map((m, i) => (
+          <div key={i} className={m.role === "user" ? "chat-row me" : "chat-row"}>
+            {m.role === "user"
+              ? <NaraAvatar mood="semangat" pose="bicara" size={40} />
+              : <GuruAvatar mood="senang" pose="bicara" size={40} />}
+            <div className={m.role === "user" ? "bubble user" : "bubble guru"}>{m.text}</div>
+          </div>
+        ))}
+        {busy && (
+          <div className="chat-row">
+            <GuruAvatar mood="berpikir" pose="mendengar" size={40} />
+            <div className="bubble guru">Guru sedang berpikir…</div>
+          </div>
+        )}
+      </div>
+      <div className="row">
+        <input
+          className="text-input grow" value={input} placeholder="Tanya Guru AI…"
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && send()}
+        />
+        <button className="big-btn slim" onClick={send} disabled={busy}>Kirim</button>
+      </div>
+      <details className="card"><summary><strong>Pengaturan Guru AI (opsional)</strong> — tempel API key</summary>
+        <p className="eyebrow">API key — cukup tempel</p>
+        <p className="hint">Tidak perlu isi nama atau pilih provider. Bicara mendeteksi sendiri: Gemini (AQ. / AIza), OpenAI (sk-), Claude (sk-ant-), Groq (gsk_), OpenRouter (sk-or-). Boleh simpan banyak key sebagai cadangan. Key hanya tersimpan di perangkat ini.</p>
+        <input
+          className="text-input" type="password" value={draft} autoComplete="off"
+          placeholder="Tempel API key di sini…"
+          onChange={(e) => setDraft(e.target.value)}
+        />
+        {draft.trim() && (
+          <p className="hint">{detected ? `Terdeteksi: ${PROVIDER_LABEL[detected]}` : "Format belum dikenali."}</p>
+        )}
+        <button className="big-btn" onClick={addKey} disabled={busy || !draft.trim()}>
+          {busy ? "Mengetes…" : "Tes & simpan key"}
+        </button>
+        {status && (
+          <SpeechRow avatar={<GuruAvatar mood="senang" pose="bicara" size={44} />} name="Bu Laras">
+            {status}
+          </SpeechRow>
+        )}
+        {keys.map((k) => (
+          <div key={k.key} className="list-item">
+            <span className="grow">{PROVIDER_LABEL[k.provider]} · {maskKey(k.key)}{keys[0]?.key === k.key ? " · utama" : ""}</span>
+            {keys[0]?.key !== k.key && (
+              <button className="ghost-btn slim" onClick={() => { const next = [k, ...keys.filter((x) => x.key !== k.key)]; saveKeys(next); setKeys(next); }}>Jadikan utama</button>
+            )}
+            <button className="icon-btn" onClick={() => removeKey(k.key)} aria-label="Hapus key"><Trash2 size={18} /></button>
+          </div>
+        ))}
+        {keys.length === 0 && <p className="hint">Tanpa key pun Bicara tetap jalan penuh; Guru AI memakai mode lokal sederhana.</p>}
+      </details>
+    </section>
+  );
+}
+
+function Profil({ progress, keys, soundOn, onSoundChange, onReset }: {
+  progress: Progress; keys: SavedKey[]; soundOn: boolean;
+  onSoundChange: (on: boolean) => void; onReset: () => void;
+}) {
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [installMsg, setInstallMsg] = useState("");
+  async function install() {
+    const outcome = await promptInstall();
+    if (outcome === "accepted") { setInstallMsg("Bicara terinstall. Cek layar utama HP kamu."); return; }
+    setInstallMsg("Di Chrome HP: ketuk menu ⋮ lalu 'Install aplikasi' / 'Tambahkan ke layar utama'. Di laptop: ikon install di kanan alamat website.");
+  }
+  return (
+    <section>
+      <div className="guru-head">
+        <BiboAvatar mood={progress.doneLevels.length > 0 ? "bangga" : "senang"} size={56} />
+        <div>
+          <h1>Profil</h1>
+          <p className="hint guru-sub">Bibo bangga menemani perjalananmu naik gunung.</p>
+        </div>
+      </div>
+      <div className="card">
+        <p><Trophy size={20} /> <strong>{progress.doneLevels.length}/100 level</strong> selesai</p>
+        <p><Star size={20} /> {progress.xp} XP · <Flame size={20} /> streak {progress.streak} hari</p>
+        <p><BookOpen size={20} /> {progress.readMaterials.length}/44 materi dibaca</p>
+        <p><Mic size={20} /> {progress.journal.length} sesi latihan tersimpan</p>
+        <p className="hint">API key tersimpan: {keys.length} (di perangkat ini saja). Progres tersimpan lokal di browser ini dan tidak sinkron antar perangkat.</p>
+      </div>
+      <div className="card">
+        <p className="eyebrow">Pengaturan suara</p>
+        <div className="sound-row">
+          <span className="grow">
+            <strong>Suara tombol</strong>
+            <br />
+            <span className="hint">Bunyi ketuk lembut saat menekan tombol dan menyelesaikan level.</span>
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={soundOn}
+            aria-label="Suara tombol"
+            data-sound="none"
+            className={soundOn ? "switch on" : "switch"}
+            onClick={() => onSoundChange(!soundOn)}
+          >
+            <span className="switch-knob">{soundOn ? <Volume2 size={16} /> : <VolumeX size={16} />}</span>
+          </button>
+        </div>
+        <p className="hint">
+          {soundOn ? "Suara menyala." : "Suara mati — Bicara senyap."} Pilihan ini tersimpan di HP ini.
+          Suara juga diam saat kamu merekam, dan mengikuti mode senyap HP sebisa mungkin.
+        </p>
+      </div>
+      <div className="card">
+        <p className="eyebrow">Teman-teman Bicara</p>
+        <div className="cast-row">
+          <figure><BiboAvatar mood="semangat" pose="bicara" size={52} /><figcaption><strong>{CAST[0].name}</strong><span>{CAST[0].role}</span></figcaption></figure>
+          <figure><GuruAvatar mood="senang" pose="mendengar" size={52} /><figcaption><strong>{CAST[1].name}</strong><span>{CAST[1].role}</span></figcaption></figure>
+          <figure><NaraAvatar mood="grogi" pose="bicara" size={52} /><figcaption><strong>{CAST[2].name}</strong><span>{CAST[2].role}</span></figcaption></figure>
+          <figure><RakaAvatar mood="bangga" pose="tepuk" size={52} /><figcaption><strong>{CAST[3].name}</strong><span>{CAST[3].role}</span></figcaption></figure>
+        </div>
+        <p className="hint">Ditambah penonton ramah di menu Latihan: Dimas, Sinta, Ayu, Raka, dan Putri.</p>
+      </div>
+      {!isInstalled() && <button className="big-btn" onClick={install}>Install Bicara di HP</button>}
+      {installMsg && <p className="hint">{installMsg}</p>}
+      {!confirmReset ? (
+        <button className="ghost-btn danger-text" onClick={() => setConfirmReset(true)}>Reset semua progres</button>
+      ) : (
+        <div className="card">
+          <p>Yakin reset? Level, XP, materi, dan jurnal kembali ke nol. API key tidak dihapus.</p>
+          <button className="big-btn danger" data-sound="retry" onClick={() => { onReset(); setConfirmReset(false); }}>Ya, reset progres</button>
+          <button className="ghost-btn" data-sound="back" onClick={() => setConfirmReset(false)}>Batal</button>
+        </div>
+      )}
+    </section>
   );
 }

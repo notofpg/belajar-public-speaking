@@ -12,7 +12,7 @@
  * bukan di cache service worker ini.
  */
 
-const CACHE_NAME = "bicara-shell-v1";
+const CACHE_NAME = "bicara-shell-v3";
 const SCOPE = self.registration.scope;
 
 function scopeUrl(path) {
@@ -44,7 +44,10 @@ async function precacheAppShell() {
   } catch {
     // Offline saat install: shell dasar tetap dicoba di bawah.
   }
-  await Promise.allSettled(shellUrls.map((url) => cache.add(url)));
+  // Shell inti wajib berhasil; aset tambahan boleh gagal satu-satu.
+  const core = shellUrls.filter((u) => u.endsWith("index.html") || u.endsWith("./"));
+  await Promise.all(core.map((url) => cache.add(url)));
+  await Promise.allSettled(shellUrls.filter((u) => !core.includes(u)).map((url) => cache.add(url)));
 }
 
 self.addEventListener("install", (event) => {
@@ -77,8 +80,12 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(scopeUrl("index.html"), copy));
+          // Hanya simpan halaman yang benar-benar berhasil, agar halaman
+          // error sesaat tidak menimpa app shell yang bagus.
+          if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) {
+            const copy = res.clone();
+            event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(scopeUrl("index.html"), copy)));
+          }
           return res;
         })
         .catch(async () => {
@@ -104,7 +111,9 @@ self.addEventListener("fetch", (event) => {
       const cached = await cache.match(request);
       const network = fetch(request)
         .then((res) => {
-          if (res.ok) cache.put(request, res.clone());
+          const type = res.headers.get("content-type") || "";
+          // Tolak HTML hasil SPA rewrite yang menyamar jadi aset .js/.css.
+          if (res.ok && !type.includes("text/html")) cache.put(request, res.clone());
           return res;
         })
         .catch(() => cached);
