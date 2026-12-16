@@ -10,7 +10,7 @@ adalah **Gunung Belajar Public Speaking**: perjalanan naik gunung dari kaki samp
   gunung, Level 100 di puncak. Satu tombol besar **LANJUT NAIK** selalu
   menunjukkan langkah berikutnya.
 - Menu sederhana: **Belajar / Materi / Latihan / Guru AI / Profil**.
-- **88 materi unik dalam 11 tahap** (penjelasan, contoh skrip yang bisa
+- **44 materi dalam 11 tahap** (penjelasan, contoh skrip yang bisa
   ditiru, dan praktik tiap materi), plus video dan bacaan pilihan.
 - **Bank 120 topik latihan dalam 10 kategori** dengan target durasi
   bertahap (30 detik sampai 5 menit), contoh pembuka, panduan isi,
@@ -23,7 +23,15 @@ adalah **Gunung Belajar Public Speaking**: perjalanan naik gunung dari kaki samp
   Gemini (`AQ.` atau `AIza`), OpenAI (`sk-`), Claude (`sk-ant-`), Groq
   (`gsk_`), OpenRouter (`sk-or-`). Tidak perlu isi nama atau pilih provider.
   Boleh simpan banyak key sebagai cadangan. Key dites dulu; key yang gagal
-  tidak disimpan. Tanpa key, aplikasi tetap jalan penuh (Guru AI mode lokal).
+  tidak disimpan. Tanpa key, semua menu tetap jalan; Guru AI dan evaluasi AI memakai key milikmu.
+
+## Satu sumber file
+
+Tampilan website ini disalin persis dari aplikasi Belajar Public Speaking di
+Muse (`client/src/` identik byte-per-byte). Yang berbeda hanya lapisan
+penyimpanan: di Muse data hidup di server Space, di website data hidup di
+browser pengguna sendiri (`client/src/api.ts`, localStorage + IndexedDB,
+per Chrome). Setiap perubahan UI dilakukan sekali di sumber yang sama.
 
 ## PWA
 

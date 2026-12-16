@@ -1,10 +1,13 @@
 {
   "dependencies": {
+    "@tanstack/react-query": "^5.100.10",
     "lucide-react": "0.469.0",
     "react": "^19.2.5",
-    "react-dom": "^19.2.5"
+    "react-dom": "^19.2.5",
+    "recharts": "^2.15.3",
+    "tailwindcss-safe-area": "^1.3.0"
   },
-  "description": "Belajar Public Speaking — Gunung Belajar Public Speaking: belajar public speaking dari nol sampai bisa, 100 level dalam 10 bab, 88 materi, 120 topik latihan. PWA, data lokal di perangkat pengguna.",
+  "description": "Belajar Public Speaking \u2014 aplikasi belajar public speaking dari nol sampai bisa, 100 level dalam 10 bab, 44 materi. Satu sumber file dengan versi Muse; PWA, data lokal di perangkat pengguna.",
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.13",
     "@types/react": "^19.2.14",

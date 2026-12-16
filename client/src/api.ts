@@ -1,0 +1,440 @@
+// Lapisan adaptasi website (satu-satunya bagian yang berbeda dari Space).
+// UI/avatar/layout/teks disalin persis dari Space Muse bicara; di Muse data
+// hidup di server Space, di website data yang sama hidup di browser pengguna
+// sendiri (localStorage + IndexedDB untuk rekaman), per Chrome, tidak dicampur
+// antar pengguna. Bentuk data & nama action sama persis dengan server Space
+// (server/src/actions.ts) supaya file UI tidak perlu diubah sama sekali.
+import {
+  askTeacher, detectProvider, loadKeys, maskKey, PROVIDER_LABEL, saveKeys,
+  testKey, type Provider, type SavedKey,
+} from "./provider";
+
+export type ApiResponse<T, K extends keyof T> = T[K] extends (
+  args: never,
+) => Promise<infer R>
+  ? R
+  : never;
+export type ApiRequest<T, K extends keyof T> = T[K] extends (
+  args: infer A,
+) => Promise<unknown>
+  ? A
+  : never;
+
+const STORE_KEY = "belajar-public-speaking-state-v1";
+const OLD_PROGRESS_KEY = "bicara-gunung-progress-v1";
+const nowIso = () => new Date().toISOString();
+const ok = { ok: true as const };
+
+interface ProfileRow {
+  name: string; baselineAnxiety: number; fearedSituation: string;
+  experience: string; goal: string; dailyMinutes: number; startRung: number;
+  assessed_at: string | null;
+}
+interface DoneRow { done: boolean; at: string }
+interface SessionRow {
+  id: number; topic: string; mode: string; seconds: number;
+  targetSeconds: number; words: number; fillers: number;
+  anxietyBefore: number; anxietyAfter: number; ratingVoice: number;
+  ratingTempo: number; ratingConfidence: number; strength: string;
+  improvement: string; transcript: string; hasMedia: boolean;
+  mediaMime: string | null; created_at: string;
+}
+interface EvalRow {
+  id: number; sessionId: number | null; source: string; overall: number;
+  structure: number; clarity: number; delivery: number; strengths: string[];
+  improvements: string[]; advice: string; created_at: string;
+}
+interface DraftRow {
+  id: number; kind: string; title: string; opening: string; body: string;
+  closing: string; created_at: string; updated_at: string;
+}
+interface Store {
+  profile: ProfileRow | null;
+  lessons: Record<string, DoneRow>;
+  days: Record<string, DoneRow & { anxietyBefore: number; anxietyAfter: number }>;
+  ladder: Record<string, DoneRow & { anxiety: number }>;
+  checklist: Record<string, DoneRow>;
+  missions: Record<string, DoneRow & { note: string }>;
+  sessions: SessionRow[]; evaluations: EvalRow[]; drafts: DraftRow[];
+  chat: { id: number; role: string; text: string; created_at: string }[];
+  chatTotalUser: number; aiMode: "bawaan" | "key"; activeKey: string;
+  nextId: number;
+}
+const emptyStore = (): Store => ({
+  profile: null, lessons: {}, days: {}, ladder: {}, checklist: {},
+  missions: {}, sessions: [], evaluations: [], drafts: [], chat: [],
+  chatTotalUser: 0, aiMode: "bawaan", activeKey: "", nextId: 1,
+});
+
+function loadStore(): Store {
+  try {
+    const raw = window.localStorage.getItem(STORE_KEY);
+    if (raw) return { ...emptyStore(), ...(JSON.parse(raw) as Store) };
+  } catch { /* mulai bersih */ }
+  const store = emptyStore();
+  // Migrasi progres website lama (Gunung) supaya level selesai tidak hilang.
+  try {
+    const old = JSON.parse(window.localStorage.getItem(OLD_PROGRESS_KEY) ?? "null") as
+      { doneLevels?: number[]; journal?: { at: number; topic: string; seconds: number; rating: number; note: string }[] } | null;
+    if (old?.doneLevels) {
+      for (const d of old.doneLevels) {
+        if (d >= 1 && d <= 100) store.days[String(d)] = { done: true, at: nowIso(), anxietyBefore: -1, anxietyAfter: -1 };
+      }
+    }
+    if (old?.journal) {
+      for (const j of old.journal) {
+        store.sessions.push({
+          id: store.nextId++, topic: j.topic || "Latihan", mode: "tanpa-rekam",
+          seconds: j.seconds || 0, targetSeconds: 60, words: 0, fillers: 0,
+          anxietyBefore: -1, anxietyAfter: -1, ratingVoice: j.rating || 0,
+          ratingTempo: 0, ratingConfidence: 0, strength: "", improvement: "",
+          transcript: j.note || "", hasMedia: false, mediaMime: null,
+          created_at: new Date(j.at || Date.now()).toISOString(),
+        });
+      }
+    }
+  } catch { /* abaikan */ }
+  return store;
+}
+function saveStore(s: Store) {
+  window.localStorage.setItem(STORE_KEY, JSON.stringify(s));
+}
+function completionAt(existing: DoneRow | undefined, done: boolean): string {
+  return done && existing?.done ? existing.at : nowIso();
+}
+
+// Rekaman sesi: IndexedDB (localStorage terlalu kecil untuk video).
+function idb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const req = window.indexedDB.open("belajar-public-speaking-media", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("media");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+async function mediaPut(id: number, blob: Blob) {
+  const db = await idb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction("media", "readwrite");
+    tx.objectStore("media").put(blob, id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+async function mediaGet(id: number): Promise<Blob | null> {
+  const db = await idb();
+  return new Promise((resolve) => {
+    const req = db.transaction("media").objectStore("media").get(id);
+    req.onsuccess = () => resolve((req.result as Blob) ?? null);
+    req.onerror = () => resolve(null);
+  });
+}
+async function mediaDelete(id: number) {
+  try {
+    const db = await idb();
+    db.transaction("media", "readwrite").objectStore("media").delete(id);
+  } catch { /* abaikan */ }
+}
+
+const SPACE_PROVIDER: Record<Provider, string> = {
+  gemini: "gemini", openai: "openai", claude: "anthropic",
+  groq: "groq", openrouter: "openrouter",
+};
+function keyId(k: SavedKey) { return `${k.provider}-${k.addedAt}`; }
+function orderedSavedKeys(store: Store): SavedKey[] {
+  const keys = loadKeys();
+  const active = keys.find((k) => keyId(k) === store.activeKey);
+  return active ? [active, ...keys.filter((k) => k !== active)] : keys;
+}
+const NO_KEY_MSG =
+  "Di website, Guru AI memakai API key milikmu sendiri (gratis dari Google AI Studio). Tempel key-nya di Profil → Pengaturan, cukup tempel saja, provider terdeteksi otomatis.";
+
+const CHAT_SYSTEM = `Kamu adalah Guru AI, guru public speaking pribadi di aplikasi Belajar Public Speaking. Muridmu belajar dari nol (banyak yang introvert dan grogi) menuju public speaker handal lewat peta 100 level dalam 10 bab. Jawab dalam Bahasa Indonesia yang hangat, sederhana, dan konkret seperti guru: beri contoh kalimat dan satu latihan kecil yang bisa langsung dicoba. Jangan terlalu panjang.`;
+const EVAL_SYSTEM = `Kamu adalah Guru AI Belajar Public Speaking, guru public speaking berbahasa Indonesia yang suportif dan jujur. Nilai latihan bicara dari transkrip dan metrik. Balas HANYA JSON valid tanpa markdown: {"overall":0-100,"structure":0-100,"clarity":0-100,"delivery":0-100,"strengths":["..."],"improvements":["..."],"advice":"..."}. strengths 2-4 kekuatan konkret, improvements 2-4 perbaikan dengan cara konkret, advice satu sesi latihan berikutnya yang spesifik.`;
+
+export const api = {
+  async getState(_args: Record<string, never>) {
+    const s = loadStore();
+    const keys = loadKeys();
+    const active = keys.find((k) => keyId(k) === s.activeKey) ?? keys[0];
+    const doneTimes = (rec: Record<string, DoneRow>) =>
+      Object.values(rec).filter((r) => r.done).map((r) => r.at);
+    return {
+      profile: s.profile
+        ? { ...s.profile, assessed: s.profile.assessed_at != null }
+        : null,
+      doneLessons: Object.entries(s.lessons).filter(([, v]) => v.done).map(([k]) => k),
+      days: Object.entries(s.days).map(([day, v]) => ({
+        day: Number(day), done: v.done,
+        anxietyBefore: v.anxietyBefore, anxietyAfter: v.anxietyAfter,
+      })),
+      ladder: Object.entries(s.ladder).map(([rung, v]) => ({
+        rung: Number(rung), done: v.done, anxiety: v.anxiety,
+      })),
+      sessions: [...s.sessions].sort((a, b) => b.id - a.id).slice(0, 100),
+      evaluations: [...s.evaluations].sort((a, b) => b.id - a.id).slice(0, 100),
+      drafts: [...s.drafts].sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
+      checkedItems: Object.entries(s.checklist).filter(([, v]) => v.done).map(([k]) => k),
+      missions: Object.entries(s.missions).filter(([, v]) => v.done)
+        .map(([key, v]) => ({ key, note: v.note })),
+      chat: s.chat.slice(-60),
+      activity: {
+        lessons: doneTimes(s.lessons), days: doneTimes(s.days),
+        ladder: doneTimes(s.ladder), missions: doneTimes(s.missions),
+        checklist: doneTimes(s.checklist),
+        sessions: s.sessions.map((x) => ({ id: x.id, topic: x.topic, at: x.created_at, seconds: x.seconds })),
+        evaluations: s.evaluations.map((x) => x.created_at),
+        chat: s.chat.filter((m) => m.role === "user").map((m) => m.created_at),
+      },
+      totals: {
+        sessions: s.sessions.length,
+        sessionXp: s.sessions.reduce((a, x) => a + 20 + Math.min(20, Math.floor(x.seconds / 60) * 5), 0),
+        evaluations: s.evaluations.length,
+        chatUser: Math.max(s.chat.filter((m) => m.role === "user").length, s.chatTotalUser),
+      },
+      ai: {
+        provider: s.aiMode === "key" && active ? SPACE_PROVIDER[active.provider] : "bawaan",
+        model: "",
+        hasKey: keys.length > 0,
+        keyHint: active ? maskKey(active.key) : "",
+        mode: s.aiMode,
+        keys: keys.map((k) => ({
+          id: keyId(k), provider: SPACE_PROVIDER[k.provider],
+          label: PROVIDER_LABEL[k.provider], model: "",
+          keyHint: maskKey(k.key), active: active != null && keyId(k) === keyId(active),
+        })),
+      },
+    };
+  },
+
+  async saveAssessment(args: {
+    name?: string; baselineAnxiety: number; fearedSituation?: string;
+    experience?: string; goal?: string; dailyMinutes?: number; startRung: number;
+  }) {
+    const s = loadStore();
+    s.profile = {
+      name: args.name ?? "", baselineAnxiety: args.baselineAnxiety,
+      fearedSituation: args.fearedSituation ?? "", experience: args.experience ?? "",
+      goal: args.goal ?? "", dailyMinutes: args.dailyMinutes ?? 10,
+      startRung: args.startRung,
+      assessed_at: s.profile?.assessed_at ?? nowIso(),
+    };
+    saveStore(s); return ok;
+  },
+  async setLessonDone(args: { lessonId: string; done: boolean }) {
+    const s = loadStore();
+    s.lessons[args.lessonId] = { done: args.done, at: completionAt(s.lessons[args.lessonId], args.done) };
+    saveStore(s); return ok;
+  },
+  async setDayProgress(args: { day: number; done: boolean; anxietyBefore?: number; anxietyAfter?: number }) {
+    const s = loadStore(); const k = String(args.day);
+    s.days[k] = {
+      done: args.done, at: completionAt(s.days[k], args.done),
+      anxietyBefore: args.anxietyBefore ?? -1, anxietyAfter: args.anxietyAfter ?? -1,
+    };
+    saveStore(s); return ok;
+  },
+  async setLadderRung(args: { rung: number; done: boolean; anxiety?: number }) {
+    const s = loadStore(); const k = String(args.rung);
+    s.ladder[k] = { done: args.done, at: completionAt(s.ladder[k], args.done), anxiety: args.anxiety ?? -1 };
+    saveStore(s); return ok;
+  },
+  async setChecklistItem(args: { itemKey: string; done: boolean }) {
+    const s = loadStore();
+    s.checklist[args.itemKey] = { done: args.done, at: completionAt(s.checklist[args.itemKey], args.done) };
+    saveStore(s); return ok;
+  },
+  async setMissionDone(args: { missionKey: string; done: boolean; note?: string }) {
+    const s = loadStore();
+    s.missions[args.missionKey] = {
+      done: args.done, at: completionAt(s.missions[args.missionKey], args.done),
+      note: args.note ?? "",
+    };
+    saveStore(s); return ok;
+  },
+  async logSession(args: {
+    topic: string; mode: "video" | "audio" | "tanpa-rekam"; seconds: number;
+    targetSeconds?: number; words?: number; fillers?: number;
+    anxietyBefore?: number; anxietyAfter?: number; ratingVoice?: number;
+    ratingTempo?: number; ratingConfidence?: number; strength?: string;
+    improvement?: string; transcript?: string;
+    media?: { dataBase64: string; mimeType: string };
+  }) {
+    const s = loadStore(); const id = s.nextId++;
+    let hasMedia = false;
+    if (args.media?.dataBase64) {
+      const bytes = Uint8Array.from(atob(args.media.dataBase64), (c) => c.charCodeAt(0));
+      await mediaPut(id, new Blob([bytes], { type: args.media.mimeType }));
+      hasMedia = true;
+    }
+    s.sessions.push({
+      id, topic: args.topic, mode: args.mode, seconds: args.seconds,
+      targetSeconds: args.targetSeconds ?? 60, words: args.words ?? 0,
+      fillers: args.fillers ?? 0, anxietyBefore: args.anxietyBefore ?? -1,
+      anxietyAfter: args.anxietyAfter ?? -1, ratingVoice: args.ratingVoice ?? 0,
+      ratingTempo: args.ratingTempo ?? 0, ratingConfidence: args.ratingConfidence ?? 0,
+      strength: args.strength ?? "", improvement: args.improvement ?? "",
+      transcript: args.transcript ?? "", hasMedia,
+      mediaMime: hasMedia ? args.media!.mimeType : null, created_at: nowIso(),
+    });
+    saveStore(s); return { id };
+  },
+  async getSessionMediaUrl(args: { sessionId: number }) {
+    const blob = await mediaGet(args.sessionId);
+    return { url: blob ? URL.createObjectURL(blob) : null };
+  },
+  async deleteSession(args: { id: number }) {
+    const s = loadStore();
+    s.sessions = s.sessions.filter((x) => x.id !== args.id);
+    saveStore(s); await mediaDelete(args.id); return ok;
+  },
+  async saveDraft(args: {
+    id?: number; kind?: "struktur" | "prep"; title: string;
+    opening?: string; body?: string; closing?: string;
+  }) {
+    const s = loadStore();
+    if (args.id) {
+      const d = s.drafts.find((x) => x.id === args.id);
+      if (d) Object.assign(d, {
+        kind: args.kind ?? "struktur", title: args.title,
+        opening: args.opening ?? "", body: args.body ?? "",
+        closing: args.closing ?? "", updated_at: nowIso(),
+      });
+      saveStore(s); return { id: args.id };
+    }
+    const id = s.nextId++;
+    s.drafts.push({
+      id, kind: args.kind ?? "struktur", title: args.title,
+      opening: args.opening ?? "", body: args.body ?? "",
+      closing: args.closing ?? "", created_at: nowIso(), updated_at: nowIso(),
+    });
+    saveStore(s); return { id };
+  },
+  async deleteDraft(args: { id: number }) {
+    const s = loadStore();
+    s.drafts = s.drafts.filter((x) => x.id !== args.id);
+    saveStore(s); return ok;
+  },
+  async addAiKey(args: { apiKey: string }) {
+    const { provider } = await testKey(args.apiKey);
+    const key = args.apiKey.trim();
+    const existing = loadKeys().filter((k) => k.key !== key);
+    if (existing.length >= 10) throw new Error("Sudah ada 10 API key tersimpan. Hapus salah satu dulu di Profil → Pengaturan sebelum menambah lagi.");
+    const saved: SavedKey = { provider, key, addedAt: Date.now() };
+    saveKeys([...existing, saved]);
+    const s = loadStore(); s.aiMode = "key"; s.activeKey = keyId(saved); saveStore(s);
+    return { provider: SPACE_PROVIDER[provider], label: PROVIDER_LABEL[provider], model: "", keyHint: maskKey(key) };
+  },
+  async removeAiKey(args: { id: string }) {
+    const keys = loadKeys().filter((k) => keyId(k) !== args.id);
+    saveKeys(keys);
+    const s = loadStore();
+    if (!keys.some((k) => keyId(k) === s.activeKey)) s.activeKey = keys[0] ? keyId(keys[0]) : "";
+    if (keys.length === 0) s.aiMode = "bawaan";
+    saveStore(s); return ok;
+  },
+  async setAiMode(args: { mode: "bawaan" | "key"; keyId?: string }) {
+    const s = loadStore();
+    if (args.mode === "key") {
+      const keys = loadKeys();
+      if (keys.length === 0) throw new Error("Belum ada API key tersimpan. Tempel API key kamu dulu, atau tetap pakai AI bawaan.");
+      const active = keys.find((k) => keyId(k) === args.keyId) ?? keys[0]!;
+      s.activeKey = keyId(active);
+    }
+    s.aiMode = args.mode; saveStore(s); return ok;
+  },
+  async saveAiSettings(args: {
+    provider?: string; model?: string; apiKey?: string; clearKey?: boolean;
+  }) {
+    if (args.clearKey) {
+      saveKeys([]);
+      const s = loadStore(); s.aiMode = "bawaan"; s.activeKey = ""; saveStore(s);
+    } else if (args.apiKey) {
+      await api.addAiKey({ apiKey: args.apiKey });
+    } else if (!args.provider || args.provider === "bawaan") {
+      const s = loadStore(); s.aiMode = "bawaan"; saveStore(s);
+    } else {
+      if (loadKeys().length === 0) throw new Error("API key belum diisi. Tempel API key kamu dulu, atau pilih AI bawaan yang langsung bisa dipakai.");
+      const s = loadStore(); s.aiMode = "key"; saveStore(s);
+    }
+    return ok;
+  },
+  async evaluateWithAi(args: {
+    sessionId?: number; topic: string; transcript?: string; seconds: number;
+    targetSeconds?: number; words?: number; fillers?: number;
+    anxietyBefore?: number; anxietyAfter?: number;
+  }) {
+    const s = loadStore();
+    const keys = orderedSavedKeys(s);
+    if (s.aiMode !== "key" || keys.length === 0) throw new Error(NO_KEY_MSG);
+    const prompt = `Topik: ${args.topic}\nDurasi: ${args.seconds} detik (target ${args.targetSeconds ?? 60})\nKata: ${args.words ?? 0}, kata pengisi: ${args.fillers ?? 0}\nGrogi sebelum/sesudah: ${args.anxietyBefore ?? -1}/${args.anxietyAfter ?? -1}\nTranskrip:\n${args.transcript || "(tidak ada transkrip)"}`;
+    const { text, provider } = await askTeacher(keys, EVAL_SYSTEM, [{ role: "user", text: prompt }]);
+    let parsed: { overall: number; structure: number; clarity: number; delivery: number; strengths: string[]; improvements: string[]; advice: string };
+    try {
+      parsed = JSON.parse(text.replace(/```json|```/g, "").trim());
+    } catch {
+      throw new Error("Guru AI menjawab dengan format yang tidak bisa dibaca. Coba lagi sebentar lagi.");
+    }
+    const evaluation: EvalRow = {
+      id: s.nextId++, sessionId: args.sessionId ?? null,
+      source: SPACE_PROVIDER[provider],
+      overall: Math.round(parsed.overall), structure: Math.round(parsed.structure),
+      clarity: Math.round(parsed.clarity), delivery: Math.round(parsed.delivery),
+      strengths: parsed.strengths ?? [], improvements: parsed.improvements ?? [],
+      advice: parsed.advice ?? "", created_at: nowIso(),
+    };
+    s.evaluations.push(evaluation); saveStore(s);
+    return { evaluation };
+  },
+  async sendChatMessage(args: { text: string }) {
+    const s = loadStore();
+    const keys = orderedSavedKeys(s);
+    if (s.aiMode !== "key" || keys.length === 0) throw new Error(NO_KEY_MSG);
+    const done = Object.entries(s.days).filter(([, v]) => v.done).map(([k]) => Number(k));
+    let nextLevel = 1;
+    while (nextLevel <= 100 && done.includes(nextLevel)) nextLevel++;
+    const profileLine = s.profile?.assessed_at
+      ? `Profil murid: nama ${s.profile.name || "(tidak diisi)"}, cemas dasar ${s.profile.baselineAnxiety}/10, situasi paling ditakuti: ${s.profile.fearedSituation || "—"}, tujuan: ${s.profile.goal || "—"}, level berikutnya: ${nextLevel}, latihan ${s.profile.dailyMinutes} menit/hari.`
+      : "Murid belum mengisi Penilaian Awal (ada di menu Profil).";
+    const history = s.chat.slice(-10).map((m) => ({
+      role: (m.role === "user" ? "user" : "assistant") as "user" | "assistant",
+      text: m.text,
+    }));
+    const { text: reply, provider } = await askTeacher(
+      keys, `${CHAT_SYSTEM}\n${profileLine}`,
+      [...history, { role: "user", text: args.text }],
+    );
+    if (!reply.trim()) throw new Error("Guru AI tidak mengembalikan jawaban. Coba kirim lagi.");
+    s.chatTotalUser = Math.max(s.chatTotalUser, s.chat.filter((m) => m.role === "user").length) + 1;
+    s.chat.push({ id: s.nextId++, role: "user", text: args.text, created_at: nowIso() });
+    s.chat.push({ id: s.nextId++, role: "coach", text: reply.trim(), created_at: nowIso() });
+    saveStore(s);
+    return { reply: reply.trim(), source: SPACE_PROVIDER[provider] };
+  },
+  async updateProfile(args: { name?: string; dailyMinutes?: number; goal?: string }) {
+    const s = loadStore();
+    if (s.profile) {
+      s.profile.name = args.name ?? ""; s.profile.dailyMinutes = args.dailyMinutes ?? 10;
+      s.profile.goal = args.goal ?? "";
+    } else {
+      s.profile = {
+        name: args.name ?? "", baselineAnxiety: 0, fearedSituation: "",
+        experience: "", goal: args.goal ?? "", dailyMinutes: args.dailyMinutes ?? 10,
+        startRung: 1, assessed_at: null,
+      };
+    }
+    saveStore(s); return ok;
+  },
+  async resetProgress(_args: Record<string, never>) {
+    const s = loadStore();
+    for (const sess of s.sessions) await mediaDelete(sess.id);
+    const fresh = emptyStore();
+    fresh.aiMode = s.aiMode; fresh.activeKey = s.activeKey;
+    saveStore(fresh); return ok;
+  },
+  async clearChat(_args: Record<string, never>) {
+    const s = loadStore(); s.chat = []; saveStore(s); return ok;
+  },
+};
+
+export { detectProvider };

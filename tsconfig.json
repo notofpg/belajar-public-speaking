@@ -1,1 +1,39 @@
-{"compilerOptions":{"esModuleInterop":true,"forceConsistentCasingInFileNames":true,"isolatedModules":true,"jsx":"react-jsx","lib":["ES2022","DOM","DOM.Iterable"],"module":"ESNext","moduleResolution":"bundler","noEmit":true,"noUncheckedIndexedAccess":true,"resolveJsonModule":true,"skipLibCheck":true,"strict":true,"target":"ES2022","types":["vite/client"],"verbatimModuleSyntax":true},"include":["src","vite.config.ts"]}
+{
+  "compilerOptions": {
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "noUncheckedIndexedAccess": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "target": "ES2022",
+    "types": [
+      "vite/client"
+    ],
+    "verbatimModuleSyntax": true,
+    "baseUrl": ".",
+    "paths": {
+      "@hatch/space-sdk/client": [
+        "./client/src/space-sdk-client.tsx"
+      ],
+      "@hatch/space-sdk/fields": [
+        "./client/src/space-sdk-fields.ts"
+      ]
+    }
+  },
+  "include": [
+    "client",
+    "vite.config.ts",
+    "server"
+  ]
+}

@@ -1,0 +1,516 @@
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { OneScreen, SafeAreaTopScrim, setFailureNoticeText } from "@hatch/space-sdk/client";
+import {
+ArrowLeft,
+BookOpen,
+Flame,
+Gem,
+Home as HomeIcon,
+Mic,
+PartyPopper,
+Sparkles,
+Star,
+UserRound,
+Volume2,
+VolumeX,
+} from "lucide-react";
+import { api } from "./api";
+import { Home, type GoOpts } from "./Home";
+import { Learn, MateriHub } from "./Learn";
+import { Rencana, type RencanaView } from "./Rencana";
+import { Studio } from "./Studio";
+import { Chat } from "./Chat";
+import { GuidedLevel } from "./Level";
+import { Saya, type SayaView } from "./Saya";
+import { Pengaturan } from "./More";
+import { computeGame, levelForXp, nextStep } from "./game";
+import { Mascot, SpeechBubble } from "./game-ui";
+import { installButtonSounds, isSoundEnabled, playSound, setSoundEnabled, subscribeSoundEnabled } from "./sound";
+import type { TabId } from "./types";
+
+setFailureNoticeText((_error, message) => `Ups, ada yang gagal: ${message}. Coba lagi sebentar lagi.`);
+
+// Lima menu bawah, masing-masing satu tugas yang jelas:
+// Belajar = peta gunung 100 level, Materi = pelajaran+video+bacaan,
+// Latihan = sesi rekam, Guru AI = guru pribadi, Profil = progres+pengaturan.
+// Pengaturan ada di dalam Profil, bukan menu utama.
+const TABS: { id: TabId; label: string; Icon: ComponentType<{ className?: string }> }[] = [
+  { id: "main", label: "Belajar", Icon: HomeIcon },
+  { id: "materi", label: "Materi", Icon: BookOpen },
+  { id: "latihan", label: "Latihan", Icon: Mic },
+  { id: "ngobrol", label: "Guru AI", Icon: Sparkles },
+  { id: "saya", label: "Profil", Icon: UserRound },
+];
+
+const XP_STORAGE_KEY = "bicara-game-xp";
+
+function scrollTop() {
+  document.getElementById("bicara-scroll")?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+}
+
+interface Celebration {
+  gain: number;
+  levelUp: boolean;
+  level: number;
+  levelTitle: string;
+}
+
+interface StudioPreset {
+  topic?: string;
+  target?: number;
+  mode?: "video" | "audio";
+}
+
+export function App() {
+  const [tab, setTab] = useState<TabId>("main");
+  const [sayaView, setSayaView] = useState<SayaView>("menu");
+  const [rencanaView, setRencanaView] = useState<RencanaView>("rencana");
+  const [materiView, setMateriView] = useState<"pelajaran" | "video" | "teori">("pelajaran");
+  const [studioPreset, setStudioPreset] = useState<StudioPreset>({});
+  const [chatPrompt, setChatPrompt] = useState<string | undefined>(undefined);
+  const [levelDay, setLevelDay] = useState<number | null>(null);
+  const [levelStep, setLevelStep] = useState(1);
+  const [navNonce, setNavNonce] = useState(0);
+  const [celebration, setCelebration] = useState<Celebration | null>(null);
+  const [studioRecording, setStudioRecording] = useState(false);
+  const [pendingTab, setPendingTab] = useState<TabId | null>(null);
+  const firstLoadDone = useRef(false);
+
+  const state = useQuery({ queryKey: ["state"], queryFn: () => api.getState({}) });
+  const soundOn = useSyncExternalStore(subscribeSoundEnabled, isSoundEnabled, () => true);
+
+  // Bunyi ketuk tombol lembut untuk seluruh aplikasi (lihat sound.ts).
+  useEffect(() => installButtonSounds(), []);
+
+  // Kartu perayaan selesai level: tiga nada pelan, sekali saja.
+  useEffect(() => {
+    if (celebration) playSound("complete");
+  }, [celebration]);
+
+  const go = useCallback((next: TabId, opts?: GoOpts) => {
+    if (opts?.sayaView === "pengaturan") next = "pengaturan";
+    else if (opts?.sayaView) setSayaView(opts.sayaView);
+    if (next === "saya" && !opts?.sayaView) setSayaView("menu");
+    if (opts?.rencanaView) setRencanaView(opts.rencanaView);
+    if (opts?.materiView) setMateriView(opts.materiView);
+    if (opts?.day) {
+      setLevelDay(opts.day);
+      setLevelStep(1);
+    }
+    if (opts?.studioTopic !== undefined || opts?.studioTarget !== undefined || opts?.studioMode !== undefined) {
+      setStudioPreset({ topic: opts.studioTopic, target: opts.studioTarget, mode: opts.studioMode });
+    }
+    if (opts?.chatPrompt !== undefined) setChatPrompt(opts.chatPrompt);
+    setTab(next);
+    setNavNonce((n) => n + 1);
+    requestAnimationFrame(scrollTop);
+  }, []);
+
+  const startLevel = useCallback((day: number) => {
+    setLevelDay(day);
+    setLevelStep(1);
+    setTab("main");
+    requestAnimationFrame(scrollTop);
+  }, []);
+
+  const onPractice = useCallback((topic?: string, targetSeconds?: number) => {
+    setStudioPreset({ topic, target: targetSeconds });
+    setTab("latihan");
+    setNavNonce((n) => n + 1);
+    requestAnimationFrame(scrollTop);
+  }, []);
+
+  const askTeacher = useCallback(
+    (prompt: string) => {
+      setChatPrompt(prompt);
+      setTab("ngobrol");
+      setNavNonce((n) => n + 1);
+      requestAnimationFrame(scrollTop);
+    },
+    [],
+  );
+
+  // Perayaan game: XP bertambah >= 15 memunculkan kartu "Level selesai!".
+  useEffect(() => {
+    if (!state.data) return;
+    const game = computeGame(state.data);
+    let stored: string | null = null;
+    try {
+      stored = window.localStorage.getItem(XP_STORAGE_KEY);
+    } catch {
+      stored = null;
+    }
+    if (stored == null) {
+      try {
+        window.localStorage.setItem(XP_STORAGE_KEY, String(game.xp));
+      } catch {
+        /* abaikan */
+      }
+      firstLoadDone.current = true;
+      return;
+    }
+    const prev = Number(stored);
+    if (
+      Number.isFinite(prev) &&
+      game.xp - prev >= 15 &&
+      firstLoadDone.current &&
+      levelDay === null &&
+      tab !== "latihan" &&
+      tab !== "ngobrol"
+    ) {
+      setCelebration({
+        gain: game.xp - prev,
+        levelUp: game.level > levelForXp(prev),
+        level: game.level,
+        levelTitle: game.levelTitle,
+      });
+    }
+    if (game.xp !== prev) {
+      try {
+        window.localStorage.setItem(XP_STORAGE_KEY, String(game.xp));
+      } catch {
+        /* abaikan */
+      }
+    }
+    firstLoadDone.current = true;
+  }, [state.data, levelDay, tab]);
+
+  useEffect(() => {
+    if (!celebration && !pendingTab) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setCelebration(null);
+        setPendingTab(null);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [celebration, pendingTab]);
+
+  useEffect(() => {
+    // Beranda menggeser sendiri ke level saat ini di gunung; tab lain dari atas.
+    if (tab !== "main") scrollTop();
+  }, [tab]);
+
+  const isChat = tab === "ngobrol";
+  const next = state.data ? nextStep(state.data, computeGame(state.data)) : null;
+  const game = state.data ? computeGame(state.data) : null;
+
+  return (
+    <div className="game-bg w-full text-[var(--text)]">
+      <SafeAreaTopScrim backgroundColor="var(--bg)" />
+      <OneScreen maxWidth="100%" className="game-bg">
+        <header className="w-full shrink-0">
+          <div className="mx-auto flex min-h-[56px] w-full max-w-xl items-center justify-between gap-2 px-4 pt-2 pb-1">
+            {game ? (
+              <>
+                <div className="flex min-w-0 items-center gap-1.5 text-sm font-black" aria-label="Ringkasan progresmu">
+                  <span className="flex items-center gap-1 rounded-full bg-[#fff3d6] px-2.5 py-1.5 whitespace-nowrap text-[#9a5a00]" aria-label={`${game.streak} hari beruntun`}>
+                    <Flame className="h-5 w-5 fill-[#ff9600] text-[#ff9600]" aria-hidden="true" /> {game.streak} hari
+                  </span>
+                  <span className="flex items-center gap-1 rounded-full bg-[#ddf4ff] px-2.5 py-1.5 whitespace-nowrap text-[#0b6fa3]" aria-label={`${game.xp} XP`}>
+                    <Gem className="h-5 w-5" aria-hidden="true" /> {game.xp} XP
+                  </span>
+                </div>
+              </>
+            ) : (
+              <span aria-hidden="true" />
+            )}
+            <div className="flex shrink-0 items-center gap-1.5">
+              {game && (
+                <span
+                  className="shrink-0 text-sm font-black whitespace-nowrap text-[var(--dim)]"
+                  aria-label={`${state.data?.days.filter((d) => d.done).length ?? 0} dari 100 level selesai`}
+                >
+                  {state.data?.days.filter((d) => d.done).length ?? 0}/100<span className="hidden min-[430px]:inline"> level</span>
+                </span>
+              )}
+              <button
+                type="button"
+                data-sound="none"
+                aria-pressed={soundOn}
+                aria-label={soundOn ? "Suara tombol menyala. Ketuk untuk mematikan suara" : "Suara tombol mati. Ketuk untuk menyalakan suara"}
+                title={soundOn ? "Matikan suara tombol" : "Nyalakan suara tombol"}
+                onClick={() => {
+                  if (soundOn) {
+                    setSoundEnabled(false);
+                  } else {
+                    setSoundEnabled(true);
+                    playSound("select");
+                  }
+                }}
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${
+                  soundOn ? "bg-[var(--accent-soft)] text-[var(--accent-text)]" : "bg-[var(--surface-2)] text-[var(--dim)]"
+                }`}
+              >
+                {soundOn ? (
+                  <Volume2 className="h-5 w-5" aria-hidden="true" />
+                ) : (
+                  <VolumeX className="h-5 w-5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <OneScreen.Fill scroll={!isChat} id="bicara-scroll" className="w-full">
+          <main className={`mx-auto flex min-h-full w-full min-w-0 max-w-xl flex-col px-4 pt-2 ${isChat ? "h-full pb-3" : "pb-8"}`}>
+            {state.isPending && (
+              <div className="flex flex-1 flex-col items-center justify-center py-16 text-center" role="status">
+                <Mascot size={84} mood="berpikir" />
+                <p className="mt-2 font-bold text-[var(--dim)]">Sebentar ya, Bibo menyiapkan gunungmu…</p>
+              </div>
+            )}
+            {state.error && (
+              <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
+                <SpeechBubble character="bibo" mood="grogi" pose="bicara" avatarSize={72} name="Bibo" className="w-full max-w-sm text-left">
+                  Data gagal dimuat. Periksa koneksi, lalu coba lagi ya.
+                </SpeechBubble>
+                <button
+                  type="button"
+                  onClick={() => state.refetch()}
+                  className="btn-3d mt-4 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-2.5 font-black tracking-wide text-white uppercase"
+                >
+                  Muat Ulang
+                </button>
+              </div>
+            )}
+            {state.data && (
+              <div key={`${tab}-${navNonce}`} className="page-enter flex min-h-0 flex-1 flex-col">
+                {tab === "main" &&
+                  (levelDay !== null ? (
+                    <GuidedLevel
+                      key={`level-${levelDay}`}
+                      state={state.data}
+                      day={levelDay}
+                      step={levelStep}
+                      setStep={setLevelStep}
+                      onBack={() => setLevelDay(null)}
+                      onNextDay={startLevel}
+                      onPractice={onPractice}
+                      onToolkit={() => go("rencana", { rencanaView: "toolkit" })}
+                      onAskTeacher={askTeacher}
+                    />
+                  ) : (
+                    <Home state={state.data} go={go} onStartLevel={startLevel} />
+                  ))}
+                {tab === "materi" && (
+                  <MateriHub
+                    key={`materi-${navNonce}`}
+                    state={state.data}
+                    initialView={materiView}
+                    onPractice={onPractice}
+                    onAskTeacher={askTeacher}
+                  />
+                )}
+                {tab === "video" && (
+                  <div className="w-full">
+                    <Learn state={state.data} onPractice={onPractice} onStartLevel={startLevel} initialSection="video" />
+                  </div>
+                )}
+                {tab === "latihan" && (
+                  <div className="w-full">
+                    {levelDay !== null && !state.data.days.find((d) => d.day === levelDay)?.done && (
+                      <button
+                        type="button"
+                        onClick={() => go("main")}
+                        className="btn-3d mb-3 flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3.5 font-black tracking-wide text-white uppercase"
+                      >
+                        <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Selesai? Kembali ke Level {levelDay}
+                      </button>
+                    )}
+                    <Studio
+                      key={`studio-${navNonce}`}
+                      initialTopic={studioPreset.topic}
+                      initialTarget={studioPreset.target}
+                      initialMode={studioPreset.mode}
+                      onRecordingChange={setStudioRecording}
+                      onChat={() => go("ngobrol")}
+                      onSupport={(view) => go("rencana", { rencanaView: view })}
+                    />
+                  </div>
+                )}
+                {tab === "rencana" && (
+                  <div className="w-full">
+                    <Rencana
+                      key={`rencana-${navNonce}`}
+                      state={state.data}
+                      initialView={rencanaView}
+                      onPractice={onPractice}
+                      onStartLevel={startLevel}
+                      onBack={() => go(rencanaView === "rencana" || rencanaView === "toolkit" ? "main" : "latihan")}
+                    />
+                  </div>
+                )}
+                {tab === "ngobrol" && (
+                  <div className="flex min-h-0 flex-1 flex-col">
+                    <Chat
+                      state={state.data}
+                      goSettings={() => go("pengaturan")}
+                      initialPrompt={chatPrompt}
+                      onPromptConsumed={() => setChatPrompt(undefined)}
+                    />
+                  </div>
+                )}
+                {tab === "saya" && (
+                  <Saya
+                    key={`saya-${navNonce}`}
+                    state={state.data}
+                    initialView={sayaView}
+                    onPractice={onPractice}
+                    onOpenSupport={(view) => go("rencana", { rencanaView: view })}
+                    onOpenSettings={() => go("pengaturan")}
+                    onResetDone={() => {
+                      setLevelDay(null);
+                      go("main");
+                    }}
+                  />
+                )}
+                {tab === "pengaturan" && (
+                  <div className="w-full">
+                    <button type="button" onClick={() => go("saya")} className="flex items-center gap-1 py-2 font-bold text-[var(--dim)]">
+                      <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Kembali ke Profil
+                    </button>
+                    <Pengaturan
+                      key={`pengaturan-${navNonce}`}
+                      state={state.data}
+                      onResetDone={() => {
+                        setLevelDay(null);
+                        go("main");
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </main>
+        </OneScreen.Fill>
+
+        {celebration && (
+          <div
+            className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 pb-safe sm:items-center"
+            role="dialog"
+            aria-modal="true"
+            aria-label={celebration.levelUp ? `Naik ke level pemain ${celebration.level}` : "Level selesai"}
+          >
+            <div className="pop-in relative w-full max-w-sm overflow-hidden rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] p-6 text-center">
+              {["#58cc02", "#1cb0f6", "#ffc800", "#ff9600", "#ff4b4b", "#a560e8", "#58cc02", "#ffc800"].map((c, i) => (
+                <span key={i} className="confetti-dot" style={{ left: `${8 + i * 12}%`, background: c, animationDelay: `${i * 0.07}s` }} aria-hidden="true" />
+              ))}
+              <div className="flex justify-center">
+                <Mascot size={96} mood="bangga" pose="tepuk" />
+              </div>
+              <div className="mt-1 flex justify-center gap-1" role="img" aria-label="3 dari 3 bintang">
+                {[0, 1, 2].map((i) => (
+                  <Star key={i} aria-hidden="true" className="star-pop h-9 w-9 fill-[#ffc800] text-[#e6a800]" style={{ animationDelay: `${0.15 + i * 0.15}s` }} />
+                ))}
+              </div>
+              <h2 className="font-display mt-2 flex items-center justify-center gap-2 text-2xl font-extrabold text-[var(--text)]">
+                <PartyPopper className="h-6 w-6 text-[var(--amber)]" aria-hidden="true" />
+                {celebration.levelUp ? `Naik Level Pemain ${celebration.level}!` : "Level Selesai!"}
+              </h2>
+              <SpeechBubble character="tini" mood="semangat" pose="tepuk" avatarSize={44} name="Tini · Penontonmu" className="mt-2 text-left">
+                {celebration.levelUp
+                  ? `Kamu sekarang ${celebration.levelTitle}. Aku bangga padamu!`
+                  : "Kerja bagus! Satu langkah lagi naik gunung menuju puncak."}
+              </SpeechBubble>
+              <p className="mx-auto mt-3 flex w-fit items-center gap-1.5 rounded-full bg-[#ddf4ff] px-4 py-1.5 text-lg font-extrabold text-[#0f7fb8]">
+                <Gem className="h-5 w-5" aria-hidden="true" /> +{celebration.gain} XP
+              </p>
+              {next && <p className="mt-3 text-sm font-semibold text-[var(--text)]">Berikutnya: {next.label}</p>}
+              <button
+                type="button"
+                autoFocus
+                onClick={() => {
+                  setCelebration(null);
+                  if (next?.day) startLevel(next.day);
+                  else if (next) go(next.tab, { studioTopic: next.studioTopic, sayaView: next.learn === "penilaian" ? "penilaian" : undefined });
+                }}
+                className="btn-3d mt-4 w-full rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-6 py-4 text-base font-black tracking-widest text-white uppercase"
+              >
+                Lanjut
+              </button>
+              <button type="button" onClick={() => setCelebration(null)} className="mt-2 w-full rounded-full px-6 py-2.5 font-bold text-[var(--dim)]">
+                Istirahat Dulu di Sini
+              </button>
+            </div>
+          </div>
+        )}
+
+        {pendingTab && (
+          <div
+            className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 pb-safe sm:items-center"
+            role="alertdialog"
+            aria-modal="true"
+            aria-label="Rekaman sedang berjalan"
+          >
+            <div className="pop-in w-full max-w-sm rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] p-5 text-center">
+              <h2 className="font-display text-xl font-black text-[var(--text)]">Rekaman sedang berjalan</h2>
+              <SpeechBubble character="raka" mood="grogi" pose="bicara" avatarSize={44} name="Raka" className="mt-2 text-left">
+                Kalau kamu pindah menu sekarang, rekaman ini berhenti dan tidak tersimpan. Tetap di sini untuk menyelesaikannya?
+              </SpeechBubble>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setPendingTab(null)}
+                className="btn-3d mt-4 w-full rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-6 py-3.5 font-black tracking-wide text-white uppercase"
+              >
+                Tetap Merekam
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = pendingTab;
+                  setPendingTab(null);
+                  if (target === "main") setLevelDay(null);
+                  go(target);
+                }}
+                className="mt-2 w-full rounded-full px-6 py-2.5 font-bold text-[var(--record)]"
+              >
+                Pindah &amp; Hentikan Rekaman
+              </button>
+            </div>
+          </div>
+        )}
+
+        <nav className="w-full shrink-0 border-t-2 border-[var(--border)] bg-[var(--surface)] pb-safe" aria-label="Navigasi utama Belajar Public Speaking">
+          <div className="mx-auto grid w-full max-w-2xl grid-cols-5 px-1">
+            {TABS.map(({ id, label, Icon }) => {
+              const active =
+                tab === id ||
+                (id === "materi" && tab === "video") ||
+                (id === "latihan" && tab === "rencana") ||
+                (id === "saya" && tab === "pengaturan");
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    if (studioRecording && tab === "latihan" && id !== "latihan") {
+                      setPendingTab(id);
+                      return;
+                    }
+                    if (id === "main") setLevelDay(null);
+                    if (id === "saya") setSayaView("menu");
+                    if (id === "materi") setMateriView("pelajaran");
+                    go(id);
+                  }}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-w-0 flex-col items-center gap-0.5 px-0 py-2 text-[11px] leading-tight font-black whitespace-nowrap ${
+                    active ? "text-[var(--accent-text)]" : "text-[var(--dim)]"
+                  }`}
+                >
+                  <span className={`flex items-center justify-center rounded-full px-3 py-1 ${active ? "bg-[var(--accent-soft)]" : ""}`}>
+                    <Icon className="h-[22px] w-[22px]" />
+                  </span>
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      </OneScreen>
+    </div>
+  );
+}
