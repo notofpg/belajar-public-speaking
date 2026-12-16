@@ -4,7 +4,7 @@
     "react": "^19.2.5",
     "react-dom": "^19.2.5"
   },
-  "description": "Belajar Public Speaking — Gunung Belajar Public Speaking: belajar public speaking dari nol sampai bisa, 100 level dalam 10 bab. PWA, data lokal di perangkat pengguna.",
+  "description": "Belajar Public Speaking — Gunung Belajar Public Speaking: belajar public speaking dari nol sampai bisa, 100 level dalam 10 bab, 88 materi, 120 topik latihan. PWA, data lokal di perangkat pengguna.",
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.13",
     "@types/react": "^19.2.14",

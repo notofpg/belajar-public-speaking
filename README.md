@@ -10,8 +10,13 @@ adalah **Gunung Belajar Public Speaking**: perjalanan naik gunung dari kaki samp
   gunung, Level 100 di puncak. Satu tombol besar **LANJUT NAIK** selalu
   menunjukkan langkah berikutnya.
 - Menu sederhana: **Belajar / Materi / Latihan / Guru AI / Profil**.
-- **44 materi dalam 11 tahap**, plus video dan bacaan pilihan.
-- **Sesi Latihan** yang jelas: pilih topik, rekam suara/video, transkrip
+- **88 materi unik dalam 11 tahap** (penjelasan, contoh skrip yang bisa
+  ditiru, dan praktik tiap materi), plus video dan bacaan pilihan.
+- **Bank 120 topik latihan dalam 10 kategori** dengan target durasi
+  bertahap (30 detik sampai 5 menit), contoh pembuka, panduan isi,
+  dan topik berganti-ganti tidak berulang.
+- **Sesi Latihan** yang jelas: pilih kategori dan topik, cek napas/postur/
+  pembuka, rekam suara/video, transkrip
   otomatis bila browser mendukung, hitung kata pengisi, nilai diri, jurnal.
 - **Guru AI** sebagai guru public speaking yang tahu level dan progresmu.
 - **API key cukup ditempel**: Belajar Public Speaking mendeteksi sendiri providernya —

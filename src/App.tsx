@@ -3,7 +3,7 @@ import {
   BookOpen, Check, ChevronRight, Flag, Flame, Gem, Home, Lock, Mic, Play,
   Sparkles, Square, Trash2, Trophy, UserRound, Video, Volume2, VolumeX,
 } from "lucide-react";
-import { CHAPTERS, LEVELS, MATERIALS, RESOURCES, TOPICS } from "./data";
+import { CHAPTERS, LEVELS, MATERIALS, RESOURCES, TOPIC_BANK, TOPIC_CATEGORIES, type PracticeTopic } from "./data";
 import { AUDIENCE_NAMES, BiboAvatar, CAST, GuruAvatar, PersonAvatar, RakaAvatar, SintaAvatar, SpeechRow } from "./Avatar";
 import { isInstalled, promptInstall } from "./pwa";
 import {
@@ -24,6 +24,7 @@ interface Progress {
   streak: number;
   lastDay: string;
   journal: { at: number; topic: string; seconds: number; rating: number; note: string }[];
+  recentTopics: string[];
 }
 
 // Warna bab persis Space Belajar Public Speaking (UNIT_COLORS di game.ts Space):
@@ -45,7 +46,7 @@ const CHAPTER_COLORS = [
 // Kunci localStorage lama sengaja dipertahankan agar progres pengguna
 // yang sudah tersimpan tidak hilang hanya karena nama aplikasi berubah.
 const PROGRESS_KEY = "bicara-gunung-progress-v1";
-const emptyProgress: Progress = { doneLevels: [], readMaterials: [], xp: 0, streak: 0, lastDay: "", journal: [] };
+const emptyProgress: Progress = { doneLevels: [], readMaterials: [], xp: 0, streak: 0, lastDay: "", journal: [], recentTopics: [] };
 
 function loadProgress(): Progress {
   try {
@@ -273,7 +274,7 @@ export function App() {
           />
         )}
         {tab === "latihan" && (
-          <Latihan key={latihanTopic ?? "bebas"} initialTopic={latihanTopic ?? undefined} onSave={(entry) => setProgress((p) => ({ ...p, journal: [entry, ...p.journal].slice(0, 50), xp: p.xp + 10 }))} journal={progress.journal} />
+          <Latihan key={latihanTopic ?? "bebas"} initialTopic={latihanTopic ?? undefined} recentTopics={progress.recentTopics ?? []} onTopicUsed={(t) => setProgress((p) => ({ ...p, recentTopics: [t, ...(p.recentTopics ?? []).filter((x) => x !== t)].slice(0, 12) }))} onSave={(entry) => setProgress((p) => ({ ...p, journal: [entry, ...p.journal].slice(0, 50), xp: p.xp + 10 }))} journal={progress.journal} />
         )}
         {tab === "guru" && (
           <GuruAI keys={keys} setKeys={setKeys} level={currentLevel} chapterTitle={chapter.title} done={progress.doneLevels.length} xp={progress.xp} />
@@ -420,7 +421,9 @@ function Materi({ read, open, setOpen, onRead }: {
   read: number[]; open: number | null; setOpen: (id: number | null) => void; onRead: (id: number) => void;
 }) {
   const stages = [...new Set(MATERIALS.map((m) => m.stage))];
-  const material = open !== null ? MATERIALS[open - 1]! : null;
+  const material = open !== null ? MATERIALS.find((m) => m.id === open) ?? null : null;
+  const ordered = [...MATERIALS].sort((a, b) => a.stage - b.stage || a.id - b.id);
+  const nextMaterial = material ? ordered[ordered.findIndex((m) => m.id === material.id) + 1] : undefined;
   const listScroll = useRef(0);
   useEffect(() => {
     if (!material && listScroll.current > 0) window.scrollTo(0, listScroll.current);
@@ -428,21 +431,24 @@ function Materi({ read, open, setOpen, onRead }: {
   if (material) {
     return (
       <section className="card">
-        <p className="eyebrow">Tahap {material.stage}: {material.stageTitle} · Materi {material.id}/44</p>
+        <p className="eyebrow">Tahap {material.stage}: {material.stageTitle} · Materi {material.id}/{MATERIALS.length}</p>
         <h1>{material.title}</h1>
         <SpeechRow avatar={<GuruAvatar mood="senang" pose="bicara" size={52} />} name="Bu Laras">
           {material.body[0]}
         </SpeechRow>
         {material.body.slice(1).map((p) => <p key={p}>{p}</p>)}
+        <SpeechRow avatar={<RakaAvatar mood="semangat" pose="bicara" size={48} />} name="Raka · contoh bicara" me>
+          {material.contoh}
+        </SpeechRow>
         <SpeechRow avatar={<GuruAvatar mood="semangat" pose="bicara" size={48} />} name="Bu Laras · praktik hari ini">
           {material.practice}
         </SpeechRow>
         <button className="big-btn" data-sound="correct" onClick={() => { onRead(material.id); setOpen(null); }}>
           {read.includes(material.id) ? "Sudah dibaca ✓ Kembali" : "Selesai membaca (+5 XP)"}
         </button>
-        {material.id < MATERIALS.length && (
-          <button className="ghost-btn" onClick={() => { onRead(material.id); setOpen(material.id + 1); window.scrollTo(0, 0); }}>
-            Materi berikutnya: {MATERIALS[material.id]!.title}
+        {nextMaterial && (
+          <button className="ghost-btn" onClick={() => { onRead(material.id); setOpen(nextMaterial.id); window.scrollTo(0, 0); }}>
+            Materi berikutnya: {nextMaterial.title}
           </button>
         )}
         <button className="ghost-btn" data-sound="back" onClick={() => setOpen(null)}>Kembali ke daftar materi</button>
@@ -458,7 +464,7 @@ function Materi({ read, open, setOpen, onRead }: {
           <p className="hint guru-sub">Bu Laras menemanimu membaca, satu materi kecil setiap hari.</p>
         </div>
       </div>
-      <p className="hint">44 materi dalam 11 tahap, dari fondasi berani sampai jadi pembicara handal. {read.length}/44 sudah dibaca.</p>
+      <p className="hint">{MATERIALS.length} materi dalam 11 tahap, dari fondasi berani sampai jadi pembicara handal. {read.length}/{MATERIALS.length} sudah dibaca.</p>
       {stages.map((stage) => (
         <div key={stage}>
           <h2 className="stage-title">
@@ -495,12 +501,39 @@ function Materi({ read, open, setOpen, onRead }: {
   );
 }
 
-function Latihan({ onSave, journal, initialTopic }: {
+function formatDurasi(detik: number): string {
+  if (detik < 60) return `${detik} detik`;
+  const m = detik / 60;
+  return `${Number.isInteger(m) ? m : m.toFixed(1).replace(".", ",")} menit`;
+}
+
+function Latihan({ onSave, journal, initialTopic, recentTopics, onTopicUsed }: {
   onSave: (e: Progress["journal"][number]) => void;
   journal: Progress["journal"];
   initialTopic?: string;
+  recentTopics: string[];
+  onTopicUsed: (topik: string) => void;
 }) {
-  const [topic, setTopic] = useState(initialTopic ?? TOPICS[0]!);
+  const [kategori, setKategori] = useState("Semua");
+  const [topicObj, setTopicObj] = useState<PracticeTopic | null>(() =>
+    initialTopic ? null : TOPIC_BANK.find((t) => !recentTopics.includes(t.topik)) ?? TOPIC_BANK[0]!);
+  const [missionTopic, setMissionTopic] = useState<string | null>(initialTopic ?? null);
+  const topic = missionTopic ?? topicObj?.topik ?? TOPIC_BANK[0]!.topik;
+  const targetDetik = topicObj?.targetDetik ?? 60;
+  const [siap, setSiap] = useState<boolean[]>([false, false, false]);
+  function gantiTopik(kat: string) {
+    const pool = TOPIC_BANK.filter((t) => kat === "Semua" || t.kategori === kat);
+    const segar = pool.filter((t) => t.topik !== topic && !recentTopics.includes(t.topik));
+    const pilihan = segar.length > 0 ? segar : pool.filter((t) => t.topik !== topic);
+    const next = pilihan[Math.floor(Math.random() * pilihan.length)] ?? pool[0]!;
+    setMissionTopic(null);
+    setTopicObj(next);
+    setSiap([false, false, false]);
+    onTopicUsed(next.topik);
+  }
+  const reviewTopic = journal.length >= 3
+    ? [...journal].reverse().find((j) => j.topic !== topic && !recentTopics.includes(j.topic))
+    : undefined;
   const [seconds, setSeconds] = useState(0);
   const [recording, setRecording] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -610,19 +643,47 @@ function Latihan({ onSave, journal, initialTopic }: {
           <p className="hint guru-sub">Sinta menyemangatimu: satu sesi jelas, tanpa ribet.</p>
         </div>
       </div>
-      <p className="hint">Pilih topik, bicara keras, rekam, dengarkan, nilai dirimu.</p>
+      <p className="hint">Pilih kategori, ambil topik, bicara keras, rekam, dengarkan, nilai dirimu. {TOPIC_BANK.length} topik dalam {TOPIC_CATEGORIES.length} kategori, berganti-ganti.</p>
+      <div className="chip-row" role="tablist" aria-label="Kategori topik latihan">
+        {["Semua", ...TOPIC_CATEGORIES].map((k) => (
+          <button key={k} role="tab" aria-selected={kategori === k} className={kategori === k ? "chip active" : "chip"}
+            onClick={() => { setKategori(k); gantiTopik(k); }}>{k}</button>
+        ))}
+      </div>
       <div className="card">
-        <p className="eyebrow">Topik hari ini</p>
+        <p className="eyebrow">{missionTopic ? "Misi levelmu" : `Topik · ${topicObj?.kategori ?? ""}`} · target ±{formatDurasi(targetDetik)}</p>
         <h2>{topic}</h2>
-        <button className="ghost-btn" onClick={() => setTopic(TOPICS[Math.floor(Math.random() * TOPICS.length)]!)}>
-          Ganti topik acak
+        <button className="ghost-btn" onClick={() => gantiTopik(kategori)}>
+          🎲 Ganti topik
         </button>
+        {reviewTopic && (
+          <button className="ghost-btn" onClick={() => { setMissionTopic(reviewTopic.topic); setTopicObj(null); setSiap([false, false, false]); onTopicUsed(reviewTopic.topic); }}>
+            🔁 Review topik lama: {reviewTopic.topic}
+          </button>
+        )}
+        {topicObj && (
+          <div className="practice-box">
+            <strong>Panduan isi bicara</strong>
+            <ol className="panduan">
+              {topicObj.panduan.map((p) => <li key={p}>{p}</li>)}
+            </ol>
+          </div>
+        )}
         <SpeechRow avatar={<GuruAvatar mood="senang" pose="bicara" size={44} />} name="Bu Laras">
           Raka juga pemalu, tapi dia berani mencoba. Coba mulai begini, lalu lanjutkan dengan kalimatmu sendiri:
         </SpeechRow>
-        <SpeechRow avatar={<RakaAvatar mood="semangat" pose="bicara" size={48} />} name="Raka · contoh bicara" me>
-          “Halo semuanya, hari ini saya mau bercerita tentang {topic.charAt(0).toLowerCase() + topic.slice(1)}.”
+        <SpeechRow avatar={<RakaAvatar mood="semangat" pose="bicara" size={48} />} name="Raka · contoh pembuka" me>
+          {topicObj ? topicObj.pembuka : `“Halo semuanya, hari ini saya mau bercerita tentang ${topic.charAt(0).toLowerCase() + topic.slice(1)}.”`}
         </SpeechRow>
+        <div className="practice-box">
+          <strong>Sebelum bicara, cek 3 hal ini</strong>
+          {["Napas pelan 4 hitungan, bahu turun", "Berdiri tegak santai, tangan terlihat", "Ingat kalimat pembukamu"].map((label, i) => (
+            <label key={label} className="check-row">
+              <input type="checkbox" checked={siap[i]!} onChange={(e) => setSiap(siap.map((v, j) => j === i ? e.target.checked : v))} />
+              {label}
+            </label>
+          ))}
+        </div>
         <div className="audience" aria-label="Simulasi penonton">
           {[0, 1, 2, 3, 4].map((v) => (
             <figure key={v}>
@@ -644,6 +705,10 @@ function Latihan({ onSave, journal, initialTopic }: {
               : "Bayangkan lima penonton ini duduk di depanmu, ramah dan menunggu ceritamu."}
         </p>
         <div className="timer">{String(Math.floor(seconds / 60)).padStart(2, "0")}:{String(seconds % 60).padStart(2, "0")}</div>
+        <div className="target-track" aria-label={`Target bicara ${formatDurasi(targetDetik)}`}>
+          <div className="target-fill" style={{ width: `${Math.min(100, (seconds / targetDetik) * 100)}%` }} />
+        </div>
+        <p className="hint center">{seconds >= targetDetik ? "🎉 Target durasi tercapai! Boleh berhenti, atau lanjutkan sedikit lagi." : `Target bicara ±${formatDurasi(targetDetik)} — tidak harus persis, yang penting berani sampai akhir.`}</p>
         {!recording ? (
           <div className="row">
             <button className="big-btn grow" data-sound="none" onClick={() => start(false)}><Mic size={20} /> Rekam suara</button>
@@ -858,7 +923,7 @@ function Profil({ progress, keys, soundOn, onSoundChange, onReset }: {
       <div className="card">
         <p><Trophy size={20} /> <strong>{progress.doneLevels.length}/100 level</strong> selesai</p>
         <p><Gem size={20} /> {progress.xp} XP · <Flame size={20} fill="#ff9600" color="#ff9600" /> streak {progress.streak} hari</p>
-        <p><BookOpen size={20} /> {progress.readMaterials.length}/44 materi dibaca</p>
+        <p><BookOpen size={20} /> {progress.readMaterials.length}/{MATERIALS.length} materi dibaca</p>
         <p><Mic size={20} /> {progress.journal.length} sesi latihan tersimpan</p>
         <p className="hint">API key tersimpan: {keys.length} (di perangkat ini saja). Progres tersimpan lokal di browser ini dan tidak sinkron antar perangkat.</p>
       </div>
