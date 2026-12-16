@@ -104,7 +104,7 @@ export function App() {
   return (
     <div className="app">
       <header className="hud">
-        <div className="brand"><Mountain size={22} /> Bicara</div>
+        <div className="brand"><Mountain size={22} /> Belajar Public Speaking</div>
         <div className="hud-stats">
           <span><Flame size={18} /> {progress.streak}</span>
           <span><Star size={18} /> {progress.xp} XP</span>
@@ -118,7 +118,7 @@ export function App() {
             <div className="hero">
               <SpeechRow avatar={<BiboAvatar mood={progress.doneLevels.length === 0 ? "senang" : "semangat"} pose="bicara" size={72} />} name="Bibo">
                 {progress.doneLevels.length === 0
-                  ? "Halo! Aku Bibo. Kita naik Gunung Bicara pelan-pelan, mulai dari kaki gunung di bawah."
+                  ? "Halo! Aku Bibo. Kita naik Gunung Belajar Public Speaking pelan-pelan, mulai dari kaki gunung di bawah."
                   : `Kamu sudah menyelesaikan ${progress.doneLevels.length} level. Ayo lanjut satu level lagi hari ini!`}
               </SpeechRow>
               <p className="eyebrow">Bab {chapter.id} · {chapter.title}</p>
@@ -131,7 +131,7 @@ export function App() {
               
             </div>
             <div className="map-head">
-              <h2>Peta Gunung Bicara</h2><p className="hint map-note">Puncaknya di atas. Kamu mulai dari bawah — ketuk “Ke levelku”.</p>
+              <h2>Peta Gunung Belajar Public Speaking</h2><p className="hint map-note">Puncaknya di atas. Kamu mulai dari bawah — ketuk “Ke levelku”.</p>
               <button className="ghost-btn slim-btn" onClick={keLevelku}>Ke levelku</button>
             </div>
             {/* Peta digambar dari puncak (atas) ke kaki gunung (bawah):
@@ -367,7 +367,7 @@ function Materi({ read, open, setOpen, onRead }: {
       <div className="guru-head">
         <GuruAvatar mood="senang" pose="bicara" size={56} />
         <div>
-          <h1>Materi Bicara</h1>
+          <h1>Materi Belajar Public Speaking</h1>
           <p className="hint guru-sub">Bu Laras menemanimu membaca, satu materi kecil setiap hari.</p>
         </div>
       </div>
@@ -477,7 +477,7 @@ function Latihan({ onSave, journal, initialTopic }: {
         try { recog.start(); } catch { /* transkrip opsional */ }
       }
     } catch {
-      setError("Kamera/mikrofon tidak bisa diakses. Izinkan aksesnya di browser, dan pastikan Bicara dibuka lewat HTTPS. Kamu tetap bisa latihan tanpa rekaman memakai timer di bawah.");
+      setError("Kamera/mikrofon tidak bisa diakses. Izinkan aksesnya di browser, dan pastikan Belajar Public Speaking dibuka lewat HTTPS. Kamu tetap bisa latihan tanpa rekaman memakai timer di bawah.");
     }
   }
 
@@ -636,7 +636,7 @@ function GuruAI({ keys, setKeys, level, chapterTitle, done, xp }: {
       const saved = window.localStorage.getItem("bicara-guru-chat-v1");
       if (saved) return JSON.parse(saved) as { role: "user" | "assistant"; text: string }[];
     } catch { /* abaikan */ }
-    return [{ role: "assistant", text: `Halo! Aku Guru AI Bicara. Kamu sekarang di Level ${level} (${chapterTitle}), ${done}/100 level selesai, ${xp} XP. Ceritakan latihan terakhirmu, atau minta aku beri latihan dan evaluasi. Kita naik gunung ini pelan-pelan, satu level setiap hari.` }];
+    return [{ role: "assistant", text: `Halo! Aku Guru AI Belajar Public Speaking. Kamu sekarang di Level ${level} (${chapterTitle}), ${done}/100 level selesai, ${xp} XP. Ceritakan latihan terakhirmu, atau minta aku beri latihan dan evaluasi. Kita naik gunung ini pelan-pelan, satu level setiap hari.` }];
   });
   useEffect(() => {
     window.localStorage.setItem("bicara-guru-chat-v1", JSON.stringify(chat.slice(-30)));
@@ -667,7 +667,7 @@ function GuruAI({ keys, setKeys, level, chapterTitle, done, xp }: {
     if (!text || busy) return;
     const history = [...chat, { role: "user" as const, text }];
     setChat(history); setInput(""); setBusy(true);
-    const system = `Kamu Guru AI Bicara, guru public speaking yang sabar untuk introvert yang grogi. Muridmu di Level ${level} dari 100 (bab: ${chapterTitle}), ${done} level selesai, ${xp} XP. Jawab dalam Bahasa Indonesia sederhana dan hangat. Selalu beri: 1) apresiasi spesifik, 2) satu koreksi terpenting saja, 3) satu latihan kecil konkret untuk hari ini. Jangan meremehkan, jangan terlalu panjang. Tetap di topik public speaking; jangan pernah meminta data pribadi, kesehatan, keuangan, kata sandi, atau API key.`;
+    const system = `Kamu Guru AI Belajar Public Speaking, guru public speaking yang sabar untuk introvert yang grogi. Muridmu di Level ${level} dari 100 (bab: ${chapterTitle}), ${done} level selesai, ${xp} XP. Jawab dalam Bahasa Indonesia sederhana dan hangat. Selalu beri: 1) apresiasi spesifik, 2) satu koreksi terpenting saja, 3) satu latihan kecil konkret untuk hari ini. Jangan meremehkan, jangan terlalu panjang. Tetap di topik public speaking; jangan pernah meminta data pribadi, kesehatan, keuangan, kata sandi, atau API key.`;
     try {
       if (keys.length === 0) throw new Error("no-key");
       const { text: reply, provider } = await askTeacher(keys, system, history);
@@ -716,7 +716,7 @@ function GuruAI({ keys, setKeys, level, chapterTitle, done, xp }: {
       </div>
       <details className="card"><summary><strong>Pengaturan Guru AI (opsional)</strong> — tempel API key</summary>
         <p className="eyebrow">API key — cukup tempel</p>
-        <p className="hint">Tidak perlu isi nama atau pilih provider. Bicara mendeteksi sendiri: Gemini (AQ. / AIza), OpenAI (sk-), Claude (sk-ant-), Groq (gsk_), OpenRouter (sk-or-). Boleh simpan banyak key sebagai cadangan. Key hanya tersimpan di perangkat ini.</p>
+        <p className="hint">Tidak perlu isi nama atau pilih provider. Belajar Public Speaking mendeteksi sendiri: Gemini (AQ. / AIza), OpenAI (sk-), Claude (sk-ant-), Groq (gsk_), OpenRouter (sk-or-). Boleh simpan banyak key sebagai cadangan. Key hanya tersimpan di perangkat ini.</p>
         <input
           className="text-input" type="password" value={draft} autoComplete="off"
           placeholder="Tempel API key di sini…"
@@ -742,7 +742,7 @@ function GuruAI({ keys, setKeys, level, chapterTitle, done, xp }: {
             <button className="icon-btn" onClick={() => removeKey(k.key)} aria-label="Hapus key"><Trash2 size={18} /></button>
           </div>
         ))}
-        {keys.length === 0 && <p className="hint">Tanpa key pun Bicara tetap jalan penuh; Guru AI memakai mode lokal sederhana.</p>}
+        {keys.length === 0 && <p className="hint">Tanpa key pun Belajar Public Speaking tetap jalan penuh; Guru AI memakai mode lokal sederhana.</p>}
       </details>
     </section>
   );
@@ -756,7 +756,7 @@ function Profil({ progress, keys, soundOn, onSoundChange, onReset }: {
   const [installMsg, setInstallMsg] = useState("");
   async function install() {
     const outcome = await promptInstall();
-    if (outcome === "accepted") { setInstallMsg("Bicara terinstall. Cek layar utama HP kamu."); return; }
+    if (outcome === "accepted") { setInstallMsg("Belajar Public Speaking terinstall. Cek layar utama HP kamu."); return; }
     setInstallMsg("Di Chrome HP: ketuk menu ⋮ lalu 'Install aplikasi' / 'Tambahkan ke layar utama'. Di laptop: ikon install di kanan alamat website.");
   }
   return (
@@ -796,12 +796,12 @@ function Profil({ progress, keys, soundOn, onSoundChange, onReset }: {
           </button>
         </div>
         <p className="hint">
-          {soundOn ? "Suara menyala." : "Suara mati — Bicara senyap."} Pilihan ini tersimpan di HP ini.
+          {soundOn ? "Suara menyala." : "Suara mati — Belajar Public Speaking senyap."} Pilihan ini tersimpan di HP ini.
           Suara juga diam saat kamu merekam, dan mengikuti mode senyap HP sebisa mungkin.
         </p>
       </div>
       <div className="card">
-        <p className="eyebrow">Teman-teman Bicara</p>
+        <p className="eyebrow">Teman-teman Belajar Public Speaking</p>
         <div className="cast-row">
           <figure><BiboAvatar mood="semangat" pose="bicara" size={52} /><figcaption><strong>{CAST[0].name}</strong><span>{CAST[0].role}</span></figcaption></figure>
           <figure><GuruAvatar mood="senang" pose="mendengar" size={52} /><figcaption><strong>{CAST[1].name}</strong><span>{CAST[1].role}</span></figcaption></figure>
@@ -810,7 +810,7 @@ function Profil({ progress, keys, soundOn, onSoundChange, onReset }: {
         </div>
         <p className="hint">Ditambah penonton ramah di menu Latihan: Dimas, Sinta, Ayu, Raka, dan Putri.</p>
       </div>
-      {!isInstalled() && <button className="big-btn" onClick={install}>Install Bicara di HP</button>}
+      {!isInstalled() && <button className="big-btn" onClick={install}>Install Belajar Public Speaking di HP</button>}
       {installMsg && <p className="hint">{installMsg}</p>}
       {!confirmReset ? (
         <button className="ghost-btn danger-text" onClick={() => setConfirmReset(true)}>Reset semua progres</button>

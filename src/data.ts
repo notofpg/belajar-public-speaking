@@ -180,7 +180,7 @@ export const CHAPTERS: Chapter[] = [
    "Rekam dan Evaluasi Total",
    "Perbaiki Kelemahan",
    "Gladi Bersih",
-   "Puncak Gunung Bicara"
+   "Puncak Gunung Belajar Public Speaking"
   ]
  }
 ];

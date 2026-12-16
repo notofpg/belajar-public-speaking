@@ -17,7 +17,7 @@
   "engines": {
     "node": ">=20"
   },
-  "name": "bicara",
+  "name": "belajar-public-speaking",
   "private": true,
   "scripts": {
     "icons": "node scripts/generate-icons.mjs",

@@ -1,8 +1,8 @@
-# Bicara — Gunung Bicara
+# Belajar Public Speaking — Gunung Belajar Public Speaking
 
-Bicara adalah aplikasi belajar **public speaking dari nol sampai bisa**, dibuat
+Belajar Public Speaking adalah aplikasi belajar **public speaking dari nol sampai bisa**, dibuat
 khusus untuk orang introvert yang grogi tampil di depan orang. Versi ini
-adalah **Gunung Bicara**: perjalanan naik gunung dari kaki sampai puncak.
+adalah **Gunung Belajar Public Speaking**: perjalanan naik gunung dari kaki sampai puncak.
 
 ## Isi aplikasi
 
@@ -14,7 +14,7 @@ adalah **Gunung Bicara**: perjalanan naik gunung dari kaki sampai puncak.
 - **Sesi Latihan** yang jelas: pilih topik, rekam suara/video, transkrip
   otomatis bila browser mendukung, hitung kata pengisi, nilai diri, jurnal.
 - **Guru AI** sebagai guru public speaking yang tahu level dan progresmu.
-- **API key cukup ditempel**: Bicara mendeteksi sendiri providernya —
+- **API key cukup ditempel**: Belajar Public Speaking mendeteksi sendiri providernya —
   Gemini (`AQ.` atau `AIza`), OpenAI (`sk-`), Claude (`sk-ant-`), Groq
   (`gsk_`), OpenRouter (`sk-or-`). Tidak perlu isi nama atau pilih provider.
   Boleh simpan banyak key sebagai cadangan. Key dites dulu; key yang gagal
@@ -22,7 +22,7 @@ adalah **Gunung Bicara**: perjalanan naik gunung dari kaki sampai puncak.
 
 ## PWA
 
-Bicara adalah PWA: bisa di-install dari Chrome (menu ⋮ → *Install aplikasi*),
+Belajar Public Speaking adalah PWA: bisa di-install dari Chrome (menu ⋮ → *Install aplikasi*),
 punya ikon sendiri, tampil full screen, dan bisa dibuka offline setelah
 kunjungan pertama. Kamera/mikrofon dan install membutuhkan HTTPS.
 
@@ -46,18 +46,18 @@ npm run preview    # pratinjau hasil build
 
 ## Deploy ke Vercel
 
-1. Di Vercel, **Add New → Project**, import repository `notofpg/bicara`.
+1. Di Vercel, **Add New → Project**, import repository `notofpg/belajar-public-speaking`.
 2. Framework **Vite**, build command `npm run build`, output `dist`
    (sudah diatur di `vercel.json`).
-3. Deploy, lalu buka alamat HTTPS-nya di Chrome HP dan install Bicara.
+3. Deploy, lalu buka alamat HTTPS-nya di Chrome HP dan install Belajar Public Speaking.
 
 ## Paket unduhan dari GitHub
 
-- Workflow **CI Bicara** (`.github/workflows/ci.yml`) membangun aplikasi dan
-  mengunggah artefak `bicara-build` berisi `bicara-dist.zip` (berlaku 30 hari)
+- Workflow **CI Belajar Public Speaking** (`.github/workflows/ci.yml`) membangun aplikasi dan
+  mengunggah artefak `belajar-public-speaking-build` berisi `belajar-public-speaking-dist.zip` (berlaku 30 hari)
   di tab **Actions**.
-- Workflow **Release Bicara** berjalan saat tag versi (mis. `v1.0.0`)
-  diterbitkan dan melampirkan `bicara-dist.zip` ke GitHub Release.
+- Workflow **Release Belajar Public Speaking** berjalan saat tag versi (mis. `v1.0.0`)
+  diterbitkan dan melampirkan `belajar-public-speaking-dist.zip` ke GitHub Release.
 - Zip itu paket hasil build website, bukan APK Android.
 
 ## Lisensi

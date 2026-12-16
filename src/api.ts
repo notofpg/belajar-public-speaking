@@ -57,7 +57,7 @@ function friendlyError(status: number, provider: Provider): string {
   const name = PROVIDER_LABEL[provider];
   if (status === 400) return `Permintaan ke ${name} ditolak. Periksa lagi key yang kamu tempel.`;
   if (status === 401 || status === 403) return `Key ${name} tidak diterima: salah, kedaluwarsa, atau belum aktif. `;
-  if (status === 404) return `Model ${name} yang dicoba tidak tersedia untuk key ini. Ini bukan berarti key kamu salah; Bicara sudah mencoba model cadangan. Coba lagi nanti.`;
+  if (status === 404) return `Model ${name} yang dicoba tidak tersedia untuk key ini. Ini bukan berarti key kamu salah; Belajar Public Speaking sudah mencoba model cadangan. Coba lagi nanti.`;
   if (status === 429) return `Kuota ${name} habis atau terlalu cepat. Key kamu mungkin benar; tunggu sebentar atau pakai key cadangan.`;
   if (status >= 500) return `Server ${name} sedang bermasalah (${status}). Coba lagi nanti.`;
   return `${name} menolak permintaan (${status}). `;
@@ -183,14 +183,14 @@ export async function testKey(raw: string): Promise<{ provider: Provider; reply:
   const provider = detectProvider(key);
   if (!provider) {
     throw new Error(
-      "Format key tidak dikenali. Bicara mendukung Gemini (AQ. atau AIza), OpenAI (sk-), Claude (sk-ant-), Groq (gsk_), dan OpenRouter (sk-or-).",
+      "Format key tidak dikenali. Belajar Public Speaking mendukung Gemini (AQ. atau AIza), OpenAI (sk-), Claude (sk-ant-), Groq (gsk_), dan OpenRouter (sk-or-).",
     );
   }
   const reply = await callProvider(
     provider,
     key,
     "Kamu asisten tes koneksi. Jawab sangat singkat dalam Bahasa Indonesia.",
-    "Balas persis: Siap, Guru AI Bicara terhubung.",
+    "Balas persis: Siap, Guru AI Belajar Public Speaking terhubung.",
   );
   return { provider, reply };
 }
