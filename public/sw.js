@@ -1,4 +1,4 @@
-/* Service worker Bicara (PWA).
+/* Service worker Belajar Public Speaking (PWA).
  *
  * Tugasnya hanya membuat aplikasi bisa dibuka offline setelah kunjungan
  * pertama: menyimpan app shell (index.html) dan aset statis milik situs

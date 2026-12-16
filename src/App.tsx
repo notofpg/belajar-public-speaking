@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  BookOpen, Check, ChevronRight, Flame, Lock, Mic, Mountain, Play,
-  Sparkles, Square, Star, Trash2, Trophy, UserRound, Video, Volume2, VolumeX,
+  BookOpen, Check, ChevronRight, Flag, Flame, Gem, Home, Lock, Mic, Play,
+  Sparkles, Square, Trash2, Trophy, UserRound, Video, Volume2, VolumeX,
 } from "lucide-react";
 import { CHAPTERS, LEVELS, MATERIALS, RESOURCES, TOPICS } from "./data";
 import { AUDIENCE_NAMES, BiboAvatar, CAST, GuruAvatar, PersonAvatar, RakaAvatar, SintaAvatar, SpeechRow } from "./Avatar";
@@ -26,6 +26,24 @@ interface Progress {
   journal: { at: number; topic: string; seconds: number; rating: number; note: string }[];
 }
 
+// Warna bab persis Space Belajar Public Speaking (UNIT_COLORS di game.ts Space):
+// bg untuk node/banner, dark untuk border bawah 3D-nya. Warna di data.ts
+// lebih terang, jadi tampilan memakai palet Space ini.
+const CHAPTER_COLORS = [
+  { bg: "#46a302", dark: "#357a01" },
+  { bg: "#0f8fd0", dark: "#0b6fa3" },
+  { bg: "#8b46c7", dark: "#6d33a0" },
+  { bg: "#c77400", dark: "#9a5a00" },
+  { bg: "#e0245e", dark: "#b81c4a" },
+  { bg: "#0e9594", dark: "#0a7372" },
+  { bg: "#3b5bdb", dark: "#2c46ad" },
+  { bg: "#d9480f", dark: "#b03a0c" },
+  { bg: "#5f3dc4", dark: "#4a2fa0" },
+  { bg: "#b8860b", dark: "#8f6808" },
+] as const;
+
+// Kunci localStorage lama sengaja dipertahankan agar progres pengguna
+// yang sudah tersimpan tidak hilang hanya karena nama aplikasi berubah.
 const PROGRESS_KEY = "bicara-gunung-progress-v1";
 const emptyProgress: Progress = { doneLevels: [], readMaterials: [], xp: 0, streak: 0, lastDay: "", journal: [] };
 
@@ -103,82 +121,146 @@ export function App() {
 
   return (
     <div className="app">
+      {/* HUD persis Space: tanpa brand, pill streak oranye + pill XP biru
+          di kiri, hitungan level + tombol suara bulat di kanan. */}
       <header className="hud">
-        <div className="brand"><Mountain size={22} /> Belajar Public Speaking</div>
-        <div className="hud-stats">
-          <span><Flame size={18} /> {progress.streak}</span>
-          <span><Star size={18} /> {progress.xp} XP</span>
-          
+        <div className="hud-stats" aria-label="Ringkasan progresmu">
+          <span className="hud-pill streak" aria-label={`${progress.streak} hari beruntun`}>
+            <Flame size={20} fill="#ff9600" color="#ff9600" /> {progress.streak} hari
+          </span>
+          <span className="hud-pill xp" aria-label={`${progress.xp} XP`}>
+            <Gem size={20} /> {progress.xp} XP
+          </span>
+        </div>
+        <div className="hud-right">
+          <span className="hud-levels" aria-label={`${progress.doneLevels.length} dari 100 level selesai`}>
+            {progress.doneLevels.length}/100
+          </span>
+          <button
+            type="button"
+            data-sound="none"
+            aria-pressed={soundOn}
+            aria-label={soundOn ? "Suara tombol menyala. Ketuk untuk mematikan suara" : "Suara tombol mati. Ketuk untuk menyalakan suara"}
+            title={soundOn ? "Matikan suara tombol" : "Nyalakan suara tombol"}
+            className={soundOn ? "hud-sound on" : "hud-sound"}
+            onClick={() => {
+              setSoundEnabled(!soundOn);
+              setSoundOn(!soundOn);
+              if (!soundOn) playSound("correct");
+            }}
+          >
+            {soundOn ? <Volume2 size={20} /> : <VolumeX size={20} />}
+          </button>
         </div>
       </header>
 
       <main className="main">
         {tab === "belajar" && (
           <section>
+            {/* Kartu lanjut persis Space: putih, border abu, bar progres,
+                gelembung Bibo, satu tombol hijau 52px selebar kartu. */}
             <div className="hero">
-              <SpeechRow avatar={<BiboAvatar mood={progress.doneLevels.length === 0 ? "senang" : "semangat"} pose="bicara" size={72} />} name="Bibo">
-                {progress.doneLevels.length === 0
-                  ? "Halo! Aku Bibo. Kita naik Gunung Belajar Public Speaking pelan-pelan, mulai dari kaki gunung di bawah."
-                  : `Kamu sudah menyelesaikan ${progress.doneLevels.length} level. Ayo lanjut satu level lagi hari ini!`}
+              <div className="hero-top">
+                <p className="eyebrow hero-eyebrow">Bab {chapter.id} · {chapter.title}</p>
+                <p className="hero-meta">±{current.minutes} menit · {progress.doneLevels.length}/100</p>
+              </div>
+              <div
+                className="hero-progress"
+                role="progressbar"
+                aria-valuenow={progress.doneLevels.length}
+                aria-valuemax={100}
+                aria-label={`${progress.doneLevels.length} dari 100 level selesai`}
+              >
+                <div className="progress-fill" style={{ width: `${progress.doneLevels.length}%` }} />
+              </div>
+              <SpeechRow avatar={<BiboAvatar mood={progress.doneLevels.length === 0 ? "senang" : "semangat"} pose="bicara" size={48} />} name="Bibo">
+                <strong className="hero-level">Level {currentLevel}: {current.title}</strong>
+                <span className="hero-sub">
+                  {progress.doneLevels.length === 0
+                    ? "Halo! Kita naik Gunung Belajar Public Speaking pelan-pelan dari bawah. Ketuk tombol hijau, kita mulai bareng."
+                    : "Ketuk tombol hijau, kita naik satu langkah bareng."}
+                </span>
               </SpeechRow>
-              <p className="eyebrow">Bab {chapter.id} · {chapter.title}</p>
-              <h1>{progress.doneLevels.length === 0 ? "Halo! Kita mulai dari bawah." : "Siap naik satu level?"}</h1>
-              <p className="hero-sub">Level {currentLevel}: {current.title} · sekitar {current.minutes} menit</p>
               <button className="big-btn hero-btn" onClick={() => { setLockedMsg(""); setOpenLevel(currentLevel); }}>
-                <Play size={26} /> {progress.doneLevels.length === 0 ? "MULAI" : "LANJUT"}
+                <Play size={20} fill="currentColor" /> {progress.doneLevels.length === 0 ? "Mulai Level 1" : `Lanjut Level ${currentLevel}`}
               </button>
-              <p className="hint">{progress.doneLevels.length}/100 level selesai</p>
-              
             </div>
             <div className="map-head">
-              <h2>Peta Gunung Belajar Public Speaking</h2><p className="hint map-note">Puncaknya di atas. Kamu mulai dari bawah — ketuk “Ke levelku”.</p>
+              <h2>Peta Gunung Belajar Public Speaking</h2>
+              <p className="hint map-note">Naik dari bawah (Level 1) ke puncak (Level 100) ↑</p>
               <button className="ghost-btn slim-btn" onClick={keLevelku}>Ke levelku</button>
             </div>
+            {/* Puncak di paling atas, persis Space. */}
+            <div className="peak">
+              <span className="peak-node"><Trophy size={32} /></span>
+              <p className="peak-title">Puncak: Public Speaker Handal</p>
+              <SpeechRow avatar={<SintaAvatar mood="bangga" pose="tepuk" size={48} />} name="Sinta · Di puncak">
+                Di sinilah kamu akan berdiri nanti. Naiknya satu level sekali jalan, ya.
+              </SpeechRow>
+            </div>
             {/* Peta digambar dari puncak (atas) ke kaki gunung (bawah):
-                level 1 di paling bawah, level 100 di paling atas. */}
-            {[...CHAPTERS].reverse().map((ch) => (
+                level 1 di paling bawah, level 100 di paling atas. Papan
+                nama bab ada di kaki segmennya seperti Space, jadi urutan
+                naiknya: papan bab → level-level → bab berikutnya. */}
+            {[...CHAPTERS].reverse().map((ch) => {
+              const color = CHAPTER_COLORS[ch.id - 1]!;
+              const chapterLevels = LEVELS.filter((l) => l.chapter === ch.id);
+              const chapterDone = chapterLevels.filter((l) => progress.doneLevels.includes(l.id)).length;
+              return (
               <div key={ch.id} className="chapter">
-                <div className="chapter-head" style={{ background: ch.color }}>
-                  {[
-                    <BiboAvatar key="b" mood="semangat" pose="bicara" size={48} />,
-                    <GuruAvatar key="g" mood="senang" pose="bicara" size={48} />,
-                    <RakaAvatar key="n" mood="semangat" pose="bicara" size={48} />,
-                    <SintaAvatar key="r" mood="bangga" pose="tepuk" size={48} />,
-                  ][(ch.id - 1) % 4]}
-                  <div className="chapter-head-text">
-                    <strong>Bab {ch.id}: {ch.title}</strong>
-                    <span>{ch.goal}</span>
-                  </div>
-                </div>
                 <div className="path">
-                  {LEVELS.filter((l) => l.chapter === ch.id).reverse().map((l, idx) => {
+                  {[...chapterLevels].reverse().map((l) => {
                     const done = progress.doneLevels.includes(l.id);
                     const isCurrent = l.id === currentLevel;
                     const locked = l.id > currentLevel;
-                    const offset = [0, 56, 84, 56, 0, -56, -84, -56, 0, 40][idx % 10];
+                    const offset = [0, -38, -56, -38, 0, 38, 56, 38][(l.id - 1) % 8];
                     return (
                       <button
                         key={l.id}
                         id={isCurrent ? "node-aktif" : undefined}
                         className={`node ${done ? "done" : ""} ${isCurrent ? "current" : ""} ${locked ? "locked" : ""}`}
-                        style={{ transform: `translateX(${offset}px)`, background: done || isCurrent ? ch.color : undefined }}
+                        style={{
+                          transform: `translateX(${offset}px)`,
+                          background: done ? "#ffc800" : isCurrent ? color.bg : undefined,
+                          borderBottomColor: done ? "#e6a800" : isCurrent ? color.dark : undefined,
+                        }}
                         onClick={() => locked ? setLockedMsg(`Selesaikan Level ${currentLevel} dulu ya, baru Level ${l.id} terbuka.`) : (setLockedMsg(""), setOpenLevel(l.id))}
-                        aria-label={`Level ${l.id}: ${l.title}`}
+                        aria-label={`Level ${l.id}: ${l.title}${done ? ", selesai" : isCurrent ? ", level berikutnya" : locked ? ", terkunci" : ""}`}
                       >
-                        {done ? <Check size={24} /> : locked ? <Lock size={20} /> : l.id}{isCurrent && <span className="here">{progress.doneLevels.length === 0 ? "MULAI" : "LANJUT"}</span>}
-                        {isCurrent && (
-                          <span className={(offset ?? 0) >= 0 ? "node-bibo left" : "node-bibo right"} aria-hidden="true">
-                            <BiboAvatar mood="semangat" pose="bicara" size={48} />
-                          </span>
-                        )}
-                        <span className="node-num">{l.id}</span><small>{l.title}</small>
+                        {done ? <Check size={36} strokeWidth={3.5} /> : locked ? <Lock size={28} /> : l.id}
+                        {isCurrent && <span className="here">{progress.doneLevels.length === 0 ? "Mulai di sini" : "Kamu di sini"}</span>}
+                        {isCurrent && <small>{l.id}. {l.title}</small>}
                       </button>
                     );
                   })}
                 </div>
+                <div className="chapter-head" style={{ background: color.bg, borderBottomColor: color.dark }}>
+                  {[
+                    <BiboAvatar key="b" mood="semangat" pose="bicara" size={44} />,
+                    <GuruAvatar key="g" mood="senang" pose="bicara" size={44} />,
+                    <RakaAvatar key="n" mood="semangat" pose="bicara" size={44} />,
+                    <SintaAvatar key="r" mood="bangga" pose="tepuk" size={44} />,
+                  ][(ch.id - 1) % 4]}
+                  <div className="chapter-head-text">
+                    <span className="chapter-meta">
+                      Bab {ch.id} · Level {chapterLevels[0]!.id}–{chapterLevels[chapterLevels.length - 1]!.id} · {chapterDone}/{chapterLevels.length} selesai
+                      {chapter.id === ch.id ? " · kamu di bab ini" : ""}
+                    </span>
+                    <strong>{ch.title}</strong>
+                    <span>{ch.goal}</span>
+                  </div>
+                </div>
               </div>
-            ))}
-            <p className="hint center">Kamu mulai dari kaki gunung di bawah. Setiap level yang selesai membawamu naik.</p>
+              );
+            })}
+            {/* Kaki gunung di paling bawah, persis Space. */}
+            <div className="foot">
+              <span className="foot-node"><Flag size={28} /></span>
+              <p className="peak-title">Di sinilah semuanya dimulai</p>
+              <SpeechRow avatar={<RakaAvatar mood="senang" pose="bicara" size={48} />} name="Raka · Teman latihanmu">
+                Level 1 ada tepat di atas papan Bab 1. Semua pembicara handal pernah berdiri di titik ini — termasuk kita.
+              </SpeechRow>
+            </div>
           </section>
         )}
 
@@ -217,16 +299,21 @@ export function App() {
           <span>{lockedMsg}</span>
         </div>
       )}
-      <nav className="bottom-nav">
+      <nav className="bottom-nav" aria-label="Navigasi utama Belajar Public Speaking">
         {([
-          ["belajar", Mountain, "Belajar"],
+          ["belajar", Home, "Belajar"],
           ["materi", BookOpen, "Materi"],
           ["latihan", Mic, "Latihan"],
           ["guru", Sparkles, "Guru AI"],
           ["profil", UserRound, "Profil"],
         ] as const).map(([id, Icon, label]) => (
-          <button key={id} className={tab === id ? "active" : ""} onClick={() => { setTab(id); window.scrollTo(0, 0); }}>
-            <Icon size={24} /><span>{label}</span>
+          <button
+            key={id}
+            className={tab === id ? "active" : ""}
+            aria-current={tab === id ? "page" : undefined}
+            onClick={() => { setTab(id); window.scrollTo(0, 0); }}
+          >
+            <span className="nav-icon"><Icon size={22} /></span><span>{label}</span>
           </button>
         ))}
       </nav>
@@ -770,7 +857,7 @@ function Profil({ progress, keys, soundOn, onSoundChange, onReset }: {
       </div>
       <div className="card">
         <p><Trophy size={20} /> <strong>{progress.doneLevels.length}/100 level</strong> selesai</p>
-        <p><Star size={20} /> {progress.xp} XP · <Flame size={20} /> streak {progress.streak} hari</p>
+        <p><Gem size={20} /> {progress.xp} XP · <Flame size={20} fill="#ff9600" color="#ff9600" /> streak {progress.streak} hari</p>
         <p><BookOpen size={20} /> {progress.readMaterials.length}/44 materi dibaca</p>
         <p><Mic size={20} /> {progress.journal.length} sesi latihan tersimpan</p>
         <p className="hint">API key tersimpan: {keys.length} (di perangkat ini saja). Progres tersimpan lokal di browser ini dan tidak sinkron antar perangkat.</p>

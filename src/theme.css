@@ -101,7 +101,7 @@ video.player { border-radius: 16px; background: #000; max-height: 420px; }
 button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #1cb0f6; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .node.current { animation: none; } .progress-fill { transition: none; } }
 
-/* --- Avatar orisinal Bicara (Bibo, Guru, penonton) --- */
+/* --- Avatar orisinal Belajar Public Speaking (Bibo, Guru, penonton) --- */
 .avatar { flex: none; display: block; }
 .mascot-wrap { display: flex; justify-content: center; margin: 0 auto 10px; }
 .speech-row { display: flex; gap: 10px; align-items: flex-end; margin: 12px 0; text-align: left; }
@@ -162,7 +162,7 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px 
 .hud-stats span { white-space: nowrap; }
 .speech-row, .chat-row { align-items: flex-start; }
 .speech-row .avatar, .chat-row .avatar, .guru-head .avatar, .stage-title .avatar {
-  background: #eef2ff; border: 2px solid #e0e7ff; border-radius: 50%; padding: 2px;
+  background: transparent; border: 0; padding: 0;
 }
 .bubble.user .speech-name { color: #e0f2fe; }
 .big-btn { min-height: 52px; padding: 13px 16px; }
@@ -176,4 +176,291 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px 
   .brand { font-size: 15px; }
   .main { padding-left: 14px; padding-right: 14px; }
   .hero { padding: 20px 14px; }
+}
+
+/* ============================================================
+   PARITY SPACE BELAJAR PUBLIC SPEAKING — lapisan terakhir, menang
+   atas gaya lama di atas. Token, latar bintik, gelembung, tombol,
+   node, banner, HUD, dan menu bawah disamakan dengan Space
+   (ts-spaces/bicara/client/src/theme.css + App/Home/game-ui).
+   ============================================================ */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f0f4f0;
+  --text: #3c3c3c;
+  --dim: #6f7a72;
+  --border: #e3e8e3;
+  --accent: #46a302;
+  --accent-strong: #357a01;
+  --accent-text: #2f6d01;
+  --on-accent: #ffffff;
+  --accent-soft: #e5f6d8;
+  --blue: #1cb0f6;
+  --blue-dark: #1899d6;
+  --blue-soft: #ddf4ff;
+  --yellow: #ffc800;
+  --yellow-dark: #e6a800;
+  --amber-soft: #fff3d6;
+  --record: #d92d20;
+  --radius: 20px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131f24;
+    --surface: #1c2b31;
+    --surface-2: #24363e;
+    --text: #f2f7f4;
+    --dim: #a8bcb2;
+    --border: #33474f;
+    --accent-text: #8fe84a;
+    --accent-soft: #24401a;
+    --blue-soft: #17394d;
+    --amber-soft: #42360f;
+  }
+}
+body {
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3 { font-weight: 900; color: var(--text); }
+.hint { color: var(--dim); }
+.eyebrow { color: var(--accent-text); font-weight: 900; }
+.danger-text { color: var(--record); }
+.error { color: var(--record); }
+
+/* Latar game Space: putih bintik-bintik hijau muda halus. */
+.app, .lesson {
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, rgba(88, 204, 2, 0.08) 1.4px, transparent 1.5px);
+  background-size: 26px 26px;
+}
+@media (prefers-color-scheme: dark) {
+  .app, .lesson {
+    background-image: radial-gradient(circle, rgba(143, 232, 74, 0.1) 1.6px, transparent 1.7px);
+  }
+}
+.main { padding: 8px 16px 96px; }
+
+/* HUD Space: tanpa brand/border bawah, pill streak & XP, suara bulat. */
+.hud {
+  min-height: 56px; padding: 8px 16px 4px; gap: 8px;
+  background: transparent; border-bottom: 0;
+  /* tetap sticky, tapi latar bintik ikut supaya isi tidak tembus */
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, rgba(88, 204, 2, 0.08) 1.4px, transparent 1.5px);
+  background-size: 26px 26px;
+}
+.hud-stats { gap: 6px; font-size: 14px; font-weight: 900; }
+.hud-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 6px 10px; border-radius: 999px; white-space: nowrap;
+}
+.hud-pill.streak { background: var(--amber-soft); color: #9a5a00; }
+.hud-pill.xp { background: var(--blue-soft); color: #0b6fa3; }
+@media (prefers-color-scheme: dark) {
+  .hud-pill.streak { color: #ffc800; }
+  .hud-pill.xp { color: #7dd3fc; }
+}
+.hud-right { display: flex; align-items: center; gap: 6px; flex: none; }
+.hud-levels { font-size: 14px; font-weight: 900; color: var(--dim); white-space: nowrap; }
+.hud-sound {
+  width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface-2); color: var(--dim);
+}
+.hud-sound.on { background: var(--accent-soft); color: var(--accent-text); }
+
+/* Kartu lanjut Space: putih radius 24, border abu 2px, bayangan lembut. */
+.hero {
+  text-align: left; padding: 12px; margin-bottom: 8px;
+  background: var(--surface); border: 2px solid var(--border);
+  border-radius: 24px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+.hero-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
+.hero-eyebrow { margin: 0; color: var(--dim); font-size: 12px; min-width: 0; }
+.hero-meta { margin: 0; font-size: 12px; font-weight: 900; color: var(--dim); white-space: nowrap; }
+.hero-progress { height: 10px; margin-top: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.hero .speech-row { margin: 8px 0 0; }
+.hero-level { display: block; font-size: 17px; line-height: 1.25; font-weight: 900; color: var(--text); }
+.hero-sub { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; font-weight: 600; color: var(--dim); }
+.hero .hero-btn { width: 100%; min-height: 52px; margin: 10px 0 0; padding: 12px 20px; font-size: 16px; }
+
+/* Tombol utama Space: hijau #46a302, border bawah 4px #357a01, radius 16,
+   tinggi pas 52px, turun 2px saat ditekan. */
+.big-btn {
+  min-height: 52px; padding: 12px 20px; border: 0;
+  border-bottom: 4px solid var(--accent-strong); border-radius: 16px;
+  background: var(--accent); color: var(--on-accent);
+  font-weight: 900; letter-spacing: 0.02em; box-shadow: none;
+  transition: transform 0.08s var(--ease-out), filter 0.08s var(--ease-out);
+}
+.big-btn:active { transform: translateY(2px); box-shadow: none; filter: brightness(1.04); }
+.big-btn:disabled { opacity: 0.55; }
+.big-btn.danger { background: var(--record); border-bottom-color: #b42318; box-shadow: none; }
+.hero-btn { text-transform: uppercase; letter-spacing: 0.04em; }
+.ghost-btn {
+  min-height: 52px; padding: 12px 16px;
+  border: 2px solid var(--border); border-bottom-width: 4px; border-radius: 16px;
+  background: var(--surface); color: var(--text); font-weight: 800;
+}
+.ghost-btn:active { transform: translateY(2px); }
+.slim-btn { min-height: 44px; padding: 8px 16px; }
+.big-btn.slim, .ghost-btn.slim { min-height: 48px; padding: 10px 16px; }
+.chip { border: 2px solid var(--border); border-bottom-width: 4px; border-radius: 16px; background: var(--surface); color: var(--text); font-weight: 900; }
+.chip.active { background: var(--accent); border-color: var(--accent-strong); color: #fff; }
+.text-input {
+  border: 2px solid var(--border); border-radius: 16px;
+  background: var(--surface); color: var(--text); font-size: 16px; font-weight: 600;
+}
+.text-input:focus { outline: 2px solid var(--blue); outline-offset: 1px; border-color: var(--blue); }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+/* Kartu & daftar Space: radius 20/16, border abu 2px, tanpa bayangan acak. */
+.card { border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.list-item { border: 2px solid var(--border); border-radius: 16px; background: var(--surface); font-weight: 700; }
+.dot { background: var(--surface-2); color: var(--dim); }
+.dot.done { background: var(--accent); color: #fff; }
+.practice-box { background: var(--surface-2); border-radius: 16px; }
+.audience { background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius); }
+.audience figcaption { color: var(--dim); }
+.cast-row figcaption span { color: var(--dim); }
+.sheet { background: var(--surface); color: var(--text); }
+.toast { background: #3c3c3c; border-radius: 16px; }
+.switch { border-color: var(--border); background: var(--surface-2); }
+.switch.on { background: var(--accent); border-color: var(--accent-strong); }
+.switch.on .switch-knob { color: var(--accent-text); }
+.progress-track { background: var(--surface-2); }
+.progress-fill { background: var(--accent); transition: width 0.6s var(--ease-out); }
+.lesson-foot { border-top: 2px solid var(--border); background: var(--surface); }
+.lesson-x { color: var(--dim); }
+.icon-btn { color: var(--record); }
+
+/* Gelembung bicara Space: putih, border abu 2px, radius 16, ekor kecil
+   menunjuk avatar, nama kapital berwarna (Bibo biru #3b5bdb). */
+.speech-row, .chat-row { align-items: flex-start; gap: 10px; }
+.speech-bubble {
+  position: relative; background: var(--surface); color: var(--text);
+  border: 2px solid var(--border); border-radius: 16px;
+  padding: 12px 14px; font-size: 15px; font-weight: 600; overflow-wrap: break-word;
+}
+.speech-bubble::before {
+  content: ""; position: absolute; top: 20px; left: -7px;
+  width: 12px; height: 12px; transform: rotate(45deg);
+  background: var(--surface);
+  border-left: 2px solid var(--border); border-bottom: 2px solid var(--border);
+}
+.speech-row.me .speech-bubble { background: var(--surface); border-color: var(--border); border-radius: 16px; }
+.speech-row.me .speech-bubble::before {
+  left: auto; right: -7px; border-left: 0; border-bottom: 0;
+  border-right: 2px solid var(--border); border-top: 2px solid var(--border);
+}
+.speech-name { font-size: 12px; font-weight: 900; color: #3b5bdb; }
+.speech-row.me .speech-name { color: #9a6500; }
+@media (prefers-color-scheme: dark) {
+  .speech-name { color: #93b8ff; }
+  .speech-row.me .speech-name { color: #ffc800; }
+}
+/* Chat Guru AI Space: guru putih border abu, pengguna hijau aksen. */
+.bubble { border-radius: 16px; font-size: 15px; }
+.bubble.guru { background: var(--surface); color: var(--text); border: 2px solid var(--border); border-top-left-radius: 6px; }
+.bubble.guru .speech-name { color: #0e9594; }
+.bubble.user { background: var(--accent); color: #fff; border-top-right-radius: 6px; }
+.bubble.user .speech-name { color: rgba(255, 255, 255, 0.85); }
+
+/* Peta Space: judul ringkas, puncak emas, garis jalur tengah, node 72px
+   border bawah 6px, selesai emas, terkunci abu muda, label hanya node
+   saat ini, papan bab radius 24 border bawah 6px di kaki segmen. */
+.map-head { display: block; text-align: center; margin-top: 20px; }
+.map-head h2 { font-size: 18px; margin: 0 0 4px; }
+.map-note { margin: 0 0 10px; font-weight: 700; }
+.map-head .slim-btn { margin: 0 auto; }
+.peak, .foot { display: flex; flex-direction: column; align-items: center; text-align: center; margin: 16px 0 4px; }
+.peak .speech-row, .foot .speech-row { width: 100%; max-width: 384px; text-align: left; }
+.peak-node {
+  width: 64px; height: 64px; border-radius: 50%; color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--yellow); border-bottom: 6px solid var(--yellow-dark);
+}
+.foot-node {
+  width: 56px; height: 56px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent-soft); color: var(--accent-text);
+}
+.peak-title { margin: 8px 0 4px; font-size: 18px; font-weight: 900; color: var(--text); }
+.chapter { margin: 8px 0; }
+.path { position: relative; gap: 8px; padding: 14px 0; background: none; }
+.path::before {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 50%;
+  width: 8px; transform: translateX(-50%);
+  border-radius: 999px; background: var(--surface-2);
+}
+.path .node { margin-bottom: 8px; }
+.node {
+  width: 72px; height: 72px; flex: none; z-index: 1;
+  border: 0; border-bottom: 6px solid var(--border);
+  background: var(--surface-2); color: var(--dim);
+  font-size: 20px; font-weight: 900; box-shadow: none;
+}
+/* node tidak memakai transform saat ditekan: offset jalurnya inline */
+.node.locked { color: var(--dim); }
+.node.done, .node.current { color: #fff; }
+.node.current { outline: 0; margin-top: 36px; margin-bottom: 46px; animation: node-ring 2s var(--ease-out) infinite; }
+@keyframes node-ring {
+  0% { box-shadow: 0 0 0 0 rgba(88, 204, 2, 0.45); }
+  70% { box-shadow: 0 0 0 14px rgba(88, 204, 2, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(88, 204, 2, 0); }
+}
+.node small {
+  top: 76px; width: 148px; font-size: 14px; line-height: 1.25;
+  font-weight: 800; color: var(--text);
+}
+.here {
+  top: -32px; left: 50%; transform: translateX(-50%);
+  background: var(--surface); color: var(--accent-text);
+  border: 2px solid var(--border); border-radius: 12px; box-shadow: none;
+  font-size: 12px; font-weight: 900; letter-spacing: 0.08em;
+  text-transform: uppercase; padding: 2px 10px;
+  animation: bubble-bob 1.8s ease-in-out infinite;
+}
+@keyframes bubble-bob {
+  0%, 100% { transform: translate(-50%, 0); }
+  50% { transform: translate(-50%, -4px); }
+}
+.chapter-head {
+  max-width: 448px; margin: 8px auto 16px; padding: 14px;
+  border-radius: 24px; border-bottom: 6px solid transparent;
+  background-image: none; color: #fff; gap: 12px;
+}
+.chapter-head .avatar { background: rgba(255, 255, 255, 0.25); border: 0; border-radius: 16px; padding: 2px; }
+.chapter-meta { font-size: 12px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.85); }
+.chapter-head strong { font-size: 20px; line-height: 1.2; font-weight: 900; }
+.chapter-head-text > span:last-child { font-size: 13px; opacity: 0.92; }
+
+/* Menu bawah Space: border atas abu, label 11px tebal, ikon aktif dalam
+   pill hijau muda, label aktif hijau tua, nonaktif abu. */
+.bottom-nav { border-top: 2px solid var(--border); background: var(--surface); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
+.bottom-nav button {
+  min-height: 56px; gap: 2px; padding: 8px 0 6px;
+  font-size: 11px; line-height: 1.2; font-weight: 900;
+  color: var(--dim); background: none; border-radius: 0; white-space: nowrap;
+}
+.bottom-nav button.active { color: var(--accent-text); background: none; }
+.nav-icon { display: flex; align-items: center; justify-content: center; padding: 4px 12px; border-radius: 999px; }
+.bottom-nav button.active .nav-icon { background: var(--accent-soft); }
+
+@media (max-width: 380px) {
+  .main { padding-left: 14px; padding-right: 14px; }
+  .hud { padding-left: 12px; padding-right: 12px; }
+  .hud-pill { padding: 6px 8px; }
+  .node small { width: 132px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .node.current, .here { animation: none; }
+  .big-btn, .ghost-btn, .progress-fill { transition: none; }
 }
