@@ -30,10 +30,10 @@ export function PageHeader({
   guideName?: string;
 }) {
   return (
-    <header className="pt-2 pb-1">
-      <SpeechBubble character={character} mood={mood} pose="bicara" avatarSize={52} name={guideName}>
-        <span className="font-display block text-[22px] leading-tight font-black text-[var(--text)]">{title}</span>
-        {sub && <span className="mt-0.5 block text-sm leading-relaxed font-semibold text-[var(--dim)]">{sub}</span>}
+    <header className="pt-1 pb-1">
+      <SpeechBubble character={character} mood={mood} pose="bicara" avatarSize={44} name={guideName}>
+        <span className="font-display page-title block text-[var(--text)]">{title}</span>
+        {sub && <span className="body-dim mt-0.5 block">{sub}</span>}
       </SpeechBubble>
     </header>
   );
@@ -41,16 +41,16 @@ export function PageHeader({
 
 export function SectionTitle({ children, sub }: { children: ReactNode; sub?: string }) {
   return (
-    <div className="mt-8 mb-3 first:mt-0">
-      <h2 className="font-display text-xl font-black text-[var(--text)]">{children}</h2>
-      {sub && <p className="mt-0.5 text-sm text-[var(--dim)]">{sub}</p>}
+    <div className="mt-6 mb-2.5 first:mt-0">
+      <h2 className="font-display section-title text-[var(--text)]">{children}</h2>
+      {sub && <p className="body-dim mt-0.5">{sub}</p>}
     </div>
   );
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className={`game-card p-4 sm:p-5 ${className}`}>
+    <div className={`game-card p-4 ${className}`}>
       {children}
     </div>
   );
@@ -59,7 +59,7 @@ export function Card({ children, className = "" }: { children: ReactNode; classN
 export function ProgressBar({ value, max, color = "var(--accent)" }: { value: number; max: number; color?: string }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   return (
-    <div className="h-4 w-full overflow-hidden rounded-full bg-[var(--surface-2)]" role="progressbar" aria-valuenow={value} aria-valuemax={max}>
+    <div className="h-3 w-full overflow-hidden rounded-full bg-[var(--surface-2)]" role="progressbar" aria-valuenow={value} aria-valuemax={max}>
       <div className="progress-fill h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
     </div>
   );
@@ -169,7 +169,9 @@ export function EvaluationCard({ ev, topic }: { ev: EvaluationItem; topic?: stri
             ? "Guru AI Groq (API key kamu)"
             : ev.source === "openrouter"
               ? "Guru AI OpenRouter (API key kamu)"
-              : "Guru AI bawaan";
+              : ev.source === "tanpa-ai"
+          ? "Penilaian tanpa AI (dari angka latihanmu)"
+          : "Guru AI bawaan";
   return (
     <Card>
       <div className="flex items-center gap-3">

@@ -152,6 +152,101 @@ const NO_KEY_MSG =
 const CHAT_SYSTEM = `Kamu adalah Guru AI, guru public speaking pribadi di aplikasi Belajar Public Speaking. Muridmu belajar dari nol (banyak yang introvert dan grogi) menuju public speaker handal lewat peta 100 level dalam 10 bab. Jawab dalam Bahasa Indonesia yang hangat, sederhana, dan konkret seperti guru: beri contoh kalimat dan satu latihan kecil yang bisa langsung dicoba. Jangan terlalu panjang.`;
 const EVAL_SYSTEM = `Kamu adalah Guru AI Belajar Public Speaking, guru public speaking berbahasa Indonesia yang suportif dan jujur. Nilai latihan bicara dari transkrip dan metrik. Balas HANYA JSON valid tanpa markdown: {"overall":0-100,"structure":0-100,"clarity":0-100,"delivery":0-100,"strengths":["..."],"improvements":["..."],"advice":"..."}. strengths 2-4 kekuatan konkret, improvements 2-4 perbaikan dengan cara konkret, advice satu sesi latihan berikutnya yang spesifik.`;
 
+
+// Mode tanpa AI (website tanpa API key): panduan lokal langkah demi
+// langkah dari materi aplikasi. Jelas bukan AI — labelnya di UI
+// "Mode bawaan (tanpa API key)". Belajar tetap jalan penuh.
+function localTeacherReply(text: string, nextLevel: number): string {
+  const t = text.toLowerCase();
+  if (t.includes("[mode: tenang") || t.includes("grogi") || t.includes("cemas") || t.includes("takut")) {
+    return [
+      "Tarik napas bareng aku ya. Ini mode bawaan tanpa AI, panduannya dari materi aplikasi.",
+      "1. Napas kotak: tarik 4 hitungan, tahan 4, buang 4, tahan 4. Ulangi 3 kali.",
+      "2. Longgarkan bahu dan rahang, senyum kecil. Badan rileks = suara lebih stabil.",
+      "3. Ucapkan kalimat pembukamu sekali dengan suara keras. Pembuka yang lancar membuat sisanya jauh lebih ringan.",
+      "Sudah lebih tenang? Buka menu Latihan, rekam 30 detik saja. Kecil tapi berani.",
+    ].join("\n");
+  }
+  if (t.includes("[mode: dadakan") || t.includes("dadakan") || t.includes("spontan")) {
+    return [
+      "Latihan dadakan mode bawaan: topikmu adalah \u201csatu kebiasaan kecil yang mengubah hariku\u201d.",
+      "Pakai pola PREP: Pendapat (1 kalimat) \u2192 Alasan \u2192 Contoh nyata \u2192 Pendapat lagi sebagai penutup.",
+      "Target 60 detik. Buka menu Latihan \u2192 Bicara Dadakan, tekan Mulai Rekam, dan bicara sekarang \u2014 jangan dihafal dulu.",
+      "Selesai? Ceritakan di sini bagian mana yang paling macet, nanti kuberi langkah berikutnya.",
+    ].join("\n");
+  }
+  if (t.includes("[mode: simulasi") || t.includes("simulasi") || t.includes("penonton")) {
+    return [
+      "Simulasi penonton mode bawaan. Aku jadi penontonmu, jawab dengan suara keras ya, bukan diketik saja.",
+      "Pertanyaan 1 (mudah): \u201cBoleh perkenalkan diri dan topikmu dalam 30 detik?\u201d",
+      "Tips: nama \u2192 asal/peran \u2192 topik \u2192 satu kalimat kenapa topik ini penting buat penonton.",
+      "Sudah dijawab? Tulis \u201csudah\u201d di sini, kulanjutkan pertanyaan yang lebih sulit.",
+    ].join("\n");
+  }
+  if (t.includes("[mode: naskah") || t.includes("naskah") || t.includes("kerangka") || t.includes("pidato")) {
+    return [
+      "Kerangka bicara mode bawaan \u2014 isi titik-titiknya dengan topikmu:",
+      "Pembuka (30 detik): satu pertanyaan atau cerita pendek yang nyambung ke topik.",
+      "Isi: 3 poin saja. Tiap poin = pendapat + contoh nyata dari hidupmu.",
+      "Penutup: ulangi pesan utama dalam 1 kalimat + ajakan kecil yang bisa dilakukan penonton hari ini.",
+      "Tulis topik dan acaranya di sini, kubantu urutkan poinnya. Atau buka menu Latihan untuk langsung merekam kerangka ini.",
+    ].join("\n");
+  }
+  if (t.includes("[mode: kuis") || t.includes("kuis")) {
+    return [
+      "Kuis mode bawaan, satu soal:",
+      "Saat lupa materi di tengah tampil, apa yang paling baik dilakukan?",
+      "A. Minta maaf berkali-kali  B. Diam, tarik napas, ulangi kalimat terakhir  C. Bicara makin cepat",
+      "Jawab hurufnya saja. Petunjuk: penonton hampir tidak pernah sadar kamu lupa kalau kamu tetap tenang.",
+    ].join("\n");
+  }
+  if (t.trim() === "b" || t.includes("jawaban b")) {
+    return "Benar! Diam sebentar + napas + ulangi kalimat terakhir memberi otakmu waktu menemukan jalan lagi, dan penonton mengira itu jeda yang disengaja. Latihan kecil: rekam 1 menit di menu Latihan dan sengaja berhenti 3 detik di tengah, lalu lanjut dengan tenang.";
+  }
+  if (t.trim() === "sudah") {
+    return "Bagus, berani menjawab itu kemajuannya. Pertanyaan 2 (lebih sulit): \u201cKenapa penonton harus peduli dengan topikmu?\u201d Jawab 45 detik: mulai dengan \u201cBuat Bapak/Ibu, manfaatnya adalah\u2026\u201d. Selesai? Tulis \u201csudah\u201d lagi, atau rekam jawabanmu di menu Latihan supaya dapat penilaian.";
+  }
+  return [
+    `Halo! Ini mode bawaan tanpa API key \u2014 panduanku dari materi aplikasi, bukan AI. Level berikutnya buatmu: Level ${nextLevel}.`,
+    "Yang bisa kulakukan di mode ini: pilih mode di atas (Belajar, Latihan Dadakan, Simulasi Penonton, Buatkan Naskah, Tenangkan Grogi, Kuis), atau tulis kebutuhanmu, mis. \u201caku grogi\u201d atau \u201cbantu kerangka pidato\u201d.",
+    "Mau jawaban AI sungguhan yang bebas bertanya apa saja? Tempel API key gratis (mis. Gemini dari Google AI Studio) di Profil \u2192 Pengaturan \u2014 cukup tempel, sisanya otomatis.",
+    "Langkah terkecil sekarang: buka menu Belajar dan selesaikan satu level. Itu saja dulu.",
+  ].join("\n");
+}
+
+// Penilaian tanpa AI: dari angka sesi + transkrip, jujur berlabel.
+function localEvaluation(args: {
+  topic: string; transcript?: string; seconds: number; targetSeconds?: number;
+  words?: number; fillers?: number; anxietyBefore?: number; anxietyAfter?: number;
+}) {
+  const target = args.targetSeconds ?? 60;
+  const words = args.words ?? (args.transcript ? args.transcript.trim().split(/\s+/).filter(Boolean).length : 0);
+  const fillers = args.fillers ?? 0;
+  const durRatio = Math.min(1, args.seconds / Math.max(1, target));
+  const wpm = args.seconds > 0 ? Math.round((words / args.seconds) * 60) : 0;
+  const fillerRate = words > 0 ? fillers / words : 0;
+  const clamp = (v: number) => Math.max(20, Math.min(95, Math.round(v)));
+  const structure = clamp(45 + durRatio * 35 + (words >= 60 ? 10 : words >= 30 ? 5 : 0));
+  const clarity = clamp(80 - fillerRate * 220 - (wpm > 180 ? 12 : wpm > 0 && wpm < 70 ? 8 : 0));
+  const delivery = clamp(45 + durRatio * 30 + ((args.anxietyAfter ?? -1) >= 0 && (args.anxietyBefore ?? -1) >= 0 && args.anxietyAfter! < args.anxietyBefore! ? 12 : 0));
+  const overall = clamp((structure + clarity + delivery) / 3);
+  const strengths: string[] = [];
+  const improvements: string[] = [];
+  if (durRatio >= 0.9) strengths.push(`Durasi tercapai: ${args.seconds} detik dari target ${target} detik. Konsistensi ini fondasi tampil percaya diri.`);
+  else improvements.push(`Durasi baru ${args.seconds} dari target ${target} detik. Tambah satu contoh nyata di tengah supaya bicaramu lebih panjang tanpa mengarang.`);
+  if (words > 0 && fillerRate <= 0.03) strengths.push(`Kata pengisi sedikit (${fillers} dari ${words} kata). Bicaramu terdengar bersih.`);
+  if (fillerRate > 0.03) improvements.push(`Kata pengisi ${fillers} kali dari ${words} kata. Ganti \u201ceee\u201d dengan diam 1 detik \u2014 diam terdengar jauh lebih percaya diri.`);
+  if (wpm >= 100 && wpm <= 160) strengths.push(`Tempo pas: sekitar ${wpm} kata per menit, enak diikuti penonton.`);
+  if (wpm > 180) improvements.push(`Tempo terlalu cepat (${wpm} kata/menit). Beri jeda di akhir tiap kalimat, targetkan 120\u2013150 kata/menit.`);
+  if (wpm > 0 && wpm < 70) improvements.push(`Tempo pelan (${wpm} kata/menit). Siapkan 3 poin sebelum mulai supaya tidak berhenti mencari kata.`);
+  if (strengths.length === 0) strengths.push("Kamu sudah berani merekam dan menyelesaikan sesi. Itu langkah yang paling sulit buat pemula.");
+  if (improvements.length === 0) improvements.push("Naikkan target durasi sesi berikutnya 30 detik dan pakai topik yang belum pernah kamu bawakan.");
+  return {
+    overall, structure, clarity, delivery, strengths, improvements,
+    advice: "Penilaian ini mode tanpa AI, dihitung dari durasi, tempo, dan kata pengisi sesimu. Sesi berikutnya: ulangi topik yang sama sekali lagi dan perbaiki satu hal di atas saja. Mau penilaian AI dari isi transkrip? Tempel API key di Profil \u2192 Pengaturan.",
+  };
+}
+
 export const api = {
   async getState(_args: Record<string, never>) {
     const s = loadStore();
@@ -194,13 +289,13 @@ export const api = {
       },
       ai: {
         provider: s.aiMode === "key" && active ? SPACE_PROVIDER[active.provider] : "bawaan",
-        model: "",
+        model: active?.model ?? "",
         hasKey: keys.length > 0,
         keyHint: active ? maskKey(active.key) : "",
         mode: s.aiMode,
         keys: keys.map((k) => ({
           id: keyId(k), provider: SPACE_PROVIDER[k.provider],
-          label: PROVIDER_LABEL[k.provider], model: "",
+          label: PROVIDER_LABEL[k.provider], model: k.model ?? "dipilih otomatis",
           keyHint: maskKey(k.key), active: active != null && keyId(k) === keyId(active),
         })),
       },
@@ -316,14 +411,12 @@ export const api = {
     saveStore(s); return ok;
   },
   async addAiKey(args: { apiKey: string }) {
-    const { provider } = await testKey(args.apiKey);
-    const key = args.apiKey.trim();
+    const { provider, key, model, models } = await testKey(args.apiKey);
     const existing = loadKeys().filter((k) => k.key !== key);
-    if (existing.length >= 10) throw new Error("Sudah ada 10 API key tersimpan. Hapus salah satu dulu di Profil → Pengaturan sebelum menambah lagi.");
-    const saved: SavedKey = { provider, key, addedAt: Date.now() };
+    const saved: SavedKey = { provider, key, addedAt: Date.now(), model, models };
     saveKeys([...existing, saved]);
     const s = loadStore(); s.aiMode = "key"; s.activeKey = keyId(saved); saveStore(s);
-    return { provider: SPACE_PROVIDER[provider], label: PROVIDER_LABEL[provider], model: "", keyHint: maskKey(key) };
+    return { provider: SPACE_PROVIDER[provider], label: PROVIDER_LABEL[provider], model, keyHint: maskKey(key) };
   },
   async removeAiKey(args: { id: string }) {
     const keys = loadKeys().filter((k) => keyId(k) !== args.id);
@@ -366,7 +459,15 @@ export const api = {
   }) {
     const s = loadStore();
     const keys = orderedSavedKeys(s);
-    if (s.aiMode !== "key" || keys.length === 0) throw new Error(NO_KEY_MSG);
+    if (s.aiMode !== "key" || keys.length === 0) {
+      const local = localEvaluation(args);
+      const evaluation: EvalRow = {
+        id: s.nextId++, sessionId: args.sessionId ?? null, source: "tanpa-ai",
+        ...local, created_at: nowIso(),
+      };
+      s.evaluations.push(evaluation); saveStore(s);
+      return { evaluation };
+    }
     const prompt = `Topik: ${args.topic}\nDurasi: ${args.seconds} detik (target ${args.targetSeconds ?? 60})\nKata: ${args.words ?? 0}, kata pengisi: ${args.fillers ?? 0}\nGrogi sebelum/sesudah: ${args.anxietyBefore ?? -1}/${args.anxietyAfter ?? -1}\nTranskrip:\n${args.transcript || "(tidak ada transkrip)"}`;
     const { text, provider } = await askTeacher(keys, EVAL_SYSTEM, [{ role: "user", text: prompt }]);
     let parsed: { overall: number; structure: number; clarity: number; delivery: number; strengths: string[]; improvements: string[]; advice: string };
@@ -389,7 +490,17 @@ export const api = {
   async sendChatMessage(args: { text: string }) {
     const s = loadStore();
     const keys = orderedSavedKeys(s);
-    if (s.aiMode !== "key" || keys.length === 0) throw new Error(NO_KEY_MSG);
+    if (s.aiMode !== "key" || keys.length === 0) {
+      const doneLevels = Object.entries(s.days).filter(([, v]) => v.done).map(([k]) => Number(k));
+      let nl = 1;
+      while (nl <= 100 && doneLevels.includes(nl)) nl++;
+      const reply = localTeacherReply(args.text, Math.min(nl, 100));
+      s.chatTotalUser = Math.max(s.chatTotalUser, s.chat.filter((m) => m.role === "user").length) + 1;
+      s.chat.push({ id: s.nextId++, role: "user", text: args.text, created_at: nowIso() });
+      s.chat.push({ id: s.nextId++, role: "coach", text: reply, created_at: nowIso() });
+      saveStore(s);
+      return { reply, source: "tanpa-ai" };
+    }
     const done = Object.entries(s.days).filter(([, v]) => v.done).map(([k]) => Number(k));
     let nextLevel = 1;
     while (nextLevel <= 100 && done.includes(nextLevel)) nextLevel++;

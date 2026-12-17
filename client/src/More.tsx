@@ -432,7 +432,7 @@ function AiSettings({ state }: { state: AppState }) {
     mutationFn: (args: { mode: "bawaan" | "key"; keyId?: string }) => api.setAiMode(args),
     onSuccess: (_res, args) => {
       setError("");
-      setNotice(args.mode === "bawaan" ? "Sekarang memakai AI bawaan Belajar Public Speaking. API key kamu tetap tersimpan." : "Key itu sekarang yang dipakai Guru AI.");
+      setNotice(args.mode === "bawaan" ? "Sekarang memakai mode bawaan tanpa API key. API key kamu tetap tersimpan." : "Key itu sekarang yang dipakai Guru AI.");
     },
     onError: (e) => setError(e instanceof Error ? e.message : "Pengaturan gagal diubah. Coba lagi."),
     onSettled: invalidate,
@@ -442,11 +442,11 @@ function AiSettings({ state }: { state: AppState }) {
 
   return (
     <div>
-      <SectionTitle sub="Tidak wajib. Tanpa API key pun Guru AI langsung bisa dipakai. Kalau kamu punya API key sendiri, cukup tempel — Belajar Public Speaking yang mendeteksi dan mengetesnya.">
+      <SectionTitle sub="Tidak wajib. Tanpa API key, Guru AI memakai mode bawaan: panduan langkah demi langkah dari materi aplikasi. Dengan API key sendiri, jawaban dibuat AI sungguhan — cukup tempel, provider dan model dideteksi otomatis.">
         Guru AI &amp; API Key
       </SectionTitle>
       <Card>
-        <SpeechBubble character="laras" mood="semangat" pose="bicara" avatarSize={52} name="Bu Laras · Gurumu">
+        <SpeechBubble character="laras" mood="semangat" pose="bicara" avatarSize={44} name="Bu Laras · Gurumu">
           <span className="text-sm">
             Cukup tempel API key-mu di bawah, aku yang mendeteksi dan mengetesnya. Sekarang Guru AI memakai:{" "}
             {usingOwnKey ? (
@@ -454,7 +454,7 @@ function AiSettings({ state }: { state: AppState }) {
                 {activeKey.label} · {activeKey.model} (key {activeKey.keyHint})
               </span>
             ) : (
-              <span className="text-[var(--accent-text)]">AI bawaan Belajar Public Speaking</span>
+              <span className="text-[var(--accent-text)]">mode bawaan (tanpa API key)</span>
             )}
           </span>
           {usingOwnKey && state.ai.keys.length > 1 && (
@@ -512,14 +512,14 @@ function AiSettings({ state }: { state: AppState }) {
           type="button"
           disabled={busy || !apiKey.trim()}
           onClick={() => addKey.mutate()}
-          className="btn-3d mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-6 py-4 text-base font-black tracking-wide text-white uppercase disabled:opacity-50"
+          className="btn-3d mt-3 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-6 py-3 text-base font-black tracking-wide text-white uppercase disabled:opacity-50"
         >
           <KeyRound className="h-5 w-5" aria-hidden="true" />
           {addKey.isPending ? "Mendeteksi & mengetes key…" : "Simpan & Tes Otomatis"}
         </button>
         <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
-          Kamu tidak perlu memilih provider atau mengisi nama model. Key disimpan di penyimpanan pribadi aplikasi ini, hanya dipakai
-          dari server saat kamu memakai Guru AI / penilaian AI, tidak pernah ditampilkan lagi utuh, dan tidak dibagikan ke siapa pun.
+          Kamu tidak perlu memilih provider atau mengisi nama model. Key hanya disimpan di browser HP ini dan dikirim langsung
+          ke providernya saat kamu memakai Guru AI / penilaian AI. Tidak pernah ditampilkan lagi utuh dan tidak dibagikan ke siapa pun.
           Key Gemini gratis bisa dibuat di{" "}
           <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" className="font-semibold text-[var(--accent-text)] underline">
             Google AI Studio → API Keys
@@ -577,7 +577,7 @@ function AiSettings({ state }: { state: AppState }) {
             onClick={() => setMode.mutate({ mode: "bawaan" })}
             className="btn-3d mt-4 w-full rounded-2xl border-[var(--border)] bg-[var(--surface-2)] px-5 py-3 font-extrabold text-[var(--text)] uppercase tracking-wide disabled:opacity-50"
           >
-            Pakai AI Bawaan Saja
+            Pakai Mode Bawaan Saja
           </button>
         )}
 

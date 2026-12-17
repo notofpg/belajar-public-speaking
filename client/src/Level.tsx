@@ -378,7 +378,7 @@ export function GuidedLevel({
       <p className="mt-4 text-sm font-extrabold text-[var(--accent-text)]">
         Level {day} · {stepNames[step - 1]}
       </p>
-      <h1 className="font-display text-[28px] leading-tight font-black text-[var(--text)]">{def.title}</h1>
+      <h1 className="font-display text-[24px] leading-tight font-black text-[var(--text)]">{def.title}</h1>
 
       <div className="pop-in mt-4" key={step}>
         {step === 1 && (
@@ -394,7 +394,7 @@ export function GuidedLevel({
 
         {step === 2 && (
           <div>
-            <h2 className="font-display flex items-center gap-2 text-xl font-black text-[var(--text)]">
+            <h2 className="font-display flex items-center gap-2 section-title font-black text-[var(--text)]">
               <BookOpen className="h-6 w-6 text-[var(--accent-text)]" aria-hidden="true" /> Materi singkat
             </h2>
             <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={56} name="Bu Laras · Gurumu" className="mt-3">
@@ -422,7 +422,7 @@ export function GuidedLevel({
 
         {step === 3 && (
           <div>
-            <h2 className="font-display text-xl font-black text-[var(--text)]">Contohnya begini</h2>
+            <h2 className="font-display section-title font-black text-[var(--text)]">Contohnya begini</h2>
             <SpeechBubble character="sinta" mood="bangga" pose="bicara" avatarSize={56} name="Sinta · Contoh presentasi" className="mt-3">
               {def.example}
             </SpeechBubble>
@@ -454,7 +454,7 @@ export function GuidedLevel({
 
         {step === 4 && (
           <div>
-            <h2 className="font-display text-xl font-black text-[var(--text)]">Sesi latihanmu</h2>
+            <h2 className="font-display section-title font-black text-[var(--text)]">Sesi latihanmu</h2>
             <SpeechBubble character="laras" mood="semangat" pose="bicara" avatarSize={52} name="Bu Laras · Instruksi latihan" className="mt-2">
               Lakukan pelan-pelan, tidak perlu sempurna. Target bicara sekitar {Math.max(1, Math.round(def.targetSeconds / 60))} menit.
             </SpeechBubble>
@@ -483,7 +483,7 @@ export function GuidedLevel({
 
         {step === 5 && (
           <div>
-            <h2 className="font-display text-xl font-black text-[var(--text)]">Gimana rasanya sekarang?</h2>
+            <h2 className="font-display section-title font-black text-[var(--text)]">Gimana rasanya sekarang?</h2>
             <SpeechBubble character="bibo" mood="senang" pose="mendengar" avatarSize={48} name="Bibo" className="mt-2">
               Pilih wajah Raka yang paling mirip rasamu. Jujur saja, ini untuk melihat kemajuanmu.
             </SpeechBubble>

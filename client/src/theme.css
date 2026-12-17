@@ -52,7 +52,7 @@
   --amber-soft: #fff3d6;
   --orange: #c77400;
   --record: #d92d20;
-  --radius: 20px;
+  --radius: 18px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
   --space-surface: var(--surface);
@@ -116,8 +116,8 @@ canvas {
 /* Latar game: titik-titik lembut seperti peta permainan, tetap terbaca. */
 .game-bg {
   background-color: var(--bg);
-  background-image: radial-gradient(circle, rgba(88, 204, 2, 0.08) 1.4px, transparent 1.5px);
-  background-size: 26px 26px;
+  background-image: radial-gradient(circle, rgba(88, 204, 2, 0.05) 1.2px, transparent 1.3px);
+  background-size: 28px 28px;
 }
 @media (prefers-color-scheme: dark) {
   .game-bg {
@@ -133,7 +133,13 @@ canvas {
   border: 2px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
+  box-shadow: 0 2px 0 var(--border);
 }
+/* Hierarki teks Fase 3: judul halaman & bagian satu skala di semua layar. */
+.page-title { font-size: 22px; line-height: 1.15; font-weight: 900; letter-spacing: -0.01em; }
+.section-title { font-size: 17px; line-height: 1.25; font-weight: 900; }
+.body-dim { font-size: 13.5px; line-height: 1.45; font-weight: 600; color: var(--dim); }
+h1, h2, h3 { text-wrap: balance; }
 
 /* Tombol 3D khas game: border bawah tebal, turun 2px saat ditekan.
    Hanya transform — tidak mengubah ukuran, jadi layout tidak bergeser. */

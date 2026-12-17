@@ -471,31 +471,31 @@ export function Studio({
     <div>
       <PageHeader
         title="Latihan"
-        sub="Pilih sesi, tekan Mulai Rekam. Itu saja. Aku temani, kita grogi bareng tapi berani bareng."
+        sub="Pilih sesi, tekan Mulai Rekam. Kita grogi bareng, berani bareng."
         character="raka"
         mood="semangat"
         guideName="Raka · Teman latihanmu"
       />
       {phase === "setup" && showTypes && (
         <section aria-label="Pilih jenis sesi latihan" className="mb-4">
-          <h2 className="font-display text-lg font-black text-[var(--text)]">Pilih jenis sesi latihan</h2>
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <h2 className="font-display section-title text-[var(--text)]">Pilih jenis sesi latihan</h2>
+          <div className="mt-2.5 grid auto-rows-fr grid-cols-2 gap-2.5">
             {SESSION_TYPES.map(({ id, label, desc, character }) => (
               <button
                 key={id}
                 type="button"
                 aria-pressed={sessionType === id}
                 onClick={() => pickSessionType(id)}
-                className={`btn-3d flex items-start gap-2.5 rounded-2xl p-3.5 text-left ${
+                className={`btn-3d flex h-full flex-col items-start gap-2 rounded-[18px] border-2 p-3.5 text-left ${
                   sessionType === id
                     ? "border-[var(--accent-strong)] bg-[var(--accent)] text-white"
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
                 }`}
               >
-                <CharacterAvatar character={character} mood="semangat" pose="bicara" size={44} decorative />
+                <CharacterAvatar character={character} mood="semangat" pose="bicara" size={40} decorative />
                 <span className="min-w-0">
-                  <span className="block leading-tight font-black">{label}</span>
-                  <span className={`block text-xs font-semibold ${sessionType === id ? "text-white/90" : "text-[var(--dim)]"}`}>{desc}</span>
+                  <span className="block text-[15px] leading-tight font-black">{label}</span>
+                  <span className={`mt-0.5 block text-[12.5px] leading-snug font-semibold ${sessionType === id ? "text-white/90" : "text-[var(--dim)]"}`}>{desc}</span>
                 </span>
               </button>
             ))}
@@ -503,12 +503,12 @@ export function Studio({
               <button
                 type="button"
                 onClick={onChat}
-                className="btn-3d flex items-start gap-2.5 rounded-2xl border-[var(--border)] bg-[var(--surface)] p-3.5 text-left text-[var(--text)]"
+                className="btn-3d flex h-full flex-col items-start gap-2 rounded-[18px] border-2 border-[var(--border)] bg-[var(--surface)] p-3.5 text-left text-[var(--text)]"
               >
-                <CharacterAvatar character="laras" mood="semangat" pose="bicara" size={44} decorative />
+                <CharacterAvatar character="laras" mood="semangat" pose="bicara" size={40} decorative />
                 <span className="min-w-0">
-                  <span className="block leading-tight font-black">Tanya-Jawab Guru AI</span>
-                  <span className="block text-xs font-semibold text-[var(--dim)]">Simulasi penonton & pertanyaan sulit</span>
+                  <span className="block text-[15px] leading-tight font-black">Tanya-Jawab Guru AI</span>
+                  <span className="mt-0.5 block text-[12.5px] leading-snug font-semibold text-[var(--dim)]">Simulasi penonton & pertanyaan sulit</span>
                 </span>
               </button>
             )}
@@ -552,9 +552,6 @@ export function Studio({
               </button>
             </div>
             <p className="mt-1.5 text-xs font-semibold text-[var(--dim)]">Bank {TOTAL_TOPICS} topik latihan. Ketuk Acak untuk topik baru, atau tulis topikmu sendiri.</p>
-            <SpeechBubble character="raka" mood="semangat" pose="tepuk" avatarSize={44} name="Raka · Teman latihanmu" className="mt-3">
-              Aku juga grogi, tapi kita latihan bareng ya. Satu sesi kecil saja dulu.
-            </SpeechBubble>
 
             {error && (
               <p role="alert" className="mt-4 rounded-xl bg-[var(--amber-soft)] p-3 text-sm text-[var(--text)]">
@@ -567,7 +564,7 @@ export function Studio({
               type="button"
               data-sound="none"
               onClick={startRecording}
-              className="btn-3d border-[#d92d20] mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--record)] px-6 py-4 text-lg font-extrabold text-white uppercase tracking-wide"
+              className="btn-3d border-[#d92d20] mt-4 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--record)] px-6 py-3 text-base font-black text-white uppercase tracking-wide"
             >
               <span className="inline-block h-3 w-3 rounded-full bg-white" aria-hidden="true" />
               Mulai Rekam
@@ -998,7 +995,7 @@ export function Studio({
               {!evaluation ? (
                 <Card className="mt-4">
                   <SpeechBubble character="laras" mood="semangat" pose="bicara" avatarSize={52} name="Bu Laras · Gurumu">
-                    <span className="font-display block text-lg font-black">Mau dinilai Guru AI?</span>
+                    <span className="font-display section-title block">Mau dinilai?</span>
                     <span className="block text-sm font-semibold text-[var(--dim)]">Aku akan menilai struktur, kejelasan, dan penyampaian dari transkrip &amp; metrik sesimu, lalu memberi satu saran latihan konkret.</span>
                   </SpeechBubble>
                   <button

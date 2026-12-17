@@ -535,15 +535,15 @@ export function SpeechBubble({
   return (
     <div data-speech-bubble={character} className={`flex min-w-0 items-start gap-2.5 ${className}`}>
       <CharacterAvatar character={character} mood={mood} pose={pose} size={avatarSize} decorative />
-      <div className="relative min-w-0 flex-1 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3.5 py-3">
+      <div className="relative min-w-0 flex-1 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5">
         <span
           aria-hidden="true"
           className="absolute top-5 -left-[7px] h-3 w-3 rotate-45 border-b-2 border-l-2 border-[var(--border)] bg-[var(--surface)]"
         />
-        <p className="text-xs font-black tracking-wide uppercase" style={{ color: def.color }}>
+        <p className="text-[11px] font-black tracking-wide uppercase" style={{ color: def.color }}>
           {name ?? def.name}
         </p>
-        <div className="mt-0.5 text-[15px] leading-relaxed font-semibold break-words text-[var(--text)]">{children}</div>
+        <div className="mt-0.5 text-[14.5px] leading-relaxed font-semibold break-words text-[var(--text)]">{children}</div>
       </div>
     </div>
   );

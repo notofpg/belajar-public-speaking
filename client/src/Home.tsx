@@ -118,7 +118,7 @@ export function Home({
     const t = window.setTimeout(() => {
       document.getElementById(targetId)?.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
       // Beri ruang di bawah kartu LANJUT yang menempel, supaya label level di atasnya tidak tertutup.
-      document.getElementById("bicara-scroll")?.scrollBy({ top: -316, behavior: "instant" as ScrollBehavior });
+      document.getElementById("bicara-scroll")?.scrollBy({ top: -252, behavior: "instant" as ScrollBehavior });
     }, 60);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -160,29 +160,29 @@ export function Home({
     <div className="w-full">
       {/* Kartu LANJUT menempel di atas: selalu terlihat walau peta digeser */}
       <section
-        className="sticky top-2 z-30 rounded-3xl border-2 border-[var(--border)] bg-[var(--surface)] p-3 shadow-[0_10px_30px_rgba(0,0,0,0.12)]"
+        className="sticky top-2 z-30 rounded-[18px] border-2 border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 shadow-[0_6px_20px_rgba(0,0,0,0.10)]"
         aria-label="Level berikutnya"
       >
         {nextDay !== null && currentChapter ? (
           <>
-            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-              <p className="min-w-0 text-xs font-black tracking-wide text-[var(--dim)] uppercase">
+            <div className="flex items-baseline justify-between gap-x-2">
+              <p className="min-w-0 flex-1 truncate text-[11px] font-black tracking-wide text-[var(--dim)] uppercase">
                 Bab {currentChapter.id} · {currentChapter.title}
               </p>
-              <p className="shrink-0 text-xs font-black whitespace-nowrap text-[var(--dim)]">±{levelDef(nextDay).minutes} menit · {doneCount}/100</p>
+              <p className="shrink-0 text-[11px] font-black whitespace-nowrap text-[var(--dim)]">±{levelDef(nextDay).minutes} mnt · {doneCount}/100</p>
             </div>
             <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[var(--surface-2)]" role="progressbar" aria-valuenow={doneCount} aria-valuemax={TOTAL_LEVELS} aria-label={`${doneCount} dari ${TOTAL_LEVELS} level selesai`}>
               <div className="progress-fill h-full rounded-full bg-[var(--accent)]" style={{ width: `${doneCount}%` }} />
             </div>
-            <div className="mt-2 flex items-start gap-2.5">
-              <CharacterAvatar character="bibo" mood="semangat" pose="bicara" size={48} decorative />
+            <div className="mt-2 flex items-center gap-2.5">
+              <CharacterAvatar character="bibo" mood="semangat" pose="bicara" size={44} decorative />
               <div data-speech-bubble="bibo" className="relative min-w-0 flex-1 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2">
                 <span aria-hidden="true" className="absolute top-4 -left-[7px] h-3 w-3 rotate-45 border-b-2 border-l-2 border-[var(--border)] bg-[var(--surface)]" />
                 <p className="text-[11px] font-black tracking-wide text-[#3b5bdb] uppercase">Bibo</p>
-                <h1 className="font-display text-[17px] leading-tight font-black text-[var(--text)]">
+                <h1 className="font-display text-[16px] leading-tight font-black text-[var(--text)]">
                   Level {nextDay}: {levelDef(nextDay).title}
                 </h1>
-                <p className="text-[13px] leading-snug font-semibold text-[var(--dim)]">Ketuk tombol hijau, kita naik satu langkah bareng.</p>
+                <p className="text-[12.5px] leading-snug font-semibold text-[var(--dim)]">Satu langkah kecil hari ini.</p>
               </div>
             </div>
             <button
@@ -196,7 +196,7 @@ export function Home({
               <button
                 type="button"
                 onClick={() => setShowQuestions(true)}
-                className="mt-1 w-full py-1.5 font-bold text-[var(--accent-text)] underline"
+                className="mt-0.5 w-full py-1 text-[13px] font-bold text-[var(--accent-text)] underline"
               >
                 Atau jawab 3 pertanyaan mudah dulu
               </button>
@@ -246,18 +246,18 @@ export function Home({
           target="_blank"
           rel="noreferrer"
           aria-label="Pindah ke aplikasi Belajar Bahasa Inggris bareng Qori"
-          className="btn-3d mt-2.5 flex min-h-[52px] w-full items-center gap-2.5 rounded-2xl border-2 border-b-4 border-[#f3c48f] bg-[#fff7ec] px-3 py-2 text-left"
+          className="btn-3d mt-2 flex min-h-[44px] w-full items-center gap-2.5 rounded-2xl border-2 border-b-4 border-[#f3c48f] bg-[#fff7ec] px-3 py-1.5 text-left"
         >
-          <QoriAvatar size={40} />
+          <QoriAvatar size={32} />
           <span className="min-w-0 flex-1">
-            <span className="font-display block text-[15px] leading-tight font-black text-[#8a4b00]">Belajar Bahasa Inggris</span>
-            <span className="block text-[12px] leading-snug font-semibold text-[#a06a2c]">Pindah aplikasi bareng Qori</span>
+            <span className="font-display block text-[14px] leading-tight font-black text-[#8a4b00]">Belajar Bahasa Inggris</span>
+            <span className="block text-[11.5px] leading-snug font-semibold text-[#a06a2c]">Pindah aplikasi bareng Qori</span>
           </span>
           <ChevronRight className="h-5 w-5 shrink-0 text-[#c77400]" aria-hidden="true" />
         </a>
       </section>
 
-      <p className="mt-5 text-center text-sm font-bold text-[var(--dim)]">Naik dari bawah (Level 1) ke puncak (Level 100) ↑</p>
+      <p className="mt-4 text-center text-[13px] font-bold text-[var(--dim)]">Naik dari bawah (Level 1) ke puncak (Level 100) ↑</p>
 
       {/* Puncak */}
       <div id="puncak-gunung" className="mt-4 flex flex-col items-center text-center">
@@ -294,7 +294,7 @@ export function Home({
                   id={`boss-node-${chapter.id}`}
                   onClick={() => setSelectedBoss(ci)}
                   aria-label={`${boss.title}${bossDone ? ", selesai" : bossUnlocked ? ", terbuka" : ", terkunci"}`}
-                  className="relative flex h-[76px] w-[76px] items-center justify-center rounded-full border-b-[6px] text-white"
+                  className="relative flex h-[68px] w-[68px] items-center justify-center rounded-full border-b-[6px] text-white"
                   style={
                     bossDone
                       ? { background: "#ffc800", borderColor: "#e6a800" }
@@ -340,7 +340,7 @@ export function Home({
                           id={`level-node-${def.level}`}
                           onClick={() => setSelected(def.level)}
                           aria-label={`Level ${def.level}: ${def.title}${done ? ", selesai" : isNext ? ", level berikutnya" : locked ? ", terkunci" : ""}. Ketuk untuk melihat isinya`}
-                          className={`relative flex h-[72px] w-[72px] items-center justify-center rounded-full border-b-[6px] text-xl font-black text-white ${isNext ? "node-pulse" : ""}`}
+                          className={`relative flex h-[68px] w-[68px] items-center justify-center rounded-full border-b-[6px] text-xl font-black text-white ${isNext ? "node-pulse" : ""}`}
                           style={
                             locked
                               ? { background: "var(--surface-2)", borderColor: "var(--border)", color: "var(--dim)" }
@@ -370,7 +370,7 @@ export function Home({
 
             {/* Papan nama bab di kaki segmen */}
             <div
-              className="mx-auto mt-2 mb-4 flex w-full max-w-md items-center gap-3 rounded-3xl border-b-[6px] p-3.5 text-white"
+              className="mx-auto mt-2 mb-5 flex w-full max-w-md items-center gap-3 rounded-[18px] border-b-[6px] p-3.5 text-white"
               style={{ background: color.bg, borderColor: color.dark }}
             >
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/25">
@@ -381,7 +381,7 @@ export function Home({
                   Bab {chapter.id} · Level {chapter.from}–{chapter.to} · {chapterDone}/{chapterTotal} selesai
                   {currentChapter?.id === chapter.id ? " · kamu di bab ini" : ""}
                 </span>
-                <span className="font-display block text-xl leading-tight font-black">{chapter.title}</span>
+                <span className="font-display block text-[18px] leading-tight font-black">{chapter.title}</span>
               </span>
             </div>
           </section>
@@ -389,7 +389,7 @@ export function Home({
       })}
 
       {/* Kaki gunung */}
-      <div className="flex flex-col items-center pb-2 text-center">
+      <div className="flex flex-col items-center pb-6 text-center">
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-text)]">
           <Flag className="h-7 w-7" aria-hidden="true" />
         </span>
@@ -417,7 +417,7 @@ export function Home({
                 <p className="text-xs font-black tracking-widest text-[var(--dim)] uppercase">
                   Bab {chapterOfLevel(selectedDef.level).id} · {chapterOfLevel(selectedDef.level).title}
                 </p>
-                <h2 className="font-display mt-0.5 text-2xl leading-tight font-black text-[var(--text)]">
+                <h2 className="font-display mt-0.5 text-[22px] leading-tight font-black text-[var(--text)]">
                   Level {selectedDef.level}: {selectedDef.title}
                 </h2>
               </div>

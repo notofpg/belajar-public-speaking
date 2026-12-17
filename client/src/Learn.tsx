@@ -103,7 +103,7 @@ export function MateriHub({
             role="tab"
             aria-selected={view === id}
             onClick={() => setView(id)}
-            className={`btn-3d flex items-center justify-center gap-1.5 rounded-2xl px-3 py-3 font-black ${
+            className={`btn-3d flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl border-2 px-2 py-2.5 text-[15px] font-black ${
               view === id
                 ? "border-[var(--accent-strong)] bg-[var(--accent)] text-white"
                 : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
@@ -300,17 +300,17 @@ function Lessons({ state, onPractice, initialLessonId, onAskTeacher }: { state: 
   return (
     <div>
       {nextLesson ? (
-        <div className="game-card mb-4 flex items-center gap-3 p-4">
-          <CharacterAvatar character="bibo" mood="semangat" pose="bicara" size={52} decorative />
+        <div className="game-card mb-3 flex items-center gap-3 p-3.5">
+          <CharacterAvatar character="bibo" mood="semangat" pose="bicara" size={44} decorative />
           <span data-speech-bubble="bibo" className="relative min-w-0 flex-1 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2">
             <span aria-hidden="true" className="absolute top-4 -left-[7px] h-3 w-3 rotate-45 border-b-2 border-l-2 border-[var(--border)] bg-[var(--surface)]" />
-            <span className="block text-[11px] font-black tracking-wide text-[#3b5bdb] uppercase">Bibo · Materi berikutnya untukmu</span>
-            <span className="block font-extrabold text-[var(--text)]">{nextLesson.title}</span>
+            <span className="block text-[11px] font-black tracking-wide text-[#3b5bdb] uppercase">Bibo · Berikutnya</span>
+            <span className="block text-[15px] leading-snug font-extrabold text-[var(--text)]">{nextLesson.title}</span>
           </span>
           <button
             type="button"
             onClick={() => setOpenId(nextLesson.id)}
-            className="btn-3d shrink-0 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-4 py-2.5 font-black text-white uppercase"
+            className="btn-3d min-h-[48px] shrink-0 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-4 py-2.5 font-black text-white uppercase"
           >
             Baca
           </button>
@@ -320,8 +320,8 @@ function Lessons({ state, onPractice, initialLessonId, onAskTeacher }: { state: 
           Semua materi selesai. Hebat! Ulangi yang paling kamu butuhkan kapan saja.
         </SpeechBubble>
       )}
-      <div className="mb-4">
-        <div className="flex justify-between text-sm font-semibold text-[var(--dim)]">
+      <div className="mb-3">
+        <div className="flex justify-between text-[13px] font-semibold text-[var(--dim)]">
           <span>
             {done.size} dari {TOTAL_LESSONS} materi selesai
           </span>
@@ -338,7 +338,7 @@ function Lessons({ state, onPractice, initialLessonId, onAskTeacher }: { state: 
       )}
 
       <label htmlFor="cari-materi" className="sr-only">Cari materi</label>
-      <div className="relative mb-5">
+      <div className="relative mb-4">
         <Search className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-[var(--dim)]" aria-hidden="true" />
         <input
           id="cari-materi"
@@ -356,23 +356,23 @@ function Lessons({ state, onPractice, initialLessonId, onAskTeacher }: { state: 
           : stage.lessons;
         if (visible.length === 0) return null;
         return (
-        <div key={stage.id} className="mb-6">
+        <div key={stage.id} className="mb-5">
           <div
-            className="mb-3 rounded-2xl border-b-[6px] p-4 text-white"
+            className="mb-2.5 rounded-[18px] border-b-[6px] p-3.5 text-white"
             style={{ background: UNIT_COLORS[si % UNIT_COLORS.length]!.bg, borderColor: UNIT_COLORS[si % UNIT_COLORS.length]!.dark }}
           >
             <div className="flex items-center gap-3">
-              <CharacterAvatar character={(["bibo", "laras", "raka", "tini", "sinta"] as CharacterId[])[si % 5]!} mood="semangat" pose="bicara" size={48} decorative />
+              <CharacterAvatar character={(["bibo", "laras", "raka", "tini", "sinta"] as CharacterId[])[si % 5]!} mood="semangat" pose="bicara" size={44} decorative />
               <div className="min-w-0">
-                <h3 className="font-display text-lg leading-tight font-extrabold">
+                <h3 className="font-display text-[17px] leading-tight font-extrabold">
                   Tahap {si + 1} · {stage.title}
                 </h3>
-                <p className="text-sm font-semibold text-white/90">
+                <p className="text-[13px] leading-snug font-semibold text-white/90">
                   {stage.subtitle} · {stage.lessons.filter((l) => done.has(l.id)).length}/{stage.lessons.length} selesai
                 </p>
               </div>
             </div>
-            <div className="mt-2 h-3 overflow-hidden rounded-full bg-white/30" role="progressbar" aria-valuenow={stage.lessons.filter((l) => done.has(l.id)).length} aria-valuemax={stage.lessons.length} aria-label={`Progres tahap ${si + 1}`}>
+            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/30" role="progressbar" aria-valuenow={stage.lessons.filter((l) => done.has(l.id)).length} aria-valuemax={stage.lessons.length} aria-label={`Progres tahap ${si + 1}`}>
               <div className="progress-fill h-full rounded-full bg-white" style={{ width: `${(stage.lessons.filter((l) => done.has(l.id)).length / stage.lessons.length) * 100}%` }} />
             </div>
           </div>

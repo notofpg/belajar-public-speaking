@@ -159,17 +159,17 @@ export function Chat({
   const providerLabel =
     state.ai.mode === "key" && activeKey
       ? `${activeKey.label} · ${activeKey.model} (API key kamu)`
-      : "AI bawaan Belajar Public Speaking";
+      : "Mode bawaan (tanpa API key)";
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-start justify-between gap-2.5 pt-2">
-        <CharacterAvatar character="laras" mood="semangat" pose="bicara" size={52} decorative />
+        <CharacterAvatar character="laras" mood="semangat" pose="bicara" size={44} decorative />
         <div className="min-w-0 flex-1">
-          <h1 className="font-display text-[26px] leading-tight font-bold text-[var(--text)]">Guru AI</h1>
-          <p className="mt-0.5 text-sm font-semibold text-[var(--dim)]">
+          <h1 className="font-display page-title text-[var(--text)]">Guru AI</h1>
+          <p className="body-dim mt-0.5">
             Gurumu tahu levelmu. Pilih satu mode, atau tulis sendiri.{" "}
-            <button type="button" onClick={goSettings} className="font-semibold text-[var(--accent-text)] underline">
+            <button type="button" onClick={goSettings} className="min-h-0 py-0 font-semibold text-[var(--accent-text)] underline">
               API key
             </button>
           </p>
@@ -207,14 +207,14 @@ export function Chat({
       </div>
 
       {messages.length === 0 && (
-      <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Mode belajar Guru AI">
+      <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Mode belajar Guru AI">
         {MODES.map(({ id, label, Icon, prompt }) => (
           <button
             key={id}
             type="button"
             disabled={send.isPending}
             onClick={() => submit(prompt)}
-            className="btn-3d inline-flex items-center gap-1.5 rounded-full border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[13px] font-black text-[var(--text)] disabled:opacity-50"
+            className="btn-3d flex min-h-[48px] items-center gap-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-left text-[13.5px] leading-tight font-black text-[var(--text)] disabled:opacity-50"
           >
             <Icon className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" /> {label}
           </button>

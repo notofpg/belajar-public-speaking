@@ -114,19 +114,19 @@ export function Saya({
 
   return (
     <div className="w-full">
-      <h1 className="font-display pt-1 text-3xl font-black text-[var(--text)]">Profil Saya</h1>
-      <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={48} name="Bu Laras · Gurumu" className="mt-2">
-        Ini ruangmu: piala, progres, dan pengaturan ada di sini. Belajar hariannya tetap di menu Belajar, ya.
+      <h1 className="font-display page-title pt-1 text-[var(--text)]">Profil Saya</h1>
+      <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={44} name="Bu Laras · Gurumu" className="mt-2">
+        Ini ruangmu: piala, progres, dan pengaturan.
       </SpeechBubble>
 
       <div className="game-card mt-3 p-4">
         <div className="flex items-center gap-3">
-          <Mascot size={68} mood="senang" pose="bicara" />
+          <Mascot size={56} mood="senang" pose="bicara" />
           <div className="min-w-0">
-            <p className="font-display text-2xl break-words leading-tight font-black text-[var(--text)]">
-              {state.profile?.name ? state.profile.name : "Pemain Belajar Public Speaking"}
+            <p className="font-display text-xl break-words leading-tight font-black text-[var(--text)]">
+              {state.profile?.name ? state.profile.name : "Pemain Pemula"}
             </p>
-            <p className="font-bold text-[var(--dim)]">
+            <p className="text-sm font-bold text-[var(--dim)]">
               Level pemain {game.level} · {game.levelTitle}
             </p>
             {state.profile?.goal && (
@@ -144,12 +144,14 @@ export function Saya({
           <div className="progress-fill h-full rounded-full bg-[var(--accent)]" style={{ width: `${game.levelPct}%` }} />
         </div>
         <p className="mt-1.5 text-sm font-semibold text-[var(--dim)]">
-          {game.xpForNextLevel > 0
-            ? `${game.xpInLevel} dari ${game.xpForNextLevel} XP menuju level pemain berikutnya.`
-            : "Level pemain tertinggi. Luar biasa!"}
+          {game.xp === 0 && doneDays === 0
+            ? "Selesaikan Level 1 untuk dapat XP pertamamu."
+            : game.xpForNextLevel > 0
+              ? `${game.xpInLevel} dari ${game.xpForNextLevel} XP menuju level pemain berikutnya.`
+              : "Level pemain tertinggi. Luar biasa!"}
         </p>
 
-        <div className="mt-4 grid grid-cols-4 gap-2 text-center">
+        <div className="mt-3 grid grid-cols-4 gap-2 text-center">
           <div className="rounded-2xl bg-[#fff3d6] px-1 py-2.5">
             <p className="flex items-center justify-center gap-0.5 text-lg font-black text-[#9a5a00]">
               <Flame className="h-5 w-5 fill-[#ff9600] text-[#ff9600]" aria-hidden="true" /> {game.streak}
@@ -175,11 +177,11 @@ export function Saya({
         </div>
       </div>
 
-      <ul className="mt-4 space-y-2.5">
+      <ul className="mt-3 space-y-2.5">
         {items.map(({ title, desc, Icon, chip, onClick }) => (
           <li key={title}>
-            <button type="button" onClick={onClick} className="btn-3d game-card flex w-full items-center gap-3 p-4 text-left">
-              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${chip}`}>
+            <button type="button" onClick={onClick} className="btn-3d game-card flex w-full items-center gap-3 p-3.5 text-left">
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${chip}`}>
                 <Icon className="h-6 w-6" aria-hidden="true" />
               </span>
               <span className="min-w-0 flex-1">
@@ -192,9 +194,14 @@ export function Saya({
         ))}
       </ul>
 
-      <section className="game-card mt-4 p-4" aria-label="Kenalan dengan teman belajarmu">
-        <h2 className="font-display text-lg font-black text-[var(--text)]">Kenalan dengan teman belajarmu</h2>
-        <p className="mt-0.5 text-sm font-semibold text-[var(--dim)]">Mereka menemanimu di beranda, materi, latihan, dan Guru AI.</p>
+      <details className="game-card group mt-3 p-4" aria-label="Kenalan dengan teman belajarmu">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
+          <span>
+            <span className="font-display section-title block text-[var(--text)]">Kenalan dengan teman belajarmu</span>
+            <span className="body-dim mt-0.5 block">Mereka menemanimu di semua menu.</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-[var(--dim)] transition-transform group-open:rotate-90" aria-hidden="true" />
+        </summary>
         <ul className="mt-3 space-y-3">
           {MAIN_CAST.map((id) => {
             const c = CHARACTERS[id];
@@ -220,7 +227,7 @@ export function Saya({
             );
           })}
         </ul>
-      </section>
+      </details>
 
       <ResetProgressCard onResetDone={onResetDone} />
 
