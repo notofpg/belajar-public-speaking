@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
 ArrowUp,
 Check,
+ChevronRight,
 Clock,
 Crown,
 Flag,
@@ -19,7 +20,7 @@ X,
 import { CHAPTERS, LEVELS, TOTAL_LEVELS, chapterOfLevel, levelDef } from "./curriculum";
 import { BOSSES, UNIT_COLORS, computeGame } from "./game";
 import { StartFlow } from "./Level";
-import { CharacterAvatar, SpeechBubble } from "./game-ui";
+import { CharacterAvatar, QoriAvatar, SpeechBubble } from "./game-ui";
 import type { AppState, TabId } from "./types";
 
 export interface GoOpts {
@@ -215,6 +216,24 @@ export function Home({
           </>
         )}
       </section>
+
+
+      {/* Pintu pindah ke aplikasi satunya: selalu terlihat di bawah tombol
+          utama, tidak menghalangi LANJUT dan tidak menyentuh progres. */}
+      <a
+        href="https://belajar-bahasa-inggris-app.vercel.app"
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Pindah ke aplikasi Belajar Bahasa Inggris bareng Qori"
+        className="btn-3d mt-2.5 flex min-h-[52px] w-full items-center gap-2.5 rounded-2xl border-2 border-b-4 border-[#f3c48f] bg-[#fff7ec] px-3 py-2 text-left"
+      >
+        <QoriAvatar size={40} />
+        <span className="min-w-0 flex-1">
+          <span className="font-display block text-[15px] leading-tight font-black text-[#8a4b00]">Belajar Bahasa Inggris</span>
+          <span className="block text-[12px] leading-snug font-semibold text-[#a06a2c]">Pindah aplikasi bareng Qori</span>
+        </span>
+        <ChevronRight className="h-5 w-5 shrink-0 text-[#c77400]" aria-hidden="true" />
+      </a>
 
       <p className="mt-5 text-center text-sm font-bold text-[var(--dim)]">Naik dari bawah (Level 1) ke puncak (Level 100) ↑</p>
 

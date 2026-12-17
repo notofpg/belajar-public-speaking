@@ -455,6 +455,49 @@ export function CharacterAvatar({
   );
 }
 
+/**
+ * Qori — maskot aplikasi Belajar Bahasa Inggris (rubah oranye imut).
+ * Muncul di sini hanya sebagai penanda tombol pindah aplikasi,
+ * supaya pengguna mengenali pintu ke aplikasi satunya.
+ */
+export function QoriAvatar({ size = 48, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg
+      data-avatar="qori"
+      width={size}
+      height={size}
+      viewBox="0 0 120 120"
+      role="img"
+      aria-label="Qori, maskot Belajar Bahasa Inggris"
+      className={`shrink-0 ${className}`}
+    >
+      <circle cx="60" cy="60" r="58" fill="#ffe8d6" />
+      {/* telinga runcing */}
+      <path d="M28 44 L22 12 L52 30 Z" fill="#e8730c" />
+      <path d="M92 44 L98 12 L68 30 Z" fill="#e8730c" />
+      <path d="M31 38 L28 21 L45 31 Z" fill="#5b3a29" />
+      <path d="M89 38 L92 21 L75 31 Z" fill="#5b3a29" />
+      {/* kepala oranye */}
+      <ellipse cx="60" cy="62" rx="36" ry="34" fill="#f58a1f" />
+      {/* pipi & moncong krem */}
+      <path d="M28 62 Q30 92 60 96 Q90 92 92 62 Q80 78 60 78 Q40 78 28 62 Z" fill="#fff4e0" />
+      <circle cx="36" cy="70" r="5" fill="#ffb3a0" opacity="0.85" />
+      <circle cx="84" cy="70" r="5" fill="#ffb3a0" opacity="0.85" />
+      {/* mata ceria */}
+      <path d="M38 56 Q44 50 50 56" stroke="#3a2415" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+      <path d="M70 56 Q76 50 82 56" stroke="#3a2415" strokeWidth="3.5" strokeLinecap="round" fill="none" />
+      {/* hidung + mulut */}
+      <ellipse cx="60" cy="80" rx="5.5" ry="4" fill="#3a2415" />
+      <path d="M60 84 Q60 89 54 89 M60 84 Q60 89 66 89" stroke="#3a2415" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+      {/* jambul kecil */}
+      <path d="M52 32 Q58 20 66 26 Q60 28 60 34 Q56 28 52 32 Z" fill="#e8730c" />
+      {/* syal toska khas Qori */}
+      <path d="M34 96 Q60 108 86 96 L84 108 Q60 118 36 108 Z" fill="#0e9594" />
+      <path d="M76 104 L84 116 L74 118 L70 108 Z" fill="#0b7a79" />
+    </svg>
+  );
+}
+
 /** Bibo maskot utama — pembungkus CharacterAvatar agar pemakaian lama tetap jalan. */
 export function Mascot({
   size = 96,
