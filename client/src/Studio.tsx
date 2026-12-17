@@ -4,7 +4,7 @@ import { ChevronDown, Dices, Mic, NotebookPen, Presentation, Sparkles, Square, V
 import { api } from "./api";
 import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
 import type { Actions } from "../../server/src/actions";
-import { TOPICS, TWISTERS } from "./content";
+import { TOTAL_TOPICS, TWISTERS, randomTopic } from "./content";
 import { countFillers } from "./curriculum";
 import { sessionXp } from "./game";
 import { AnxietySlider, Card, EvaluationCard, PageHeader, StarRating, fmtDuration, teacherFeedback } from "./components";
@@ -167,7 +167,7 @@ export function Studio({
     setMode(def.mode);
     setTarget(def.target);
     if (id === "dadakan") {
-      setTopic(TOPICS[Math.floor(Math.random() * TOPICS.length)]!);
+      setTopic(randomTopic(topic));
     } else if (id === "cerita" && !topic.trim()) {
       setTopic("Ceritakan pengalaman yang mengubah caramu berpikir");
     } else if (id === "presentasi" && !topic.trim()) {
@@ -544,14 +544,14 @@ export function Studio({
               />
               <button
                 type="button"
-                onClick={() => setTopic(TOPICS[Math.floor(Math.random() * TOPICS.length)]!)}
+                onClick={() => setTopic(randomTopic(topic))}
                 className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[var(--surface-2)] px-3.5 py-2 text-sm font-semibold text-[var(--text)]"
                 aria-label="Pilih topik acak"
               >
                 <Dices className="h-4 w-4" aria-hidden="true" /> Acak
               </button>
             </div>
-            <p className="mt-1.5 text-xs font-semibold text-[var(--dim)]">Pilih topik yang sudah kamu kuasai.</p>
+            <p className="mt-1.5 text-xs font-semibold text-[var(--dim)]">Bank {TOTAL_TOPICS} topik latihan. Ketuk Acak untuk topik baru, atau tulis topikmu sendiri.</p>
             <SpeechBubble character="raka" mood="semangat" pose="tepuk" avatarSize={44} name="Raka · Teman latihanmu" className="mt-3">
               Aku juga grogi, tapi kita latihan bareng ya. Satu sesi kecil saja dulu.
             </SpeechBubble>

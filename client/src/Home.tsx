@@ -48,7 +48,31 @@ export function Home({
 }) {
   const game = useMemo(() => computeGame(state), [state]);
   const assessed = state.profile?.assessed ?? false;
-  const [showQuestions, setShowQuestions] = useState(false);
+  // Sambutan + cek level otomatis hanya untuk pemula yang benar-benar
+  // baru (belum dinilai dan belum ada progres apa pun). Pengguna lama
+  // langsung ke gunung; progres mereka tidak disentuh.
+  const welcomeSeen = (() => {
+    try {
+      return window.sessionStorage.getItem("bicara-welcome-seen") === "1";
+    } catch {
+      return false;
+    }
+  })();
+  const isBrandNew =
+    !welcomeSeen &&
+    !assessed &&
+    state.days.every((d) => !d.done) &&
+    state.doneLessons.length === 0 &&
+    state.totals.sessions === 0;
+  const [showQuestions, setShowQuestions] = useState(isBrandNew);
+  const closeWelcome = () => {
+    try {
+      window.sessionStorage.setItem("bicara-welcome-seen", "1");
+    } catch {
+      /* abaikan */
+    }
+    setShowQuestions(false);
+  };
   const [selected, setSelected] = useState<number | null>(null);
   const [selectedBoss, setSelectedBoss] = useState<number | null>(null);
   const scrolledRef = useRef(false);
@@ -94,7 +118,7 @@ export function Home({
     const t = window.setTimeout(() => {
       document.getElementById(targetId)?.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
       // Beri ruang di bawah kartu LANJUT yang menempel, supaya label level di atasnya tidak tertutup.
-      document.getElementById("bicara-scroll")?.scrollBy({ top: -252, behavior: "instant" as ScrollBehavior });
+      document.getElementById("bicara-scroll")?.scrollBy({ top: -316, behavior: "instant" as ScrollBehavior });
     }, 60);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -118,10 +142,10 @@ export function Home({
         state={state}
         skipQuestions={assessed}
         onStartLevel1={() => {
-          setShowQuestions(false);
+          closeWelcome();
           if (nextDay !== null) onStartLevel(nextDay);
         }}
-        onSkipAll={() => setShowQuestions(false)}
+        onSkipAll={closeWelcome}
       />
     );
   }
@@ -215,25 +239,23 @@ export function Home({
             </button>
           </>
         )}
+        {/* Pintu pindah ke aplikasi satunya: selalu terlihat di bawah tombol
+            utama, tidak menghalangi LANJUT dan tidak menyentuh progres. */}
+        <a
+          href="https://belajar-bahasa-inggris-app.vercel.app"
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Pindah ke aplikasi Belajar Bahasa Inggris bareng Qori"
+          className="btn-3d mt-2.5 flex min-h-[52px] w-full items-center gap-2.5 rounded-2xl border-2 border-b-4 border-[#f3c48f] bg-[#fff7ec] px-3 py-2 text-left"
+        >
+          <QoriAvatar size={40} />
+          <span className="min-w-0 flex-1">
+            <span className="font-display block text-[15px] leading-tight font-black text-[#8a4b00]">Belajar Bahasa Inggris</span>
+            <span className="block text-[12px] leading-snug font-semibold text-[#a06a2c]">Pindah aplikasi bareng Qori</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-[#c77400]" aria-hidden="true" />
+        </a>
       </section>
-
-
-      {/* Pintu pindah ke aplikasi satunya: selalu terlihat di bawah tombol
-          utama, tidak menghalangi LANJUT dan tidak menyentuh progres. */}
-      <a
-        href="https://belajar-bahasa-inggris-app.vercel.app"
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Pindah ke aplikasi Belajar Bahasa Inggris bareng Qori"
-        className="btn-3d mt-2.5 flex min-h-[52px] w-full items-center gap-2.5 rounded-2xl border-2 border-b-4 border-[#f3c48f] bg-[#fff7ec] px-3 py-2 text-left"
-      >
-        <QoriAvatar size={40} />
-        <span className="min-w-0 flex-1">
-          <span className="font-display block text-[15px] leading-tight font-black text-[#8a4b00]">Belajar Bahasa Inggris</span>
-          <span className="block text-[12px] leading-snug font-semibold text-[#a06a2c]">Pindah aplikasi bareng Qori</span>
-        </span>
-        <ChevronRight className="h-5 w-5 shrink-0 text-[#c77400]" aria-hidden="true" />
-      </a>
 
       <p className="mt-5 text-center text-sm font-bold text-[var(--dim)]">Naik dari bawah (Level 1) ke puncak (Level 100) ↑</p>
 

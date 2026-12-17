@@ -19,7 +19,7 @@ type LearnSection = "penilaian" | "pelajaran" | "rencana" | "tangga" | "toolkit"
 
 const SECTION_TITLES: Record<LearnSection, { title: string; sub: string; character: CharacterId; mood: AvatarMood; guideName: string }> = {
   penilaian: { title: "Penilaian Awal Saya", sub: "Jawabanmu di awal. Boleh diubah kapan saja.", character: "laras", mood: "senang", guideName: "Bu Laras · Gurumu" },
-  pelajaran: { title: "Materi", sub: "44 materi singkat. Baca satu, selesai dapat 15 XP.", character: "laras", mood: "semangat", guideName: "Bu Laras · Gurumu" },
+  pelajaran: { title: "Materi", sub: `${TOTAL_LESSONS} materi singkat. Baca satu, selesai dapat 15 XP.`, character: "laras", mood: "semangat", guideName: "Bu Laras · Gurumu" },
   rencana: { title: "Daftar 100 Level", sub: "Semua level dalam bentuk daftar, dari Level 1 sampai puncak Level 100. Peta gunungnya ada di menu Belajar.", character: "bibo", mood: "semangat", guideName: "Bibo" },
   tangga: { title: "Berani Bertahap", sub: "10 langkah kecil: mulai bicara sendiri, pelan-pelan sampai di depan banyak orang.", character: "raka", mood: "senang", guideName: "Raka · Teman latihanmu" },
   toolkit: { title: "Bantuan Saat Grogi", sub: "Buka halaman ini saat grogi datang. Napas pelan dulu, baru bicara.", character: "laras", mood: "senang", guideName: "Bu Laras · Gurumu" },
@@ -282,7 +282,7 @@ function Assessment({ state }: { state: AppState }) {
   );
 }
 
-/* ---------------- Pelajaran (11 tahap / 44 materi) ---------------- */
+/* ---------------- Pelajaran (11 tahap / 88 materi) ---------------- */
 
 function Lessons({ state, onPractice, initialLessonId, onAskTeacher }: { state: AppState; onPractice: (topic?: string, targetSeconds?: number) => void; initialLessonId?: string; onAskTeacher?: (prompt: string) => void }) {
   const queryClient = useQueryClient();

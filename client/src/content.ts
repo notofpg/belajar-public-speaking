@@ -1,3 +1,5 @@
+import { MORE_LESSONS } from "./content-more";
+
 // Kurikulum public speaking — konten asli yang ditulis untuk aplikasi ini.
 // Enam tahap, dari nol sampai siap tampil. Setiap pelajaran: penjelasan,
 // contoh kurang tepat vs lebih baik, dan satu latihan kecil.
@@ -628,6 +630,13 @@ const EXTRA_STAGES: Stage[] = [
 ];
 STAGES.push(...EXTRA_STAGES);
 
+// 44 materi tambahan (4 per tahap) — total 88 materi. Id lama tidak
+// berubah supaya progres pengguna tetap utuh.
+for (const stage of STAGES) {
+  const more = MORE_LESSONS[stage.id];
+  if (more) stage.lessons.push(...more);
+}
+
 
 export const ALL_LESSONS: Lesson[] = STAGES.flatMap((s) => s.lessons);
 export const TOTAL_LESSONS = ALL_LESSONS.length;
@@ -698,7 +707,75 @@ export const TOPICS: string[] = [
   "Pentingnya berolahraga di pagi hari",
   "Kalau jadi kaya raya, apa yang tetap tidak akan kamu ubah?",
   "Kenapa anak muda harus berani bicara",
+  "Perkenalkan dirimu dalam 30 detik",
+  "Ceritakan rutinitas pagimu",
+  "Kenapa sarapan itu penting",
+  "Tempat makan favorit di daerahmu",
+  "Ceritakan tetangga yang baik hati",
+  "Pengalaman naik kendaraan umum yang berkesan",
+  "Kenapa kita harus antre dengan tertib",
+  "Cara merawat tanaman di rumah",
+  "Ceritakan hewan peliharaan atau hewan favoritmu",
+  "Pentingnya minum air putih yang cukup",
+  "Kenapa jalan kaki itu menyehatkan",
+  "Ceritakan pasar atau warung langgananmu",
+  "Pengalaman membantu orang lain",
+  "Kenapa kita harus membuang sampah pada tempatnya",
+  "Cara menghemat listrik di rumah",
+  "Ceritakan guru atau mentor yang mengubah hidupmu",
+  "Pentingnya belajar dari kesalahan",
+  "Kenapa kerja sama lebih kuat dari kerja sendiri",
+  "Ceritakan perubahan terbesar di daerahmu",
+  "Kalau bisa membuka usaha, usaha apa itu?",
+  "Pentingnya menjaga janji",
+  "Ceritakan buku atau cerita masa kecil favoritmu",
+  "Kenapa kita harus berani bertanya",
+  "Cara menghadapi hari yang buruk",
+  "Ceritakan pencapaian kecil yang membuatmu bangga",
+  "Pentingnya istirahat yang cukup",
+  "Kenapa mendengarkan anak itu penting",
+  "Ceritakan tradisi keluarga yang kamu sukai",
+  "Kalau jadi guru sehari, apa yang kamu ajarkan?",
+  "Pentingnya menjaga kebersihan diri",
+  "Kenapa kita harus menghargai perbedaan",
+  "Ceritakan pengalaman pertama bekerja atau berusaha",
+  "Cara mengatur uang jajan atau gaji",
+  "Pentingnya berkata maaf dan memaafkan",
+  "Ceritakan kota atau desa yang ingin kamu tinggali",
+  "Kenapa belajar teknologi itu perlu untuk semua umur",
+  "Pengalaman tampil atau bicara yang paling grogi",
+  "Cara membuat orang lain tersenyum",
+  "Pentingnya menjaga persahabatan",
+  "Ceritakan makanan sehat yang enak menurutmu",
+  "Kenapa kita harus merencanakan masa depan",
+  "Kalau punya satu hari bebas penuh, apa yang kamu lakukan?",
+  "Pentingnya berterima kasih kepada orang tua",
+  "Ceritakan pengalaman tersesat atau salah jalan",
+  "Cara menjaga semangat saat gagal",
+  "Kenapa olahraga bersama lebih menyenangkan",
+  "Ceritakan benda kesayanganmu dan alasannya",
+  "Pentingnya membaca berita dengan bijak",
+  "Kenapa kita harus menjaga sungai dan laut",
+  "Ceritakan perayaan atau hari besar favoritmu",
+  "Cara berbicara sopan kepada orang yang lebih tua",
+  "Pentingnya menjaga kesehatan mental",
+  "Kenapa berani tampil membuka banyak pintu",
+  "Ceritakan orang yang menginspirasimu untuk berani",
+  "Cara memulai kebiasaan baik yang kecil",
+  "Pentingnya kerja keras dan kerja cerdas",
+  "Ceritakan impianmu untuk keluarga",
+  "Kenapa kita harus bangga dengan bahasa kita",
+  "Kalau bisa memberi nasihat ke anak muda, apa itu?",
+  "Pentingnya tidak menyerah saat belajar hal sulit",
 ];
+
+export const TOTAL_TOPICS = TOPICS.length;
+
+// Topik acak yang tidak mengulang topik yang sedang tampil.
+export function randomTopic(except?: string): string {
+  const pool = except ? TOPICS.filter((t) => t !== except) : TOPICS;
+  return pool[Math.floor(Math.random() * pool.length)] ?? TOPICS[0]!;
+}
 
 // Pembelit lidah untuk melatih artikulasi — ucapkan pelan dulu, lalu makin cepat.
 export const TWISTERS: string[] = [

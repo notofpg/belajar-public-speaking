@@ -268,14 +268,14 @@ function HumanAvatar({ def, mood, pose }: { def: CharacterDef; mood: AvatarMood;
       {/* pose: bicara (mikrofon), mendengar (tangan di telinga), tepuk tangan */}
       {pose === "bicara" && (
         <g>
-          <path d="M86 104 Q94 88 88 76" stroke={def.color} strokeWidth="10" strokeLinecap="round" fill="none" />
-          <circle cx="87" cy="74" r="6" fill={def.skin} />
-          <rect x="82" y="52" width="7" height="20" rx="3.5" transform="rotate(14 85 62)" fill="#374151" />
-          <circle cx="81" cy="50" r="8" fill="#4b5563" />
-          <circle cx="81" cy="50" r="8" fill="none" stroke="#9ca3af" strokeWidth="2" strokeDasharray="3 4" />
-          <g stroke={def.color} strokeWidth="3" strokeLinecap="round" fill="none" opacity="0.75">
-            <path d="M98 40 Q104 50 98 60" />
-            <path d="M105 34 Q114 50 105 66" />
+          {/* lengan memegang mikrofon di depan dada, jauh dari wajah */}
+          <path d="M88 112 Q100 104 98 92" stroke={def.color} strokeWidth="11" strokeLinecap="round" fill="none" />
+          <rect x="93" y="76" width="8" height="20" rx="4" transform="rotate(-12 97 86)" fill="#374151" />
+          <circle cx="99" cy="70" r="9" fill="#4b5563" />
+          <path d="M92 66 Q99 62 106 66 M91 71 Q99 67 107 71" stroke="#9ca3af" strokeWidth="2" fill="none" strokeLinecap="round" />
+          <circle cx="97" cy="93" r="6.5" fill={def.skin} />
+          <g stroke={def.color} strokeWidth="3" strokeLinecap="round" fill="none" opacity="0.7">
+            <path d="M108 54 Q113 63 108 72" />
           </g>
         </g>
       )}
@@ -310,24 +310,24 @@ function BiboAvatar({ mood, pose }: { mood: AvatarMood; pose: AvatarPose }) {
     <g>
       <circle cx="60" cy="60" r="58" fill="#e3ebff" />
       <ellipse cx="60" cy="111" rx="22" ry="5" fill="rgba(0,0,0,0.12)" />
-      {/* ekor pita panjang */}
-      <path d="M32 84 Q8 92 6 108 Q20 104 34 94 Z" fill="#2f4bb3" />
-      <path d="M34 90 Q16 102 18 114 Q28 106 38 98 Z" fill="#ff6b6b" />
-      {/* sayap kiri */}
+      {/* ekor pita membulat */}
+      <path d="M34 84 Q14 88 10 104 Q24 104 36 94 Z" fill="#2f4bb3" />
+      <path d="M36 92 Q20 100 20 112 Q30 106 39 98 Z" fill="#ff6b6b" />
+      {/* sayap kiri membulat */}
       {pose === "mendengar" ? (
-        <path d="M34 66 Q18 52 26 36 Q38 46 40 60 Z" fill="#2f4bb3" />
+        <path d="M35 66 Q18 56 22 38 Q36 46 40 60 Z" fill="#2f4bb3" />
       ) : mood === "semangat" || pose === "tepuk" ? (
-        <path d="M34 62 Q10 46 14 24 Q32 34 40 54 Z" fill="#2f4bb3" />
+        <path d="M35 62 Q14 50 16 28 Q32 36 40 54 Z" fill="#2f4bb3" />
       ) : (
-        <path d="M32 64 Q14 56 14 40 Q28 46 36 58 Z" fill="#2f4bb3" />
+        <path d="M33 64 Q16 58 15 42 Q28 47 36 58 Z" fill="#2f4bb3" />
       )}
-      {/* badan ramping indigo + perut krem */}
-      <ellipse cx="59" cy="70" rx="29" ry="40" fill="#3b5bdb" />
-      <ellipse cx="59" cy="86" rx="17" ry="23" fill="#fff4e0" />
-      {/* jambul koral tiga helai */}
-      <path d="M46 34 Q38 16 26 12 Q40 26 42 38 Z" fill="#ff6b6b" />
-      <path d="M57 30 Q56 10 46 4 Q60 14 62 30 Z" fill="#ff8787" />
-      <path d="M68 32 Q74 14 86 10 Q76 24 74 36 Z" fill="#ff6b6b" />
+      {/* badan bulat indigo + perut krem */}
+      <ellipse cx="59" cy="71" rx="31" ry="39" fill="#3b5bdb" />
+      <ellipse cx="59" cy="87" rx="18" ry="22" fill="#fff4e0" />
+      {/* jambul koral tiga helai membulat */}
+      <ellipse cx="43" cy="24" rx="7" ry="13" transform="rotate(-24 43 24)" fill="#ff6b6b" />
+      <ellipse cx="58" cy="19" rx="7.5" ry="14" transform="rotate(-4 58 19)" fill="#ff8787" />
+      <ellipse cx="73" cy="24" rx="7" ry="13" transform="rotate(22 73 24)" fill="#ff6b6b" />
       {/* wajah krem */}
       <ellipse cx="58" cy="53" rx="23" ry="21" fill="#fff4e0" />
       <circle cx="40" cy="62" r="4.6" fill="#ffb3a0" opacity={mood === "grogi" ? 0.35 : 0.9} />
@@ -406,12 +406,12 @@ function BiboAvatar({ mood, pose }: { mood: AvatarMood; pose: AvatarPose }) {
         </g>
       ) : (
         <g>
-          <path d="M84 68 Q98 74 96 88 Q87 86 81 78 Z" fill="#2f4bb3" />
-          <rect x="91" y="74" width="7" height="24" rx="3.5" transform="rotate(-18 94 86)" fill="#374151" />
-          <circle cx="99" cy="68" r="10" fill="#4b5563" />
-          <circle cx="99" cy="68" r="10" fill="none" stroke="#9ca3af" strokeWidth="2" strokeDasharray="3 4" />
+          <path d="M84 70 Q96 76 94 88 Q86 86 81 78 Z" fill="#2f4bb3" />
+          <rect x="90" y="78" width="6.5" height="18" rx="3.25" transform="rotate(-14 93 87)" fill="#374151" />
+          <circle cx="96" cy="72" r="8" fill="#4b5563" />
+          <path d="M90 69 Q96 65.5 102 69 M89.5 74 Q96 70.5 102.5 74" stroke="#9ca3af" strokeWidth="1.8" fill="none" strokeLinecap="round" />
           {pose === "bicara" && (
-            <path d="M102 46 Q108 56 102 66" stroke="#3b5bdb" strokeWidth="3" strokeLinecap="round" fill="none" opacity="0.7" />
+            <path d="M104 56 Q109 64 104 72" stroke="#3b5bdb" strokeWidth="3" strokeLinecap="round" fill="none" opacity="0.7" />
           )}
         </g>
       )}

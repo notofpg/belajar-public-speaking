@@ -10,7 +10,7 @@ adalah **Gunung Belajar Public Speaking**: perjalanan naik gunung dari kaki samp
   gunung, Level 100 di puncak. Satu tombol besar **LANJUT NAIK** selalu
   menunjukkan langkah berikutnya.
 - Menu sederhana: **Belajar / Materi / Latihan / Guru AI / Profil**.
-- **44 materi dalam 11 tahap** (penjelasan, contoh skrip yang bisa
+- **88 materi dalam 11 tahap** (penjelasan, contoh skrip yang bisa
   ditiru, dan praktik tiap materi), plus video dan bacaan pilihan.
 - **Bank 120 topik latihan dalam 10 kategori** dengan target durasi
   bertahap (30 detik sampai 5 menit), contoh pembuka, panduan isi,

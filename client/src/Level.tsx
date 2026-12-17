@@ -109,7 +109,7 @@ export function StartFlow({
       }),
     onSuccess: () => {
       setError("");
-      onStartLevel1();
+      setScreen(6);
     },
     onError: () => setError("Gagal menyimpan. Periksa koneksi, lalu coba lagi."),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["state"] }),
@@ -117,7 +117,7 @@ export function StartFlow({
 
   const dots = (
     <div className="flex justify-center gap-1.5" aria-hidden="true">
-      {(skipQuestions ? [0, 1, 2] : [0, 1, 2, 3, 4, 5]).map((i) => (
+      {(skipQuestions ? [0, 1, 2] : [0, 1, 2, 3, 4, 5, 6]).map((i) => (
         <span key={i} className={`h-2 w-6 rounded-full ${i <= screen ? "bg-[var(--accent)]" : "bg-[var(--surface-2)]"}`} />
       ))}
     </div>
@@ -152,7 +152,7 @@ export function StartFlow({
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col pt-2">
       <div className="flex items-center justify-between">
-        {screen > 0 ? (
+        {screen > 0 && screen < 6 ? (
           <button type="button" onClick={() => setScreen(screen - 1)} className="flex items-center gap-1 py-2 font-bold text-[var(--dim)]">
             <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Kembali
           </button>
@@ -257,6 +257,32 @@ export function StartFlow({
                 {error}
               </p>
             )}
+          </>
+        )}
+        {screen === 6 && (
+          <>
+            <SpeechBubble character="laras" mood="bangga" pose="tepuk" avatarSize={64} name="Bu Laras · Hasil cek levelmu" className="text-left">
+              <span className="font-display block text-xl leading-tight font-black">
+                {(anxiety ?? 5) >= 7
+                  ? "Kita mulai dari yang paling aman"
+                  : (anxiety ?? 5) >= 4
+                    ? "Kita mulai pelan, lalu naik bertahap"
+                    : "Modal awalmu sudah bagus"}
+              </span>
+              <span className="mt-1 block text-[15px] leading-relaxed font-semibold text-[var(--dim)]">
+                {(anxiety ?? 5) >= 7
+                  ? "Level 1 hanya bicara sendiri di kamar, tanpa penonton. Tidak ada yang menilai. Dari sana kita naik satu langkah kecil setiap level, sampai kamu berani di depan orang."
+                  : (anxiety ?? 5) >= 4
+                    ? "Level 1 bicara sendiri dulu, lalu perlahan ke satu orang terpercaya, baru ke penonton. Setiap level beda isi dan tantangannya, jadi tidak membosankan."
+                    : "Kamu tetap mulai dari Level 1 supaya fondasinya kuat, tapi kamu akan cepat naik ke cerita, persuasi, dan panggung. 100 level, 88 materi, 120 topik latihan menunggumu."}
+              </span>
+            </SpeechBubble>
+            <SpeechBubble character="raka" mood="senang" pose="bicara" avatarSize={48} name="Raka · Teman latihanmu" className="mt-3 text-left">
+              Aku mulai dari titik yang sama. Kita naik gunungnya bareng, ya.
+            </SpeechBubble>
+            <div className="mt-6">
+              <BigButton onClick={onStartLevel1}>Mulai Level 1</BigButton>
+            </div>
           </>
         )}
       </div>
