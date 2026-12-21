@@ -11,7 +11,8 @@ import { BreathingTool } from "./Breathing";
 import { BOSSES, UNIT_COLORS, XP, computeGame, dayStars } from "./game";
 import { CharacterAvatar, SpeechBubble, Stars, type AvatarMood, type CharacterId } from "./game-ui";
 import { levelTitle } from "./Level";
-import { VideoPlayer, youtubeId } from "./VideoPlayer";
+import { youtubeId } from "./VideoPlayer";
+import { VideoChoice } from "./VideoBibo";
 import type { AppState } from "./types";
 
 const FIELDS = actionFields<typeof Actions>();
@@ -933,9 +934,9 @@ function Videos({ onPractice }: { onPractice: (topic?: string, targetSeconds?: n
         {yt.map((v) => (
           <Card key={v.id}>
             <p className="mb-2 inline-flex rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[12px] font-black text-[var(--accent-text)]">{v.weeks}</p>
-            <VideoPlayer video={v} active={diputar === v.id} onPlay={() => setDiputar(v.id)} onClose={() => setDiputar(null)} />
+            <VideoChoice video={v} defaultTab="asli" active={diputar === v.id} onPlay={() => setDiputar(v.id)} onClose={() => setDiputar(null)} />
             <h3 className="font-display mt-2.5 text-[17px] leading-tight font-extrabold text-[var(--text)]">{v.title}</h3>
-            <p className="text-[13px] font-bold text-[var(--dim)]">Kanal {v.creator} · Bahasa Inggris, subtitle menyala</p>
+            <p className="text-[13px] font-bold text-[var(--dim)]">Kanal {v.creator} · video asli Bahasa Inggris, rangkuman Bibo Bahasa Indonesia</p>
             <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={44} name="Bu Laras · Yang kamu pelajari" className="mt-2.5">
               {v.learned}
             </SpeechBubble>

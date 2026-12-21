@@ -10,7 +10,7 @@ import { BOSSES, XP, computeGame, dayStars } from "./game";
 import { AudienceRow, CharacterAvatar, Mascot, SpeechBubble, Stars, type AvatarMood, type CharacterId } from "./game-ui";
 import type { AppState } from "./types";
 import { playSound, type SoundKind } from "./sound";
-import { VideoPlayer } from "./VideoPlayer";
+import { VideoChoice, biboSummary } from "./VideoBibo";
 import { randomTopic } from "./content";
 
 export { levelTitle } from "./curriculum";
@@ -614,16 +614,10 @@ export function GuidedLevel({
 
         {stepName === "Video" && video && (
           <div>
-            <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={48} name="Bu Laras · Lihat tekniknya dipakai" className="mt-1">
-              {video.learned} Tonton bagian tekniknya saja, lalu langsung praktik.
-            </SpeechBubble>
-            <div className="game-card mt-3 p-3.5">
-              <p className="font-display text-[15.5px] leading-tight font-extrabold text-[var(--text)]">{video.title}</p>
-              <p className="mb-2.5 text-[13px] font-semibold text-[var(--dim)]">Kanal {video.creator} · subtitle menyala · diputar di sini</p>
-              <VideoPlayer video={video} />
-              <p className="mt-2.5 text-[13.5px] leading-snug font-bold text-[var(--text)]">
-                Sesudah menonton, yang kamu praktikkan: {video.task}
-              </p>
+            <div className="mt-2">
+              <p className="font-display text-[15px] leading-tight font-extrabold text-[var(--text)]">{video.title}</p>
+              <p className="mb-2.5 text-[13px] font-semibold text-[var(--dim)]">Kanal {video.creator} · diputar di sini</p>
+              <VideoChoice video={video} defaultTab="bibo" />
             </div>
             <div className="mt-4 space-y-2">
               <BigButton onClick={() => setStep(cur + 1)}>Lanjut ke Contoh</BigButton>
@@ -657,7 +651,11 @@ export function GuidedLevel({
             )}
             <SpeechBubble character="bibo" mood="semangat" pose="bicara" avatarSize={52} name={`Bibo · Tugasmu · sekitar ${formatDurasi(def.targetSeconds)}`} className="mt-3">
               <span className="text-[17px] leading-relaxed font-bold">{def.task}</span>
-              {video && <span className="mt-1.5 block text-[13.5px] font-semibold text-[var(--dim)]">Pakai teknik dari video tadi: {video.task}</span>}
+              {video && biboSummary(video.id) && (
+                <span className="mt-1.5 block text-[13.5px] leading-snug font-semibold text-[var(--dim)]">
+                  Pakai teknik Video Bibo tadi — {biboSummary(video.id)!.teknik}. Mulai dari kalimat contohnya: {biboSummary(video.id)!.contoh}
+                </span>
+              )}
             </SpeechBubble>
             <div className="mt-4 space-y-2">
               <BigButton
