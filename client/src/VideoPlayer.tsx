@@ -7,14 +7,33 @@ import { useEffect, useState } from "react";
 import { Play, X } from "lucide-react";
 import type { VideoSource } from "./curriculum";
 import { keepDailyAlive } from "./daily";
-import { thumbClassy, thumbSelfForge, thumbTed } from "./video-thumbs";
+import {
+  thumbChris,
+  thumbClassy,
+  thumbCuddy,
+  thumbHeadlee,
+  thumbPhillips,
+  thumbRobinson,
+  thumbSelfForge,
+  thumbSinek,
+  thumbStanton,
+  thumbTed,
+} from "./video-thumbs";
 
-// Thumbnail disimpan di aplikasi sendiri supaya selalu tampil, tidak
-// bergantung unduhan i.ytimg.com yang bisa gagal di HP.
+// Thumbnail asli kesepuluh video bab, disimpan di aplikasi sendiri
+// supaya selalu tampil, tidak bergantung unduhan i.ytimg.com yang
+// bisa gagal di HP.
 const THUMBS: Record<string, string> = {
   H_tFfgjDDZ4: thumbSelfForge,
   eIho2S0ZahI: thumbTed,
   GksWnOZ0rEc: thumbClassy,
+  "-FOCpMAww28": thumbChris,
+  KxDwieKpawg: thumbStanton,
+  qp0HIF3SfI4: thumbSinek,
+  Iwpi1Lm6dFo: thumbPhillips,
+  "Ks-_Mh1QhMc": thumbCuddy,
+  R1vskiVDwl4: thumbHeadlee,
+  iG9CE55wbtY: thumbRobinson,
 };
 
 /** ID video bila URL-nya YouTube, null bila bukan (artikel, Instagram, dll). */
@@ -114,11 +133,11 @@ export function VideoPlayer({
           </button>
         )}
         <p className="text-xs font-semibold text-[var(--dim)]">
-          Diputar di sini lewat pemutar resmi YouTube, tidak perlu pindah aplikasi.{" "}
+          Pemutar resmi YouTube, tetap di sini.{" "}
           <a href={video.url} target="_blank" rel="noopener noreferrer" className="underline">
             Sumbernya
           </a>{" "}
-          hanya cadangan bila pemutar tidak jalan.
+          hanya cadangan.
         </p>
       </div>
     </div>

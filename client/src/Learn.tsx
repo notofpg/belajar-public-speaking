@@ -24,7 +24,7 @@ const SECTION_TITLES: Record<LearnSection, { title: string; sub: string; charact
   rencana: { title: "Daftar 100 Level", sub: "Semua level dalam bentuk daftar, dari Level 1 sampai puncak Level 100. Peta gunungnya ada di menu Belajar.", character: "bibo", mood: "semangat", guideName: "Bibo" },
   tangga: { title: "Berani Bertahap", sub: "10 langkah kecil: mulai bicara sendiri, pelan-pelan sampai di depan banyak orang.", character: "raka", mood: "senang", guideName: "Raka · Teman latihanmu" },
   toolkit: { title: "Bantuan Saat Grogi", sub: "Buka halaman ini saat grogi datang. Napas pelan dulu, baru bicara.", character: "laras", mood: "senang", guideName: "Bu Laras · Gurumu" },
-  video: { title: "Video", sub: "Tonton satu, lalu langsung latihan.", character: "sinta", mood: "bangga", guideName: "Sinta · Contoh presenter" },
+  video: { title: "Video", sub: "Satu video untuk tiap bab, urut Bab 1–10. Ketuk gambarnya, langsung main di sini.", character: "sinta", mood: "bangga", guideName: "Sinta · Contoh presenter" },
   teori: { title: "Bacaan", sub: "Kenapa grogi itu normal, dan cara mengatasinya.", character: "laras", mood: "berpikir", guideName: "Bu Laras · Gurumu" },
 };
 
@@ -917,7 +917,7 @@ function Toolkit({ state }: { state: AppState }) {
   );
 }
 
-/* ---------------- Video Tutorial per minggu ---------------- */
+/* ---------------- Video: satu video yang benar per bab ---------------- */
 
 function Videos({ onPractice }: { onPractice: (topic?: string, targetSeconds?: number) => void }) {
   // Satu pemutar YouTube saja yang jalan pada satu waktu, HP tetap ringan.
@@ -925,23 +925,21 @@ function Videos({ onPractice }: { onPractice: (topic?: string, targetSeconds?: n
   // besar; artikel/reels di bawah sebagai bacaan. (Dulu video terkubur
   // di bawah teks panjang dan tautan, terasa "tidak bisa dibuka".)
   const [diputar, setDiputar] = useState<string | null>(null);
-  const yt = VIDEOS.filter((v) => youtubeId(v.url));
+  const yt = VIDEOS.filter((v) => youtubeId(v.url)).sort((a, b) => (a.chapter ?? 99) - (b.chapter ?? 99));
   const bacaan = VIDEOS.filter((v) => !youtubeId(v.url));
   return (
     <div>
-      <SpeechBubble character="bibo" mood="semangat" pose="bicara" avatarSize={48} name="Bibo" className="mb-4">
-        Ketuk gambar videonya, langsung main di sini. Tidak perlu keluar ke YouTube.
-      </SpeechBubble>
       <section aria-label="Video yang diputar di sini" className="space-y-3">
         {yt.map((v) => (
           <Card key={v.id}>
+            <p className="mb-2 inline-flex rounded-full bg-[var(--accent-soft)] px-3 py-1 text-[12px] font-black text-[var(--accent-text)]">{v.weeks}</p>
             <VideoPlayer video={v} active={diputar === v.id} onPlay={() => setDiputar(v.id)} onClose={() => setDiputar(null)} />
-            <h3 className="font-display mt-2.5 text-[18px] leading-tight font-extrabold text-[var(--text)]">{v.title}</h3>
-            <p className="text-[13px] font-bold text-[var(--dim)]">{v.creator} · {v.weeks}</p>
-            <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={40} name="Bu Laras · Yang kamu pelajari" className="mt-2.5">
+            <h3 className="font-display mt-2.5 text-[17px] leading-tight font-extrabold text-[var(--text)]">{v.title}</h3>
+            <p className="text-[13px] font-bold text-[var(--dim)]">Kanal {v.creator} · Bahasa Inggris, subtitle menyala</p>
+            <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={44} name="Bu Laras · Yang kamu pelajari" className="mt-2.5">
               {v.learned}
             </SpeechBubble>
-            <button type="button" onClick={() => onPractice(`Tugas video: ${v.title}`)} className="btn-3d mt-3 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 font-extrabold tracking-wide text-white uppercase">
+            <button type="button" onClick={() => onPractice(`Tugas video: ${v.title}`)} className="btn-3d mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface-2)] px-5 py-2.5 font-extrabold text-[var(--text)]">
               <Mic className="h-5 w-5" aria-hidden="true" /> Kerjakan Tugasnya
             </button>
             <p className="mt-1.5 text-[13px] leading-snug font-semibold text-[var(--dim)]">Tugasnya: {v.task}</p>
@@ -950,7 +948,7 @@ function Videos({ onPractice }: { onPractice: (topic?: string, targetSeconds?: n
         ))}
       </section>
 
-      <h3 className="font-display mt-7 text-[19px] font-extrabold text-[var(--text)]">Bacaan &amp; tautan lain</h3>
+      <h3 className="font-display mt-7 text-[19px] font-extrabold text-[var(--text)]">Bacaan/Reels (buka di luar aplikasi)</h3>
       <p className="mb-3 text-[13px] font-bold text-[var(--dim)]">Artikel dan reels ini dibuka di situs asalnya, bukan video di dalam aplikasi.</p>
       <div className="space-y-3">
         {bacaan.map((v) => (
@@ -964,7 +962,7 @@ function Videos({ onPractice }: { onPractice: (topic?: string, targetSeconds?: n
               <a href={v.url} target="_blank" rel="noreferrer" className="btn-3d inline-flex min-h-[46px] items-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5 font-extrabold text-[var(--text)]">
                 <BookOpen className="h-5 w-5" aria-hidden="true" /> Buka Bacaannya
               </a>
-              <button type="button" onClick={() => onPractice(`Tugas video: ${v.title}`)} className="btn-3d inline-flex min-h-[46px] items-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-4 py-2.5 font-extrabold text-white">
+              <button type="button" onClick={() => onPractice(`Tugas bacaan: ${v.title}`)} className="btn-3d inline-flex min-h-[46px] items-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 font-extrabold text-[var(--text)]">
                 <Mic className="h-5 w-5" aria-hidden="true" /> Latihan
               </button>
             </div>

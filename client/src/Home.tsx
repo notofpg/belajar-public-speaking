@@ -150,7 +150,7 @@ export function Home({
       {/* Sapaan Bibo — pola Beranda keluarga (Qori/Saka): maskot besar + gelembung */}
       <div className="flex items-start gap-2">
         <div className="flex shrink-0 flex-col items-center">
-          <CharacterAvatar character="bibo" mood="semangat" pose="bicara" size={66} className="mascot-bob" decorative />
+          <CharacterAvatar character="bibo" mood="semangat" pose="bicara" size={72} decorative />
           <span className="text-[12px] font-black text-[var(--dim)]">Bibo</span>
         </div>
         <div className="relative min-w-0 flex-1 rounded-[20px] border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-3">
@@ -226,14 +226,14 @@ export function Home({
         {/* Pintu ke dua aplikasi keluarga */}
         <div className="mt-2 grid grid-cols-2 gap-2">
           <a href="https://belajar-bahasa-inggris-app.vercel.app" target="_blank" rel="noreferrer" aria-label="Pindah ke aplikasi Belajar Bahasa Inggris bareng Qori" className="btn-3d flex min-h-[52px] items-center gap-2 rounded-2xl border-2 border-b-4 border-[#f3c48f] bg-[#fff7ec] px-2.5 py-1.5">
-            <QoriAvatar size={36} />
+            <QoriAvatar size={40} />
             <span className="min-w-0">
               <span className="font-display block text-[13.5px] leading-tight font-extrabold text-[#8a4b00]">Bahasa Inggris</span>
               <span className="block text-[11px] font-bold text-[#a06a2c]">bareng Qori</span>
             </span>
           </a>
           <a href="https://belajar-psikologi.vercel.app" target="_blank" rel="noreferrer" aria-label="Pindah ke aplikasi Belajar Psikologi bareng Saka" className="btn-3d flex min-h-[52px] items-center gap-2 rounded-2xl border-2 border-b-4 border-[#c9b8f2] bg-[#f3f0fc] px-2.5 py-1.5">
-            <SakaAvatar size={36} />
+            <SakaAvatar size={40} />
             <span className="min-w-0">
               <span className="font-display block text-[13.5px] leading-tight font-extrabold text-[#4a2f8f]">Psikologi</span>
               <span className="block text-[11px] font-bold text-[#726a8f]">bareng Saka</span>

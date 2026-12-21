@@ -492,7 +492,7 @@ export function Studio({
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
                 }`}
               >
-                <CharacterAvatar character={character} mood="semangat" pose="bicara" size={34} decorative />
+                <CharacterAvatar character={character} mood="semangat" pose="bicara" size={44} decorative />
                 <span className="min-w-0">
                   <span className="block text-[15px] leading-tight font-black">{label}</span>
                   <span className={`mt-0.5 block text-[12.5px] leading-snug font-semibold ${sessionType === id ? "text-white/90" : "text-[var(--dim)]"}`}>{desc}</span>
@@ -503,9 +503,9 @@ export function Studio({
               <button
                 type="button"
                 onClick={onChat}
-                className="btn-3d flex h-full flex-col items-start gap-2 rounded-[18px] border-2 border-[var(--border)] bg-[var(--surface)] p-3.5 text-left text-[var(--text)]"
+                className="btn-3d flex h-full items-center gap-2 rounded-[16px] border-2 border-[var(--border)] bg-[var(--surface)] p-2.5 text-left text-[var(--text)]"
               >
-                <CharacterAvatar character="laras" mood="semangat" pose="bicara" size={34} decorative />
+                <CharacterAvatar character="laras" mood="semangat" pose="bicara" size={44} decorative />
                 <span className="min-w-0">
                   <span className="block text-[15px] leading-tight font-black">Tanya-Jawab Guru AI</span>
                   <span className="mt-0.5 block text-[12.5px] leading-snug font-semibold text-[var(--dim)]">Simulasi penonton & pertanyaan sulit</span>

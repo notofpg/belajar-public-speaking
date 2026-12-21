@@ -295,7 +295,7 @@ export function App() {
           <main className={`mx-auto flex min-h-full w-full min-w-0 max-w-xl flex-col px-4 pt-2 ${isChat ? "h-full pb-3" : "pb-8"}`}>
             {state.isPending && (
               <div className="flex flex-1 flex-col items-center justify-center py-16 text-center" role="status">
-                <Mascot size={84} mood="berpikir" />
+                <Mascot size={80} mood="berpikir" />
                 <p className="mt-2 font-bold text-[var(--dim)]">Sebentar ya, Bibo menyiapkan gunungmu…</p>
               </div>
             )}
@@ -436,7 +436,7 @@ export function App() {
                 <span key={i} className="confetti-dot" style={{ left: `${8 + i * 12}%`, background: c, animationDelay: `${i * 0.07}s` }} aria-hidden="true" />
               ))}
               <div className="flex justify-center">
-                <Mascot size={96} mood="bangga" pose="tepuk" />
+                <Mascot size={80} mood="bangga" pose="tepuk" />
               </div>
               <div className="mt-1 flex justify-center gap-1" role="img" aria-label="3 dari 3 bintang">
                 {[0, 1, 2].map((i) => (

@@ -237,11 +237,11 @@ export function Chat({
         {messages.map((m) =>
           m.role === "user" ? (
             <div key={m.id} className="flex items-start justify-end gap-2">
-              <div data-speech-bubble="raka" className="msg-in relative max-w-[calc(100%-56px)] min-w-0 rounded-2xl rounded-tr-md bg-[var(--accent)] px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-white">
+              <div data-speech-bubble="kamu" className="msg-in relative max-w-[calc(100%-56px)] min-w-0 rounded-2xl rounded-tr-md bg-[var(--accent)] px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-white">
                 <p className="text-[11px] font-black tracking-wide text-white/85 uppercase">Kamu</p>
                 {m.text}
               </div>
-              <CharacterAvatar character="raka" mood="senang" pose="bicara" size={44} decorative />
+              <CharacterAvatar character="kamu" mood="senang" pose="bicara" size={44} decorative />
             </div>
           ) : (
             <div key={m.id} className="flex items-start gap-2">
@@ -256,11 +256,11 @@ export function Chat({
 
         {pendingText && (
           <div className="flex items-start justify-end gap-2">
-            <div data-speech-bubble="raka" className="msg-in max-w-[calc(100%-56px)] min-w-0 rounded-2xl rounded-tr-md bg-[var(--accent)] px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-white opacity-75">
+            <div data-speech-bubble="kamu" className="msg-in max-w-[calc(100%-56px)] min-w-0 rounded-2xl rounded-tr-md bg-[var(--accent)] px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-white opacity-75">
               <p className="text-[11px] font-black tracking-wide text-white/85 uppercase">Kamu</p>
               {pendingText}
             </div>
-            <CharacterAvatar character="raka" mood="berpikir" pose="mendengar" size={44} decorative />
+            <CharacterAvatar character="kamu" mood="berpikir" pose="mendengar" size={44} decorative />
           </div>
         )}
 
