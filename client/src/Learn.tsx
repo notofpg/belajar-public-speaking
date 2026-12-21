@@ -11,6 +11,7 @@ import { BreathingTool } from "./Breathing";
 import { BOSSES, UNIT_COLORS, XP, computeGame, dayStars } from "./game";
 import { CharacterAvatar, SpeechBubble, Stars, type AvatarMood, type CharacterId } from "./game-ui";
 import { levelTitle } from "./Level";
+import { VideoPlayer, youtubeId } from "./VideoPlayer";
 import type { AppState } from "./types";
 
 const FIELDS = actionFields<typeof Actions>();
@@ -919,6 +920,7 @@ function Toolkit({ state }: { state: AppState }) {
 /* ---------------- Video Tutorial per minggu ---------------- */
 
 function Videos({ onPractice }: { onPractice: (topic?: string, targetSeconds?: number) => void }) {
+  const [openVideoId, setOpenVideoId] = useState<string | null>(null);
   const groups: { label: string; sub: string; items: typeof VIDEOS }[] = [
     { label: "Bab 1 · Mulai Berani", sub: "Tonton saat kamu di Bab 1.", items: VIDEOS.filter((v) => v.weekNums[0] === 1) },
     { label: "Bab 2 · Suara Jelas", sub: "Tonton saat masuk Bab 2.", items: VIDEOS.filter((v) => v.weekNums[0] === 2) },
@@ -962,15 +964,27 @@ function Videos({ onPractice }: { onPractice: (topic?: string, targetSeconds?: n
                     <SpeechBubble character="tini" mood="semangat" pose="tepuk" avatarSize={44} name="Tini · Tugas setelah nonton" className="mt-2.5">
                       {v.task}
                     </SpeechBubble>
+                    {youtubeId(v.url) && (
+                      <div className="mt-3">
+                        <VideoPlayer
+                          url={v.url}
+                          title={v.title}
+                          open={openVideoId === v.id}
+                          onOpenChange={(o) => setOpenVideoId(o ? v.id : null)}
+                        />
+                      </div>
+                    )}
                     <div className="mt-3 flex flex-wrap gap-2">
-                      <a
-                        href={v.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn-3d inline-flex items-center gap-2 rounded-2xl border-[#b91c1c] bg-[#e02424] px-5 py-3 font-black tracking-wide text-white uppercase"
-                      >
-                        <Play className="h-5 w-5 fill-white" aria-hidden="true" /> Tonton
-                      </a>
+                      {!youtubeId(v.url) && (
+                        <a
+                          href={v.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn-3d inline-flex items-center gap-2 rounded-2xl border-[#b91c1c] bg-[#e02424] px-5 py-3 font-black tracking-wide text-white uppercase"
+                        >
+                          <Play className="h-5 w-5 fill-white" aria-hidden="true" /> Tonton
+                        </a>
+                      )}
                       <button
                         type="button"
                         onClick={() => onPractice(`Tugas video: ${v.title}`)}

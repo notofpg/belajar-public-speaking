@@ -10,6 +10,7 @@ import { BOSSES, XP, computeGame, dayStars } from "./game";
 import { AudienceRow, CharacterAvatar, Mascot, SpeechBubble, Stars, type AvatarMood, type CharacterId } from "./game-ui";
 import type { AppState } from "./types";
 import { playSound, type SoundKind } from "./sound";
+import { VideoPlayer, youtubeId } from "./VideoPlayer";
 
 export { levelTitle } from "./curriculum";
 
@@ -326,7 +327,8 @@ export function GuidedLevel({
   const [repeatMessage, setRepeatMessage] = useState(wasDone);
   const [feeling, setFeeling] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const video = chapter.id <= 4 ? VIDEOS.find((v) => v.weekNums.includes(chapter.id)) : undefined;
+  const chapterVideos = chapter.id <= 4 ? VIDEOS.filter((v) => v.weekNums.includes(chapter.id)) : [];
+  const video = chapterVideos.find((v) => youtubeId(v.url)) ?? chapterVideos[0];
   const boss = BOSSES[chapter.id - 1]!;
   const isChapterEnd = day === chapter.to;
   const bossDone = computeGame(state).bossDone[chapter.id - 1] ?? false;
@@ -429,7 +431,13 @@ export function GuidedLevel({
             <SpeechBubble character="tini" mood="senang" pose="tepuk" avatarSize={44} name="Tini · Penonton" className="mt-3">
               Jelas dan tenang. Aku bisa mengikuti maksudnya!
             </SpeechBubble>
-            {video && (
+            {video && youtubeId(video.url) && (
+              <div className="mt-3">
+                <p className="mb-2 font-extrabold text-[var(--text)]">Video bantuan bab ini (boleh dilewati)</p>
+                <VideoPlayer url={video.url} title={video.title} />
+              </div>
+            )}
+            {video && !youtubeId(video.url) && (
               <a
                 href={video.url}
                 target="_blank"

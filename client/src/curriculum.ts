@@ -153,13 +153,13 @@ export const VIDEOS: VideoSource[] = [
   },
   {
     id: "speakso",
-    title: "The Art of Powerful Communication",
-    creator: "Speak So People Listen (YouTube)",
-    url: "https://www.youtube.com/watch?v=rbfPshupkLg",
+    title: "How to Speak So That People Want to Listen",
+    creator: "Julian Treasure · TED (YouTube)",
+    url: "https://www.youtube.com/watch?v=eIho2S0ZahI",
     weeks: "Bab 2–3",
     weekNums: [2, 3],
-    learned: "Komunikasi yang jelas, bahasa tubuh, kontak mata, dan tantangan praktik 7 hari.",
-    task: "Mulai tantangan 7 harinya versi mini: 1 topik Pendapat–Alasan–Contoh per hari selama 3 hari berturut-turut, masing-masing direkam.",
+    learned: "Kebiasaan bicara yang membuat orang berhenti mendengarkan, dan cara memakai suara — nada, tempo, jeda — supaya orang mau mendengar sampai selesai.",
+    task: "Pilih 1 kebiasaan buruk dari video itu yang paling sering kamu lakukan, lalu rekam 1 topik Pendapat–Alasan–Contoh selama 3 hari berturut-turut sambil menghindarinya.",
   },
   {
     id: "classycareer",
