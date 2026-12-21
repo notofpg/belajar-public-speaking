@@ -11,6 +11,8 @@ import { Card, PageHeader, SectionTitle } from "./components";
 import { CharacterAvatar, Mascot, SpeechBubble } from "./game-ui";
 import { isSoundEnabled, playSound, setSoundEnabled, subscribeSoundEnabled } from "./sound";
 import type { AppState } from "./types";
+import { TARGET_CHOICES } from "./DailyTarget";
+import { todayKey } from "./game";
 
 const FIELDS = actionFields<typeof Actions>();
 
@@ -122,14 +124,16 @@ function SoundSettings() {
 function ProfileSettings({ state }: { state: AppState }) {
   const queryClient = useQueryClient();
   const [name, setName] = useState(state.profile?.name ?? "");
-  const [dailyMinutes, setDailyMinutes] = useState(state.profile?.dailyMinutes ?? 10);
+  const [dailyMinutes, setDailyMinutes] = useState(state.daily.targetMinutes);
   const [goal, setGoal] = useState(state.profile?.goal ?? "");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
   const save = useMutation({
-    mutationFn: () =>
-      api.updateProfile({ name: name.trim(), dailyMinutes, goal: goal.trim() }),
+    mutationFn: async () => {
+      await api.updateProfile({ name: name.trim(), dailyMinutes, goal: goal.trim() });
+      return api.setDailyTarget({ minutes: dailyMinutes, today: todayKey() });
+    },
     onSuccess: () => {
       setError("");
       setNotice("Profil tersimpan.");
@@ -141,7 +145,7 @@ function ProfileSettings({ state }: { state: AppState }) {
 
   return (
     <div>
-      <SectionTitle sub="Nama ini yang menyapamu di menu Profil. Target harian cukup 10 menit.">
+      <SectionTitle sub="Nama ini yang menyapamu di menu Profil. Target harian adalah menit belajar aktif yang menyalakan api hari beruntunmu.">
         Profil Saya
       </SectionTitle>
       <Card>
@@ -163,9 +167,12 @@ function ProfileSettings({ state }: { state: AppState }) {
           </div>
         </div>
 
-        <p className="mt-4 text-sm font-extrabold text-[var(--text)]">Target latihan per hari</p>
-        <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="Target latihan per hari">
-          {[5, 10, 15].map((m) => (
+        <p className="mt-4 text-sm font-extrabold text-[var(--text)]">Target belajar per hari</p>
+        <p className="mt-0.5 text-[13px] font-semibold text-[var(--dim)]">
+          Capai menit ini, api hari itu menyala. Kecil tapi tiap hari lebih kuat daripada besar sekali lalu berhenti.
+        </p>
+        <div className="mt-2 grid grid-cols-3 gap-2" role="group" aria-label="Target belajar per hari">
+          {TARGET_CHOICES.map((m) => (
             <button
               key={m}
               type="button"

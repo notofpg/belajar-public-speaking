@@ -58,12 +58,17 @@ interface Store {
   sessions: SessionRow[]; evaluations: EvalRow[]; drafts: DraftRow[];
   chat: { id: number; role: string; text: string; created_at: string }[];
   chatTotalUser: number; aiMode: "bawaan" | "key"; activeKey: string;
+  // Target harian (menit belajar aktif) + waktu aktif per tanggal lokal,
+  // sama persis dengan tabel daily_activity di Muse.
+  dailyTargetMinutes: number;
+  dailyDays: Record<string, { seconds: number; targetMinutes: number }>;
   nextId: number;
 }
 const emptyStore = (): Store => ({
   profile: null, lessons: {}, days: {}, ladder: {}, checklist: {},
   missions: {}, sessions: [], evaluations: [], drafts: [], chat: [],
   chatTotalUser: 0, aiMode: "bawaan", activeKey: "", nextId: 1,
+  dailyTargetMinutes: 30, dailyDays: {},
 });
 
 function loadStore(): Store {
@@ -280,6 +285,12 @@ export const api = {
         sessions: s.sessions.map((x) => ({ id: x.id, topic: x.topic, at: x.created_at, seconds: x.seconds })),
         evaluations: s.evaluations.map((x) => x.created_at),
         chat: s.chat.filter((m) => m.role === "user").map((m) => m.created_at),
+      },
+      daily: {
+        targetMinutes: s.dailyTargetMinutes || 30,
+        days: Object.entries(s.dailyDays ?? {})
+          .map(([date, v]) => ({ date, seconds: v.seconds, targetMinutes: v.targetMinutes }))
+          .sort((a, b) => a.date.localeCompare(b.date)),
       },
       totals: {
         sessions: s.sessions.length,
@@ -536,11 +547,29 @@ export const api = {
     }
     saveStore(s); return ok;
   },
+  async addActiveTime(args: { date: string; seconds: number }) {
+    const s = loadStore();
+    const row = s.dailyDays[args.date] ?? { seconds: 0, targetMinutes: s.dailyTargetMinutes || 30 };
+    row.seconds = Math.min(86400, row.seconds + Math.max(0, Math.min(900, Math.floor(args.seconds))));
+    s.dailyDays[args.date] = row;
+    saveStore(s);
+    return { date: args.date, seconds: row.seconds, targetMinutes: row.targetMinutes };
+  },
+  async setDailyTarget(args: { minutes: number; today: string }) {
+    const s = loadStore();
+    s.dailyTargetMinutes = Math.max(5, Math.min(120, Math.round(args.minutes)));
+    const row = s.dailyDays[args.today];
+    if (row) row.targetMinutes = s.dailyTargetMinutes;
+    if (s.profile) s.profile.dailyMinutes = s.dailyTargetMinutes;
+    saveStore(s);
+    return { targetMinutes: s.dailyTargetMinutes };
+  },
   async resetProgress(_args: Record<string, never>) {
     const s = loadStore();
     for (const sess of s.sessions) await mediaDelete(sess.id);
     const fresh = emptyStore();
     fresh.aiMode = s.aiMode; fresh.activeKey = s.activeKey;
+    fresh.dailyTargetMinutes = s.dailyTargetMinutes || 30;
     saveStore(fresh); return ok;
   },
   async clearChat(_args: Record<string, never>) {

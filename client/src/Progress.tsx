@@ -9,6 +9,8 @@ import { TOTAL_LESSONS } from "./content";
 import { MISSIONS } from "./curriculum";
 import { Card, EvaluationCard, PageHeader, ProgressBar, SectionTitle, fmtDate, fmtDuration, teacherFeedback } from "./components";
 import { XP, computeGame } from "./game";
+import { DailyTargetBar } from "./DailyTarget";
+import { useLiveDaily } from "./daily";
 import { BadgeGrid, CharacterAvatar, Mascot, SpeechBubble } from "./game-ui";
 import type { AppState, SessionItem } from "./types";
 
@@ -155,7 +157,7 @@ export function Progress({ state }: { state: AppState }) {
 }
 
 function GamePanel({ state }: { state: AppState }) {
-  const game = computeGame(state);
+  const game = computeGame(state, useLiveDaily(state));
   const unlocked = game.badges.filter((b) => b.unlocked).length;
   return (
     <div className="mb-4">
@@ -195,11 +197,13 @@ function GamePanel({ state }: { state: AppState }) {
         </div>
       </section>
 
-      <SectionTitle sub={`Target hari ini ${game.dailyGoalXp} XP — kamu sudah dapat ${game.xpToday} XP. Tidak wajib semua selesai; satu saja sudah bagus.`}>
-        Tugas Hari Ini
+      <SectionTitle
+        sub={`Api hari beruntun menyala bila kamu belajar aktif ${game.targetMinutes} menit hari ini. XP hari ini ${game.xpToday}. Tugas di bawah ini cuma panduan — tidak wajib semua selesai.`}
+      >
+        Target & Tugas Hari Ini
       </SectionTitle>
       <div className="mb-3">
-        <ProgressBar value={Math.min(game.xpToday, game.dailyGoalXp)} max={game.dailyGoalXp} />
+        <DailyTargetBar game={game} />
       </div>
       <ul className="space-y-2">
         {game.quests.map((q) => {

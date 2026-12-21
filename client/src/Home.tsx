@@ -20,6 +20,8 @@ X,
 import { CHAPTERS, LEVELS, TOTAL_LEVELS, chapterOfLevel, levelDef } from "./curriculum";
 import { BOSSES, UNIT_COLORS, computeGame } from "./game";
 import { StartFlow } from "./Level";
+import { DailyTargetBar } from "./DailyTarget";
+import { useLiveDaily } from "./daily";
 import { CharacterAvatar, QoriAvatar, SpeechBubble } from "./game-ui";
 import type { AppState, TabId } from "./types";
 
@@ -46,7 +48,8 @@ export function Home({
   go: (tab: TabId, opts?: GoOpts) => void;
   onStartLevel: (day: number) => void;
 }) {
-  const game = useMemo(() => computeGame(state), [state]);
+  const live = useLiveDaily(state);
+  const game = useMemo(() => computeGame(state, live), [state, live]);
   const assessed = state.profile?.assessed ?? false;
   // Sambutan + cek level otomatis hanya untuk pemula yang benar-benar
   // baru (belum dinilai dan belum ada progres apa pun). Pengguna lama
@@ -118,7 +121,7 @@ export function Home({
     const t = window.setTimeout(() => {
       document.getElementById(targetId)?.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
       // Beri ruang di bawah kartu LANJUT yang menempel, supaya label level di atasnya tidak tertutup.
-      document.getElementById("bicara-scroll")?.scrollBy({ top: -252, behavior: "instant" as ScrollBehavior });
+      document.getElementById("bicara-scroll")?.scrollBy({ top: -320, behavior: "instant" as ScrollBehavior });
     }, 60);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -239,6 +242,7 @@ export function Home({
             </button>
           </>
         )}
+        <DailyTargetBar game={game} />
         {/* Pintu pindah ke aplikasi satunya: selalu terlihat di bawah tombol
             utama, tidak menghalangi LANJUT dan tidak menyentuh progres. */}
         <a

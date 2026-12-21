@@ -1,8 +1,9 @@
 // Pemutar video YouTube tertanam di dalam aplikasi (seperti Belajar Psikologi).
 // Ringan untuk HP: awalnya hanya thumbnail + judul; iframe youtube-nocookie
 // baru dimuat saat thumbnail diketuk, jadi halaman tidak berat dan kuota hemat.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Play, X } from "lucide-react";
+import { keepDailyAlive } from "./daily";
 
 export function youtubeId(url: string): string | null {
   const m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
@@ -27,6 +28,14 @@ export function VideoPlayer({
     setInnerOpen(v);
     onOpenChange?.(v);
   };
+  // Menonton video adalah belajar, walau layar tidak disentuh: jaga
+  // penghitung target harian tetap berjalan selama pemutar terbuka.
+  useEffect(() => {
+    if (!isOpen) return;
+    keepDailyAlive();
+    const t = window.setInterval(() => keepDailyAlive(), 60_000);
+    return () => window.clearInterval(t);
+  }, [isOpen]);
   if (!id) return null;
 
   if (isOpen) {

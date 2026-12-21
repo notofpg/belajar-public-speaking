@@ -25,6 +25,7 @@ import { GuidedLevel } from "./Level";
 import { Saya, type SayaView } from "./Saya";
 import { Pengaturan } from "./More";
 import { computeGame, levelForXp, nextStep } from "./game";
+import { useDailyTracker, useLiveDaily } from "./daily";
 import { Mascot, SpeechBubble } from "./game-ui";
 import { installButtonSounds, isSoundEnabled, playSound, setSoundEnabled, subscribeSoundEnabled } from "./sound";
 import type { TabId } from "./types";
@@ -75,10 +76,17 @@ export function App() {
   const [celebration, setCelebration] = useState<Celebration | null>(null);
   const [studioRecording, setStudioRecording] = useState(false);
   const [pendingTab, setPendingTab] = useState<TabId | null>(null);
+  const [targetCelebration, setTargetCelebration] = useState(false);
+  const wasMetRef = useRef<boolean | null>(null);
   const firstLoadDone = useRef(false);
 
   const state = useQuery({ queryKey: ["state"], queryFn: () => api.getState({}) });
   const soundOn = useSyncExternalStore(subscribeSoundEnabled, isSoundEnabled, () => true);
+
+  // Target harian: hitung waktu belajar aktif selama aplikasi terbuka
+  // (berhenti saat ditutup/diam lama; rekaman tetap dihitung). Lihat daily.ts.
+  useDailyTracker(!!state.data, studioRecording);
+  const liveDaily = useLiveDaily(state.data);
 
   // Bunyi ketuk tombol lembut untuk seluruh aplikasi (lihat sound.ts).
   useEffect(() => installButtonSounds(), []);
@@ -193,9 +201,25 @@ export function App() {
     if (tab !== "main") scrollTop();
   }, [tab]);
 
+  // Api baru saja menyala di sesi ini: rayakan sekali, jangan saat merekam
+  // dan jangan untuk target yang memang sudah tercapai sebelum aplikasi dibuka.
+  const game = state.data ? computeGame(state.data, liveDaily) : null;
+  const todayMetNow = game ? game.todayMet : null;
+  useEffect(() => {
+    if (todayMetNow === null) return;
+    if (wasMetRef.current === null) {
+      wasMetRef.current = todayMetNow;
+      return;
+    }
+    if (todayMetNow && !wasMetRef.current && !studioRecording) {
+      setTargetCelebration(true);
+      playSound("complete");
+    }
+    wasMetRef.current = todayMetNow;
+  }, [todayMetNow, studioRecording]);
+
   const isChat = tab === "ngobrol";
-  const next = state.data ? nextStep(state.data, computeGame(state.data)) : null;
-  const game = state.data ? computeGame(state.data) : null;
+  const next = state.data && game ? nextStep(state.data, game) : null;
 
   return (
     <div className="game-bg w-full text-[var(--text)]">
@@ -206,8 +230,21 @@ export function App() {
             {game ? (
               <>
                 <div className="flex min-w-0 items-center gap-1.5 text-sm font-black" aria-label="Ringkasan progresmu">
-                  <span className="flex items-center gap-1 rounded-full bg-[#fff3d6] px-2.5 py-1.5 whitespace-nowrap text-[#9a5a00]" aria-label={`${game.streak} hari beruntun`}>
-                    <Flame className="h-5 w-5 fill-[#ff9600] text-[#ff9600]" aria-hidden="true" /> {game.streak} hari
+                  <span
+                    className={`flex items-center gap-1 rounded-full px-2.5 py-1.5 whitespace-nowrap ${
+                      game.todayMet ? "bg-[#fff3d6] text-[#9a5a00]" : "bg-[var(--surface-2)] text-[var(--dim)]"
+                    }`}
+                    aria-label={
+                      game.todayMet
+                        ? `${game.streak} hari beruntun, target hari ini tercapai`
+                        : `${game.streak} hari beruntun, target hari ini ${Math.floor(game.todaySeconds / 60)} dari ${game.targetMinutes} menit`
+                    }
+                  >
+                    <Flame
+                      className={`h-5 w-5 ${game.todayMet ? "fill-[#ff9600] text-[#ff9600]" : "text-[var(--dim)]"}`}
+                      aria-hidden="true"
+                    />{" "}
+                    {game.streak} hari
                   </span>
                   <span className="flex items-center gap-1 rounded-full bg-[#ddf4ff] px-2.5 py-1.5 whitespace-nowrap text-[#0b6fa3]" aria-label={`${game.xp} XP`}>
                     <Gem className="h-5 w-5" aria-hidden="true" /> {game.xp} XP
@@ -433,6 +470,39 @@ export function App() {
               </button>
               <button type="button" onClick={() => setCelebration(null)} className="mt-2 w-full rounded-full px-6 py-2.5 font-bold text-[var(--dim)]">
                 Istirahat Dulu di Sini
+              </button>
+            </div>
+          </div>
+        )}
+
+        {targetCelebration && game && (
+          <div
+            className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 pb-safe sm:items-center"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Target harian tercapai"
+          >
+            <div className="pop-in w-full max-w-sm rounded-3xl border-2 border-[var(--border)] bg-[var(--surface)] p-6 text-center">
+              <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border-b-[6px] border-[#c77400] bg-[#ff9600] text-white">
+                <Flame className="h-11 w-11 fill-white" aria-hidden="true" />
+              </span>
+              <h2 className="font-display mt-3 text-2xl font-extrabold text-[var(--text)]">
+                Api Hari Ini Menyala!
+              </h2>
+              <p className="mt-1 font-bold text-[var(--dim)]">
+                {game.targetMinutes} menit belajar tercapai · {game.streak} hari beruntun
+              </p>
+              <SpeechBubble character="bibo" mood="bangga" pose="tepuk" avatarSize={48} name="Bibo" className="mt-3 text-left">
+                Itu dia. Bukan soal lamanya, tapi kamu datang lagi hari ini dan menyelesaikannya. Boleh berhenti
+                sekarang dengan tenang — besok kita nyalakan lagi.
+              </SpeechBubble>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setTargetCelebration(false)}
+                className="btn-3d mt-4 w-full rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-6 py-4 text-base font-black tracking-widest text-white uppercase"
+              >
+                Lanjut
               </button>
             </div>
           </div>

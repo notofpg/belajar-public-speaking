@@ -89,8 +89,19 @@ export function levelForXp(xp: number): number {
   return level;
 }
 
-function localDateKey(d: Date): string {
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+/** Tanggal lokal "YYYY-MM-DD" — satu format untuk aktivitas & target harian. */
+export function localDateKey(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+export function todayKey(): string {
+  return localDateKey(new Date());
+}
+/** Kunci tanggal n hari dari hari ini (negatif = ke belakang). */
+export function dateKeyOffset(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return localDateKey(d);
 }
 function isToday(iso: string): boolean {
   const d = new Date(iso);
@@ -129,6 +140,14 @@ export interface GameState {
   maxStreak: number;
   xpToday: number;
   dailyGoalXp: number;
+  /** Target harian belajar aktif (menit) — ini yang menyalakan hari beruntun. */
+  targetMinutes: number;
+  todaySeconds: number;
+  todayMet: boolean;
+  /** Tanggal-tanggal yang apinya menyala (target tercapai / hari lama aktif). */
+  metDates: string[];
+  /** Waktu aktif per tanggal, untuk titik 7 hari terakhir. */
+  dailySeconds: Record<string, number>;
   quests: Quest[];
   badges: Badge[];
   bossDone: boolean[];
@@ -144,7 +163,12 @@ export function dayStars(rec: { done: boolean; anxietyBefore: number; anxietyAft
   return stars;
 }
 
-export function computeGame(state: AppState): GameState {
+export function computeGame(
+  state: AppState,
+  // Detik aktif hari ini yang masih hidup di client (belum semua tersimpan),
+  // supaya bar target dan api bergerak saat itu juga.
+  live?: { date: string; seconds: number },
+): GameState {
   const assessed = state.profile?.assessed ?? false;
   const lessonsDone = state.doneLessons.length;
   const daysDone = state.days.filter((d) => d.done).length;
@@ -176,7 +200,13 @@ export function computeGame(state: AppState): GameState {
   const xpForNextLevel = levelCeil > 0 ? levelCeil - levelFloor : 0;
   const levelPct = xpForNextLevel > 0 ? Math.min(100, Math.round((xpInLevel / xpForNextLevel) * 100)) : 100;
 
-  // --- Hari beruntun dari tanggal aktivitas asli ---
+  // --- Target harian & hari beruntun ---
+  // Api menyala HANYA bila target menit belajar aktif hari itu tercapai,
+  // seperti yang diminta pengguna ("target-targetnya misal 30 sehari, itu
+  // buat nyalain streak"). Hari-hari SEBELUM pencatatan menit dimulai tidak
+  // punya data menit, jadi hari lama yang benar-benar ada aktivitas belajar
+  // tetap dihitung menyala — progres lama tidak dihukum oleh fitur baru.
+  // Hari ini yang belum tercapai tidak memutus rangkaian kemarin.
   const activityIsos = [
     ...state.activity.lessons,
     ...state.activity.days,
@@ -188,22 +218,43 @@ export function computeGame(state: AppState): GameState {
     ...state.activity.chat,
     ...(state.profile?.assessed_at ? [state.profile.assessed_at] : []),
   ];
-  const activeDays = new Set(activityIsos.map((iso) => localDateKey(new Date(iso))));
+  const activityDays = new Set(
+    activityIsos.map((iso) => localDateKey(new Date(iso))).filter((k) => !k.startsWith("NaN")),
+  );
+  const today = todayKey();
+  const targetMinutes = state.daily.targetMinutes;
+  const dailyMap = new Map(state.daily.days.map((d) => [d.date, { ...d }]));
+  if (live && live.seconds > 0) {
+    const row = dailyMap.get(live.date);
+    dailyMap.set(live.date, {
+      date: live.date,
+      seconds: Math.max(row?.seconds ?? 0, live.seconds),
+      targetMinutes: live.date === today ? targetMinutes : (row?.targetMinutes ?? targetMinutes),
+    });
+  }
+  const trackingStart = [...dailyMap.keys()].sort()[0] ?? today;
+  const met = new Set<string>();
+  for (const d of activityDays) if (d < trackingStart) met.add(d);
+  for (const row of dailyMap.values()) {
+    if (row.seconds >= row.targetMinutes * 60) met.add(row.date);
+  }
+  const todaySeconds = dailyMap.get(today)?.seconds ?? 0;
+  const todayMet = todaySeconds >= targetMinutes * 60;
   let streak = 0;
   {
     const cursor = new Date();
-    if (!activeDays.has(localDateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
-    while (activeDays.has(localDateKey(cursor))) {
+    if (!met.has(localDateKey(cursor))) cursor.setDate(cursor.getDate() - 1);
+    while (met.has(localDateKey(cursor))) {
       streak += 1;
       cursor.setDate(cursor.getDate() - 1);
     }
   }
   let maxStreak = 0;
   {
-    const sorted = [...activeDays]
+    const sorted = [...met]
       .map((k) => {
-        const [y = 1970, m = 0, d = 1] = k.split("-").map(Number);
-        return Date.UTC(y, m, d);
+        const [y = 1970, m = 1, d = 1] = k.split("-").map(Number);
+        return Date.UTC(y, m - 1, d);
       })
       .sort((a, b) => a - b);
     let run = 0;
@@ -403,7 +454,7 @@ export function computeGame(state: AppState): GameState {
     {
       id: "streak-3",
       title: "Api 3 Hari",
-      desc: "Latihan 3 hari berturut-turut",
+      desc: "Capai target harianmu 3 hari berturut-turut",
       icon: "flame",
       unlocked: maxStreak >= 3,
       progress: `Terbaik ${maxStreak} hari`,
@@ -411,7 +462,7 @@ export function computeGame(state: AppState): GameState {
     {
       id: "streak-7",
       title: "Api Seminggu",
-      desc: "Latihan 7 hari berturut-turut",
+      desc: "Capai target harianmu 7 hari berturut-turut",
       icon: "flame",
       unlocked: maxStreak >= 7,
       progress: `Terbaik ${maxStreak} hari`,
@@ -509,6 +560,11 @@ export function computeGame(state: AppState): GameState {
     maxStreak,
     xpToday,
     dailyGoalXp: 40,
+    targetMinutes,
+    todaySeconds,
+    todayMet,
+    metDates: [...met].sort(),
+    dailySeconds: Object.fromEntries([...dailyMap.values()].map((d) => [d.date, d.seconds])),
     quests,
     badges,
     bossDone,
