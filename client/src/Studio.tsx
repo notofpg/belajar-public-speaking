@@ -485,14 +485,14 @@ export function Studio({
                 key={id}
                 type="button"
                 aria-pressed={sessionType === id}
-                onClick={() => pickSessionType(id)}
-                className={`btn-3d flex h-full flex-col items-start gap-2 rounded-[18px] border-2 p-3.5 text-left ${
+                onClick={() => { pickSessionType(id); window.setTimeout(() => document.getElementById("mulai-rekam")?.scrollIntoView({ block: "center", behavior: "smooth" }), 60); }}
+                className={`btn-3d flex h-full items-center gap-2 rounded-[16px] border-2 p-2.5 text-left ${
                   sessionType === id
                     ? "border-[var(--accent-strong)] bg-[var(--accent)] text-white"
                     : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
                 }`}
               >
-                <CharacterAvatar character={character} mood="semangat" pose="bicara" size={40} decorative />
+                <CharacterAvatar character={character} mood="semangat" pose="bicara" size={34} decorative />
                 <span className="min-w-0">
                   <span className="block text-[15px] leading-tight font-black">{label}</span>
                   <span className={`mt-0.5 block text-[12.5px] leading-snug font-semibold ${sessionType === id ? "text-white/90" : "text-[var(--dim)]"}`}>{desc}</span>
@@ -505,7 +505,7 @@ export function Studio({
                 onClick={onChat}
                 className="btn-3d flex h-full flex-col items-start gap-2 rounded-[18px] border-2 border-[var(--border)] bg-[var(--surface)] p-3.5 text-left text-[var(--text)]"
               >
-                <CharacterAvatar character="laras" mood="semangat" pose="bicara" size={40} decorative />
+                <CharacterAvatar character="laras" mood="semangat" pose="bicara" size={34} decorative />
                 <span className="min-w-0">
                   <span className="block text-[15px] leading-tight font-black">Tanya-Jawab Guru AI</span>
                   <span className="mt-0.5 block text-[12.5px] leading-snug font-semibold text-[var(--dim)]">Simulasi penonton & pertanyaan sulit</span>
@@ -562,6 +562,7 @@ export function Studio({
             {/* Tanpa bunyi ketuk: jangan sampai masuk ke rekaman. */}
             <button
               type="button"
+              id="mulai-rekam"
               data-sound="none"
               onClick={startRecording}
               className="btn-3d border-[#d92d20] mt-4 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--record)] px-6 py-3 text-base font-black text-white uppercase tracking-wide"

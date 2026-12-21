@@ -4,11 +4,10 @@
 // KE ATAS: Level 1 di kaki gunung, Level 100 di puncak. Layar
 // otomatis bergeser ke levelmu saat ini. Ketuk lingkaran mana pun
 // untuk melihat isi levelnya sebelum mulai.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
 ArrowUp,
 Check,
-ChevronRight,
 Clock,
 Crown,
 Flag,
@@ -22,7 +21,7 @@ import { BOSSES, UNIT_COLORS, computeGame } from "./game";
 import { StartFlow } from "./Level";
 import { DailyTargetBar } from "./DailyTarget";
 import { useLiveDaily } from "./daily";
-import { CharacterAvatar, QoriAvatar, SpeechBubble } from "./game-ui";
+import { CharacterAvatar, QoriAvatar, SakaAvatar, SpeechBubble } from "./game-ui";
 import type { AppState, TabId } from "./types";
 
 export interface GoOpts {
@@ -78,7 +77,6 @@ export function Home({
   };
   const [selected, setSelected] = useState<number | null>(null);
   const [selectedBoss, setSelectedBoss] = useState<number | null>(null);
-  const scrolledRef = useRef(false);
 
   const dayMap = new Map(state.days.map((d) => [d.day, d]));
   const doneCount = state.days.filter((d) => d.done).length;
@@ -107,25 +105,13 @@ export function Home({
   }
   const currentChapter = nextDay !== null ? chapterOfLevel(nextDay) : null;
 
-  // Layar langsung bergeser ke levelmu di gunung (sekali per kunjungan),
-  // supaya kamu tidak perlu mencari-cari di peta 100 level.
-  useEffect(() => {
-    if (scrolledRef.current || showQuestions) return;
-    scrolledRef.current = true;
-    const targetId =
-      nextDay !== null
-        ? `level-node-${nextDay}`
-        : nextBossChapter !== null
-          ? `boss-node-${nextBossChapter + 1}`
-          : "puncak-gunung";
-    const t = window.setTimeout(() => {
-      document.getElementById(targetId)?.scrollIntoView({ block: "center", behavior: "instant" as ScrollBehavior });
-      // Beri ruang di bawah kartu LANJUT yang menempel, supaya label level di atasnya tidak tertutup.
-      document.getElementById("bicara-scroll")?.scrollBy({ top: -320, behavior: "instant" as ScrollBehavior });
-    }, 60);
-    return () => window.clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showQuestions]);
+  // Beranda selalu terbuka dari atas, satu layar rapi seperti Belajar
+  // Bahasa Inggris. Peta gunung ada di bawahnya; tombol "Ke levelmu"
+  // menggeser ke node saat ini hanya bila diketuk.
+  const scrollToCurrent = () => {
+    const id = nextDay !== null ? `level-node-${nextDay}` : nextBossChapter !== null ? `boss-node-${nextBossChapter + 1}` : "puncak-gunung";
+    document.getElementById(id)?.scrollIntoView({ block: "center", behavior: "smooth" });
+  };
 
   useEffect(() => {
     if (selected === null && selectedBoss === null) return;
@@ -161,107 +147,108 @@ export function Home({
 
   return (
     <div className="w-full">
-      {/* Kartu LANJUT menempel di atas: selalu terlihat walau peta digeser */}
-      <section
-        className="sticky top-2 z-30 rounded-[18px] border-2 border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 shadow-[0_6px_20px_rgba(0,0,0,0.10)]"
-        aria-label="Level berikutnya"
-      >
-        {nextDay !== null && currentChapter ? (
-          <>
-            <div className="flex items-baseline justify-between gap-x-2">
-              <p className="min-w-0 flex-1 truncate text-[11px] font-black tracking-wide text-[var(--dim)] uppercase">
-                Bab {currentChapter.id} · {currentChapter.title}
-              </p>
-              <p className="shrink-0 text-[11px] font-black whitespace-nowrap text-[var(--dim)]">±{levelDef(nextDay).minutes} mnt · {doneCount}/100</p>
-            </div>
-            <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[var(--surface-2)]" role="progressbar" aria-valuenow={doneCount} aria-valuemax={TOTAL_LEVELS} aria-label={`${doneCount} dari ${TOTAL_LEVELS} level selesai`}>
-              <div className="progress-fill h-full rounded-full bg-[var(--accent)]" style={{ width: `${doneCount}%` }} />
-            </div>
-            <div className="mt-2 flex items-center gap-2.5">
-              <CharacterAvatar character="bibo" mood="semangat" pose="bicara" size={44} decorative />
-              <div data-speech-bubble="bibo" className="relative min-w-0 flex-1 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2">
-                <span aria-hidden="true" className="absolute top-4 -left-[7px] h-3 w-3 rotate-45 border-b-2 border-l-2 border-[var(--border)] bg-[var(--surface)]" />
-                <p className="text-[11px] font-black tracking-wide text-[#3b5bdb] uppercase">Bibo</p>
-                <h1 className="font-display text-[16px] leading-tight font-black text-[var(--text)]">
-                  Level {nextDay}: {levelDef(nextDay).title}
-                </h1>
-                <p className="text-[12.5px] leading-snug font-semibold text-[var(--dim)]">Satu langkah kecil hari ini.</p>
+      {/* Sapaan Bibo — pola Beranda keluarga (Qori/Saka): maskot besar + gelembung */}
+      <div className="flex items-start gap-2">
+        <div className="flex shrink-0 flex-col items-center">
+          <CharacterAvatar character="bibo" mood="semangat" pose="bicara" size={66} className="mascot-bob" decorative />
+          <span className="text-[12px] font-black text-[var(--dim)]">Bibo</span>
+        </div>
+        <div className="relative min-w-0 flex-1 rounded-[20px] border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-3">
+          <span aria-hidden="true" className="absolute top-6 -left-[7px] h-3 w-3 rotate-45 border-b-2 border-l-2 border-[var(--border)] bg-[var(--surface)]" />
+          <p className="font-display text-[18px] leading-tight font-extrabold text-[var(--text)]">Halo! Satu ketukan, kita berani bicara.</p>
+          <p className="mt-0.5 text-[13.5px] leading-snug font-semibold text-[var(--dim)]">Satu langkah kecil hari ini. Grogi itu normal, kita latih pelan-pelan.</p>
+        </div>
+      </div>
+
+      {/* Kartu utama berwarna bab: satu tombol besar, seperti Belajar Bahasa Inggris */}
+      <section aria-label="Level berikutnya" className="mt-3">
+        {nextDay !== null && currentChapter ? (() => {
+          const color = UNIT_COLORS[currentChapter.id - 1]!;
+          const def = levelDef(nextDay);
+          return (
+            <div className="relative overflow-hidden rounded-[24px] border-b-[6px] p-4 text-white" style={{ background: color.bg, borderColor: color.dark }}>
+              <span aria-hidden="true" className="absolute -top-10 -right-10 h-36 w-36 rounded-full bg-white/15" />
+              <div className="relative flex items-start justify-between gap-2">
+                <span className="rounded-full bg-white/25 px-3 py-1 text-[11.5px] font-black tracking-wide uppercase">
+                  Bab {currentChapter.id} · Level {nextDay}/100
+                </span>
+                <span className="flex shrink-0 flex-col items-center"><CharacterAvatar character="kamu" mood="semangat" pose="bicara" size={54} /><span className="text-[11px] font-black text-white">Kamu</span></span>
               </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => onStartLevel(nextDay)}
-              className="btn-3d mt-2.5 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 text-base font-black tracking-wide text-white uppercase"
-            >
-              <Play className="h-5 w-5 shrink-0 fill-white" aria-hidden="true" /> {doneCount === 0 ? "Mulai Level 1" : `Lanjut Level ${nextDay}`}
-            </button>
-            {!assessed && doneCount === 0 && (
+              <h1 className="font-display relative mt-1 text-[25px] leading-[1.08] font-extrabold">{def.title}</h1>
+              <p className="relative mt-1 text-[14px] leading-snug font-bold text-white/90">
+                {currentChapter.title} · ±{def.minutes} menit · {def.kind}
+              </p>
+              <div className="relative mt-3 flex items-center gap-2">
+                <div className="h-3 flex-1 overflow-hidden rounded-full bg-black/20" role="progressbar" aria-valuenow={doneCount} aria-valuemax={TOTAL_LEVELS} aria-label={`${doneCount} dari ${TOTAL_LEVELS} level selesai`}>
+                  <div className="progress-fill h-full rounded-full bg-[#ffc800]" style={{ width: `${Math.max(doneCount, 2)}%` }} />
+                </div>
+                <span className="text-[13px] font-black whitespace-nowrap">{doneCount}/100</span>
+              </div>
               <button
                 type="button"
-                onClick={() => setShowQuestions(true)}
-                className="mt-0.5 w-full py-1 text-[13px] font-bold text-[var(--accent-text)] underline"
+                onClick={() => onStartLevel(nextDay)}
+                className="btn-3d relative mt-3.5 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-black/20 bg-white px-5 py-3 text-[17px] font-extrabold tracking-wide uppercase"
+                style={{ color: color.dark }}
               >
-                Atau jawab 3 pertanyaan mudah dulu
+                <Play className="h-5 w-5 shrink-0" style={{ fill: color.dark }} aria-hidden="true" /> {doneCount === 0 ? "Mulai Level 1" : `Lanjut Level ${nextDay}`}
               </button>
-            )}
-          </>
-        ) : nextBossChapter !== null ? (
-          <>
-            <p className="text-xs font-black tracking-widest text-[var(--dim)] uppercase">
-              Bab {nextBossChapter + 1} selesai · tantangan menunggumu di atas
-            </p>
-            <SpeechBubble character="tini" mood="semangat" pose="tepuk" avatarSize={48} name="Tini · Penontonmu" className="mt-2">
-              <span className="font-display block text-lg leading-tight font-black">{BOSSES[nextBossChapter]!.title}</span>
-              <span className="block text-sm font-semibold text-[var(--dim)]">{BOSSES[nextBossChapter]!.challenge}</span>
-            </SpeechBubble>
+              {!assessed && doneCount === 0 && (
+                <button type="button" onClick={() => setShowQuestions(true)} className="relative mt-1 w-full py-1 text-[13px] font-bold text-white underline">
+                  Atau jawab 3 pertanyaan mudah dulu
+                </button>
+              )}
+            </div>
+          );
+        })() : nextBossChapter !== null ? (
+          <div className="relative overflow-hidden rounded-[24px] border-b-[6px] border-[#9a5a00] bg-[#c77400] p-4 text-white">
+            <span aria-hidden="true" className="absolute -top-10 -right-10 h-36 w-36 rounded-full bg-white/15" />
+            <span className="relative rounded-full bg-white/25 px-3 py-1 text-[11.5px] font-black tracking-wide uppercase">Bab {nextBossChapter + 1} selesai</span>
+            <h1 className="font-display relative mt-2 text-[26px] leading-tight font-extrabold">{BOSSES[nextBossChapter]!.title}</h1>
+            <p className="relative mt-1 text-[14px] leading-snug font-bold text-white/90">{BOSSES[nextBossChapter]!.challenge}</p>
             <button
               type="button"
-              onClick={() =>
-                go("latihan", {
-                  studioTopic: BOSSES[nextBossChapter]!.topic,
-                  studioTarget: BOSSES[nextBossChapter]!.minSeconds,
-                })
-              }
-              className="btn-3d mt-2.5 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-[#e6a800] bg-[#ffc800] px-5 py-3 text-base font-black tracking-wide text-[#7a5200] uppercase"
+              onClick={() => go("latihan", { studioTopic: BOSSES[nextBossChapter]!.topic, studioTarget: BOSSES[nextBossChapter]!.minSeconds })}
+              className="btn-3d relative mt-3.5 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-black/20 bg-white px-5 py-3 text-[17px] font-extrabold tracking-wide text-[#9a5a00] uppercase"
             >
               <Crown className="h-5 w-5 shrink-0" aria-hidden="true" /> Mulai Tantangan
             </button>
-          </>
+          </div>
         ) : (
-          <>
-            <SpeechBubble character="bibo" mood="bangga" pose="tepuk" avatarSize={48} name="Bibo">
-              <span className="font-display block text-lg leading-tight font-black">Puncak tercapai — 100 level selesai!</span>
-              <span className="block text-sm font-semibold text-[var(--dim)]">Kamu public speaker handal sekarang. Jaga jam terbangmu dengan satu latihan hari ini.</span>
-            </SpeechBubble>
-            <button
-              type="button"
-              onClick={() => go("latihan")}
-              className="btn-3d mt-2.5 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 text-base font-black tracking-wide text-white uppercase"
-            >
-              <Play className="h-5 w-5 shrink-0 fill-white" aria-hidden="true" /> Latihan Bebas
+          <div className="relative overflow-hidden rounded-[24px] border-b-[6px] border-[#2b45b0] bg-[#3b5bdb] p-4 text-white">
+            <h1 className="font-display text-[26px] leading-tight font-extrabold">Puncak tercapai — 100 level selesai!</h1>
+            <p className="mt-1 text-[14px] font-bold text-white/90">Kamu public speaker handal sekarang. Jaga jam terbangmu hari ini.</p>
+            <button type="button" onClick={() => go("latihan")} className="btn-3d mt-3.5 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-black/20 bg-white px-5 py-3 text-[17px] font-extrabold tracking-wide text-[#2b45b0] uppercase">
+              <Play className="h-5 w-5 shrink-0 fill-[#2b45b0]" aria-hidden="true" /> Latihan Bebas
             </button>
-          </>
+          </div>
         )}
         <DailyTargetBar game={game} />
-        {/* Pintu pindah ke aplikasi satunya: selalu terlihat di bawah tombol
-            utama, tidak menghalangi LANJUT dan tidak menyentuh progres. */}
-        <a
-          href="https://belajar-bahasa-inggris-app.vercel.app"
-          target="_blank"
-          rel="noreferrer"
-          aria-label="Pindah ke aplikasi Belajar Bahasa Inggris bareng Qori"
-          className="btn-3d mt-2 flex min-h-[44px] w-full items-center gap-2.5 rounded-2xl border-2 border-b-4 border-[#f3c48f] bg-[#fff7ec] px-3 py-1.5 text-left"
-        >
-          <QoriAvatar size={32} />
-          <span className="min-w-0 flex-1">
-            <span className="font-display block text-[14px] leading-tight font-black text-[#8a4b00]">Belajar Bahasa Inggris</span>
-            <span className="block text-[11.5px] leading-snug font-semibold text-[#a06a2c]">Pindah aplikasi bareng Qori</span>
-          </span>
-          <ChevronRight className="h-5 w-5 shrink-0 text-[#c77400]" aria-hidden="true" />
-        </a>
+        {/* Pintu ke dua aplikasi keluarga */}
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <a href="https://belajar-bahasa-inggris-app.vercel.app" target="_blank" rel="noreferrer" aria-label="Pindah ke aplikasi Belajar Bahasa Inggris bareng Qori" className="btn-3d flex min-h-[52px] items-center gap-2 rounded-2xl border-2 border-b-4 border-[#f3c48f] bg-[#fff7ec] px-2.5 py-1.5">
+            <QoriAvatar size={36} />
+            <span className="min-w-0">
+              <span className="font-display block text-[13.5px] leading-tight font-extrabold text-[#8a4b00]">Bahasa Inggris</span>
+              <span className="block text-[11px] font-bold text-[#a06a2c]">bareng Qori</span>
+            </span>
+          </a>
+          <a href="https://belajar-psikologi.vercel.app" target="_blank" rel="noreferrer" aria-label="Pindah ke aplikasi Belajar Psikologi bareng Saka" className="btn-3d flex min-h-[52px] items-center gap-2 rounded-2xl border-2 border-b-4 border-[#c9b8f2] bg-[#f3f0fc] px-2.5 py-1.5">
+            <SakaAvatar size={36} />
+            <span className="min-w-0">
+              <span className="font-display block text-[13.5px] leading-tight font-extrabold text-[#4a2f8f]">Psikologi</span>
+              <span className="block text-[11px] font-bold text-[#726a8f]">bareng Saka</span>
+            </span>
+          </a>
+        </div>
       </section>
 
-      <p className="mt-4 text-center text-[13px] font-bold text-[var(--dim)]">Naik dari bawah (Level 1) ke puncak (Level 100) ↑</p>
+      <div className="mt-5 flex items-center justify-between gap-2">
+        <h2 className="font-display text-[19px] font-extrabold text-[var(--text)]">Gunung Belajar Public Speaking</h2>
+        <button type="button" onClick={scrollToCurrent} className="btn-3d shrink-0 rounded-xl border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[13px] font-extrabold text-[var(--accent-text)]">
+          Ke levelmu
+        </button>
+      </div>
+      <p className="text-[13px] font-bold text-[var(--dim)]">Naik dari bawah (Level 1) ke puncak (Level 100) ↑</p>
 
       {/* Puncak */}
       <div id="puncak-gunung" className="mt-4 flex flex-col items-center text-center">

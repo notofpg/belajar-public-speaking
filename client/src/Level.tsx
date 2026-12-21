@@ -327,8 +327,15 @@ export function GuidedLevel({
   const [repeatMessage, setRepeatMessage] = useState(wasDone);
   const [feeling, setFeeling] = useState<number | null>(null);
   const [error, setError] = useState("");
-  const chapterVideos = chapter.id <= 4 ? VIDEOS.filter((v) => v.weekNums.includes(chapter.id)) : [];
-  const video = chapterVideos.find((v) => youtubeId(v.url)) ?? chapterVideos[0];
+  // Video utama bab ini; utamakan YouTube supaya bisa diputar langsung
+  // di dalam langkah level (Bab 2 Self-Forge, Bab 3 Classy Career Girl;
+  // Bab 1 belum punya YouTube, tetap tautan Presenta seperti semula).
+  const video =
+    chapter.id <= 4
+      ? (VIDEOS.find((v) => v.weekNums[0] === chapter.id && youtubeId(v.url)) ??
+        VIDEOS.find((v) => v.weekNums[0] === chapter.id) ??
+        VIDEOS.find((v) => v.weekNums.includes(chapter.id)))
+      : undefined;
   const boss = BOSSES[chapter.id - 1]!;
   const isChapterEnd = day === chapter.to;
   const bossDone = computeGame(state).bossDone[chapter.id - 1] ?? false;
@@ -377,8 +384,15 @@ export function GuidedLevel({
         </div>
         <span className="shrink-0 text-sm font-black text-[var(--dim)]">{step}/{totalSteps}</span>
       </div>
-      <p className="mt-4 text-sm font-extrabold text-[var(--accent-text)]">
-        Level {day} · {stepNames[step - 1]}
+      <ol className="mt-3 flex flex-wrap gap-1.5" aria-label={`Langkah ${step} dari 6: ${stepNames[step - 1]}`}>
+        {stepNames.map((n, i) => (
+          <li key={n} aria-current={i + 1 === step ? "step" : undefined} className={`rounded-full px-2.5 py-1 text-[11.5px] font-black ${i + 1 === step ? "bg-[var(--accent)] text-white" : i + 1 < step ? "bg-[var(--accent-soft)] text-[var(--accent-text)]" : "bg-[var(--surface-2)] text-[var(--dim)]"}`}>
+            {i + 1}. {n}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-3 text-sm font-extrabold text-[var(--accent-text)]">
+        Level {day} · Langkah {step} dari 6 · {stepNames[step - 1]}
       </p>
       <h1 className="font-display text-[24px] leading-tight font-black text-[var(--text)]">{def.title}</h1>
 
@@ -388,6 +402,16 @@ export function GuidedLevel({
             <SpeechBubble character="bibo" mood="semangat" pose="bicara" avatarSize={72} name="Bibo · Tujuan level ini" className="text-left">
               <span className="text-[17px] leading-relaxed">{def.goal}</span>
             </SpeechBubble>
+            <div className="game-card mt-3 p-3.5 text-left">
+              <p className="font-display text-[15px] font-extrabold text-[var(--text)]">Yang akan kamu lakukan · ±{def.minutes} menit</p>
+              <ol className="mt-1.5 space-y-1 text-[14px] font-semibold text-[var(--text)]">
+                <li>1. Baca materi singkat dari Bu Laras</li>
+                <li>2. Lihat contohnya dari Sinta</li>
+                <li>3. Latihan bicara — boleh rekam, boleh tanpa rekam</li>
+                <li>4. Nilai rasamu, lalu selesai dan dapat XP</li>
+              </ol>
+              <p className="mt-2 text-[13px] font-bold text-[var(--dim)]">Sendirian saja, tidak ada yang menilai. Berhenti di tengah juga boleh.</p>
+            </div>
             <div className="mt-4">
               <BigButton onClick={() => setStep(2)}>Mulai</BigButton>
             </div>
@@ -431,28 +455,31 @@ export function GuidedLevel({
             <SpeechBubble character="tini" mood="senang" pose="tepuk" avatarSize={44} name="Tini · Penonton" className="mt-3">
               Jelas dan tenang. Aku bisa mengikuti maksudnya!
             </SpeechBubble>
-            {video && youtubeId(video.url) && (
-              <div className="mt-3">
-                <p className="mb-2 font-extrabold text-[var(--text)]">Video bantuan bab ini (boleh dilewati)</p>
-                <VideoPlayer url={video.url} title={video.title} />
-              </div>
-            )}
-            {video && !youtubeId(video.url) && (
-              <a
-                href={video.url}
-                target="_blank"
-                rel="noreferrer"
-                className="btn-3d mt-3 flex items-center gap-3 rounded-2xl border-[var(--border)] bg-[var(--surface)] p-4 text-left"
-              >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#ffe3e3] text-[#d92d20]">
-                  <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-extrabold text-[var(--text)]">Video bantuan bab ini (boleh dilewati)</span>
-                  <span className="block text-sm font-semibold text-[var(--dim)]">{video.title}</span>
-                </span>
-              </a>
-            )}
+            {video &&
+              (youtubeId(video.url) ? (
+                <div className="game-card mt-3 p-4">
+                  <p className="font-extrabold text-[var(--text)]">Video bantuan bab ini (boleh dilewati)</p>
+                  <p className="mb-3 text-sm font-semibold text-[var(--dim)]">
+                    {video.title} · {video.creator}
+                  </p>
+                  <VideoPlayer video={video} />
+                </div>
+              ) : (
+                <a
+                  href={video.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-3d mt-3 flex items-center gap-3 rounded-2xl border-[var(--border)] bg-[var(--surface)] p-4 text-left"
+                >
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#ffe3e3] text-[#d92d20]">
+                    <Play className="h-5 w-5 fill-current" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block font-extrabold text-[var(--text)]">Video bantuan bab ini (boleh dilewati)</span>
+                    <span className="block text-sm font-semibold text-[var(--dim)]">{video.title}</span>
+                  </span>
+                </a>
+              ))}
             <div className="mt-4 space-y-2">
               <BigButton onClick={() => setStep(4)}>Lanjut ke Latihan</BigButton>
               <button type="button" onClick={() => setStep(2)} className="w-full py-2 font-bold text-[var(--dim)] underline">Kembali ke Materi</button>

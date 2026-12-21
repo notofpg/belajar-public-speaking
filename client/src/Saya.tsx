@@ -207,6 +207,7 @@ export function Saya({
             const c = CHARACTERS[id];
             const look: Record<CharacterId, { mood: AvatarMood; pose: AvatarPose }> = {
               bibo: { mood: "semangat", pose: "tepuk" },
+              kamu: { mood: "semangat", pose: "bicara" },
               laras: { mood: "senang", pose: "bicara" },
               raka: { mood: "senang", pose: "mendengar" },
               tini: { mood: "semangat", pose: "tepuk" },

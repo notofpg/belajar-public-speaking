@@ -40,7 +40,7 @@ import type { Badge } from "./game";
 
 export type AvatarMood = "senang" | "semangat" | "berpikir" | "grogi" | "bangga" | "netral";
 export type AvatarPose = "bicara" | "mendengar" | "tepuk" | "diam";
-export type CharacterId = "bibo" | "laras" | "raka" | "tini" | "sinta" | "nadia" | "dedi";
+export type CharacterId = "bibo" | "kamu" | "laras" | "raka" | "tini" | "sinta" | "nadia" | "dedi";
 
 export interface CharacterDef {
   id: CharacterId;
@@ -56,6 +56,7 @@ export interface CharacterDef {
 
 export const CHARACTERS: Record<CharacterId, CharacterDef> = {
   bibo: { id: "bibo", name: "Bibo", role: "Maskot & penyemangatmu", personality: "Ceria, selalu percaya kamu bisa.", color: "#3b5bdb", soft: "#e3ebff", skin: "#3b5bdb", hair: "#ff6b6b", hairStyle: "burung" },
+  kamu: { id: "kamu", name: "Kamu", role: "Pembicara yang sedang berlatih", personality: "Berani mencoba satu langkah kecil tiap hari.", color: "#46a302", soft: "#e5f6d8", skin: "#e8b48c", hair: "#26221f", hairStyle: "pendek" },
   laras: { id: "laras", name: "Bu Laras", role: "Guru public speaking", personality: "Hangat, sabar, mengajar langkah demi langkah.", color: "#0e9594", soft: "#d9f4f3", skin: "#d99a63", hair: "#3b2a20", hairStyle: "sanggul" },
   raka: { id: "raka", name: "Raka", role: "Teman latihanmu", personality: "Pemalu dan sering grogi, tapi berani mencoba.", color: "#e8a13a", soft: "#fff3d6", skin: "#f2c79b", hair: "#26221f", hairStyle: "pendek" },
   tini: { id: "tini", name: "Tini", role: "Penonton ramah", personality: "Pendengar yang baik, rajin tepuk tangan.", color: "#e85d75", soft: "#ffe3ec", skin: "#a96b3f", hair: "#1f1a17", hairStyle: "keriting" },
@@ -64,7 +65,7 @@ export const CHARACTERS: Record<CharacterId, CharacterDef> = {
   dedi: { id: "dedi", name: "Pak Dedi", role: "Penonton", personality: "Kritis tapi adil, bertanya untuk memahami.", color: "#2f7fc4", soft: "#ddf4ff", skin: "#c98a5a", hair: "#4a4a4a", hairStyle: "topi" },
 };
 
-export const MAIN_CAST: CharacterId[] = ["bibo", "laras", "raka", "tini", "sinta"];
+export const MAIN_CAST: CharacterId[] = ["bibo", "kamu", "laras", "raka", "tini", "sinta"];
 
 const MOOD_LABEL: Record<AvatarMood, string> = {
   senang: "senang",
@@ -494,6 +495,33 @@ export function QoriAvatar({ size = 48, className = "" }: { size?: number; class
       {/* syal toska khas Qori */}
       <path d="M34 96 Q60 108 86 96 L84 108 Q60 118 36 108 Z" fill="#0e9594" />
       <path d="M76 104 L84 116 L74 118 L70 108 Z" fill="#0b7a79" />
+    </svg>
+  );
+}
+
+
+/** Saka — serigala maskot Belajar Psikologi, penanda tombol pindah aplikasi. */
+export function SakaAvatar({ size = 48, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg data-avatar="saka" width={size} height={size} viewBox="0 0 120 120" role="img" aria-label="Saka, maskot Belajar Psikologi" className={`shrink-0 ${className}`}>
+      <circle cx="60" cy="60" r="58" fill="#ece6fa" />
+      <path d="M28 46 L20 12 L54 28 Z" fill="#6d4bc4" />
+      <path d="M92 46 L100 12 L66 28 Z" fill="#6d4bc4" />
+      <path d="M31 40 L27 22 L46 31 Z" fill="#c9b8f2" />
+      <path d="M89 40 L93 22 L74 31 Z" fill="#c9b8f2" />
+      <ellipse cx="60" cy="62" rx="35" ry="34" fill="#9069e0" />
+      <path d="M30 64 Q34 94 60 97 Q86 94 90 64 Q78 79 60 79 Q42 79 30 64 Z" fill="#f3f0fc" />
+      <circle cx="37" cy="72" r="5" fill="#ffb3a0" opacity="0.85" />
+      <circle cx="83" cy="72" r="5" fill="#ffb3a0" opacity="0.85" />
+      <circle cx="46" cy="56" r="3.8" fill="#2b2145" />
+      <circle cx="74" cy="56" r="3.8" fill="#2b2145" />
+      <g stroke="#4a2f8f" strokeWidth="3" fill="none">
+        <circle cx="46" cy="56" r="11" /><circle cx="74" cy="56" r="11" />
+        <path d="M57 54 Q60 52 63 54" />
+      </g>
+      <ellipse cx="60" cy="82" rx="6" ry="4.5" fill="#2b2145" />
+      <path d="M60 87 Q60 92 54 92 M60 87 Q60 92 66 92" stroke="#2b2145" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+      <path d="M34 100 Q60 112 86 100 L88 120 L32 120 Z" fill="#6d4bc4" />
     </svg>
   );
 }

@@ -152,14 +152,17 @@ export const VIDEOS: VideoSource[] = [
     task: "Tulis 1 tips persiapan dari video itu ke kartu poinmu, lalu lakukan gladi 3 menit memakainya.",
   },
   {
-    id: "speakso",
+    // Video lama di slot ini (rbfPshupkLg) sudah hilang dari YouTube
+    // (oembed + thumbnail 404, dicek 2026-12-21), diganti TED ini yang
+    // terverifikasi hidup dan bisa ditanam.
+    id: "treasure",
     title: "How to Speak So That People Want to Listen",
     creator: "Julian Treasure · TED (YouTube)",
     url: "https://www.youtube.com/watch?v=eIho2S0ZahI",
     weeks: "Bab 2–3",
     weekNums: [2, 3],
-    learned: "Kebiasaan bicara yang membuat orang berhenti mendengarkan, dan cara memakai suara — nada, tempo, jeda — supaya orang mau mendengar sampai selesai.",
-    task: "Pilih 1 kebiasaan buruk dari video itu yang paling sering kamu lakukan, lalu rekam 1 topik Pendapat–Alasan–Contoh selama 3 hari berturut-turut sambil menghindarinya.",
+    learned: "Kebiasaan yang membuat orang berhenti mendengar, empat fondasi bicara yang kuat (jujur, jadi diri sendiri, bisa dipercaya, niat baik), dan kotak alat suaramu: register dada, nada, tempo, jeda, dan volume — plus pemanasan suara sebelum tampil.",
+    task: "Lakukan pemanasan suara dari video itu, lalu rekam 2 menit satu topik Pendapat–Alasan–Contoh. Dengarkan sekali saja: suaramu sudah bervariasi, atau masih datar?",
   },
   {
     id: "classycareer",

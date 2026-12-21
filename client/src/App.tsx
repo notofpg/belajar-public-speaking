@@ -197,8 +197,8 @@ export function App() {
   }, [celebration, pendingTab]);
 
   useEffect(() => {
-    // Beranda menggeser sendiri ke level saat ini di gunung; tab lain dari atas.
-    if (tab !== "main") scrollTop();
+    // Semua layar terbuka dari atas, rapi satu layar (tidak ada auto-scroll).
+    scrollTop();
   }, [tab]);
 
   // Api baru saja menyala di sesi ini: rayakan sekali, jangan saat merekam
@@ -571,7 +571,7 @@ export function App() {
                     active ? "text-[var(--accent-text)]" : "text-[var(--dim)]"
                   }`}
                 >
-                  <span className={`flex items-center justify-center rounded-full px-3 py-1 ${active ? "bg-[var(--accent-soft)]" : ""}`}>
+                  <span className={`flex items-center justify-center rounded-[14px] border-2 px-3.5 py-1 ${active ? "border-[var(--accent)] bg-[var(--accent-soft)]" : "border-transparent"}`}>
                     <Icon className="h-[22px] w-[22px]" />
                   </span>
                   {label}

@@ -920,90 +920,61 @@ function Toolkit({ state }: { state: AppState }) {
 /* ---------------- Video Tutorial per minggu ---------------- */
 
 function Videos({ onPractice }: { onPractice: (topic?: string, targetSeconds?: number) => void }) {
-  const [openVideoId, setOpenVideoId] = useState<string | null>(null);
-  const groups: { label: string; sub: string; items: typeof VIDEOS }[] = [
-    { label: "Bab 1 · Mulai Berani", sub: "Tonton saat kamu di Bab 1.", items: VIDEOS.filter((v) => v.weekNums[0] === 1) },
-    { label: "Bab 2 · Suara Jelas", sub: "Tonton saat masuk Bab 2.", items: VIDEOS.filter((v) => v.weekNums[0] === 2) },
-    { label: "Bab 3 · Susun Bicara", sub: "Tonton saat mulai bicara ke orang lain.", items: VIDEOS.filter((v) => v.weekNums[0] === 3) },
-    { label: "Lanjutan · Setelah Bab 4", sub: "Simpan untuk setelah fondasimu kuat.", items: VIDEOS.filter((v) => v.weekNums.length === 0) },
-  ];
+  // Satu pemutar YouTube saja yang jalan pada satu waktu, HP tetap ringan.
+  // Video yang bisa diputar di sini SELALU paling atas dengan thumbnail
+  // besar; artikel/reels di bawah sebagai bacaan. (Dulu video terkubur
+  // di bawah teks panjang dan tautan, terasa "tidak bisa dibuka".)
+  const [diputar, setDiputar] = useState<string | null>(null);
+  const yt = VIDEOS.filter((v) => youtubeId(v.url));
+  const bacaan = VIDEOS.filter((v) => !youtubeId(v.url));
   return (
     <div>
-      <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={52} name="Bu Laras · Cara menonton" className="mb-4">
-        {WATCH_TIPS}
+      <SpeechBubble character="bibo" mood="semangat" pose="bicara" avatarSize={48} name="Bibo" className="mb-4">
+        Ketuk gambar videonya, langsung main di sini. Tidak perlu keluar ke YouTube.
       </SpeechBubble>
-      <SpeechBubble character="bibo" mood="senang" pose="bicara" avatarSize={48} name="Bibo" className="mb-5">
-        Bab 4 ke atas tidak ada video baru — fokusnya praktik dan tampil. Tonton ulang video favoritmu, lalu rekam di menu Latihan.
-      </SpeechBubble>
-      {groups.map(
-        (g) =>
-          g.items.length > 0 && (
-            <section key={g.label} className="mb-7" aria-label={g.label}>
-              <div className="mb-3 flex items-center gap-2.5">
-                <CharacterAvatar character="sinta" mood="senang" pose="bicara" size={46} decorative />
-                <div className="min-w-0">
-                  <h3 className="font-display text-xl leading-tight font-black text-[var(--text)]">{g.label}</h3>
-                  <p className="text-sm font-semibold text-[var(--dim)]">{g.sub}</p>
-                </div>
-              </div>
-              <div className="space-y-3">
-                {g.items.map((v) => (
-                  <Card key={v.id}>
-                    <div className="flex items-start gap-3">
-                      <CharacterAvatar character="sinta" mood="bangga" pose="bicara" size={52} decorative />
-                      <span data-speech-bubble="sinta" className="relative min-w-0 flex-1 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2">
-                        <span aria-hidden="true" className="absolute top-4 -left-[7px] h-3 w-3 rotate-45 border-b-2 border-l-2 border-[var(--border)] bg-[var(--surface)]" />
-                        <span className="block text-[11px] font-black tracking-wide text-[#7c4dff] uppercase">Sinta · Tonton ini</span>
-                        <span className="font-display block text-lg leading-tight font-black text-[var(--text)]">{v.title}</span>
-                        <span className="block text-sm font-semibold text-[var(--dim)]">{v.creator} · {v.weeks}</span>
-                      </span>
-                    </div>
-                    <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={44} name="Bu Laras · Yang kamu pelajari" className="mt-3">
-                      {v.learned}
-                    </SpeechBubble>
-                    <SpeechBubble character="tini" mood="semangat" pose="tepuk" avatarSize={44} name="Tini · Tugas setelah nonton" className="mt-2.5">
-                      {v.task}
-                    </SpeechBubble>
-                    {youtubeId(v.url) && (
-                      <div className="mt-3">
-                        <VideoPlayer
-                          url={v.url}
-                          title={v.title}
-                          open={openVideoId === v.id}
-                          onOpenChange={(o) => setOpenVideoId(o ? v.id : null)}
-                        />
-                      </div>
-                    )}
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {!youtubeId(v.url) && (
-                        <a
-                          href={v.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="btn-3d inline-flex items-center gap-2 rounded-2xl border-[#b91c1c] bg-[#e02424] px-5 py-3 font-black tracking-wide text-white uppercase"
-                        >
-                          <Play className="h-5 w-5 fill-white" aria-hidden="true" /> Tonton
-                        </a>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => onPractice(`Tugas video: ${v.title}`)}
-                        className="btn-3d inline-flex items-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 font-black tracking-wide text-white uppercase"
-                      >
-                        <Mic className="h-5 w-5" aria-hidden="true" /> Kerjakan Tugasnya
-                      </button>
-                      {v.articleUrl && (
-                        <a href={v.articleUrl} target="_blank" rel="noreferrer" className="inline-flex items-center px-2 py-3 font-bold text-[var(--accent-text)] underline">
-                          Baca artikelnya
-                        </a>
-                      )}
-                    </div>
-                  </Card>
-                ))}
-              </div>
-            </section>
-          ),
-      )}
+      <section aria-label="Video yang diputar di sini" className="space-y-3">
+        {yt.map((v) => (
+          <Card key={v.id}>
+            <VideoPlayer video={v} active={diputar === v.id} onPlay={() => setDiputar(v.id)} onClose={() => setDiputar(null)} />
+            <h3 className="font-display mt-2.5 text-[18px] leading-tight font-extrabold text-[var(--text)]">{v.title}</h3>
+            <p className="text-[13px] font-bold text-[var(--dim)]">{v.creator} · {v.weeks}</p>
+            <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={40} name="Bu Laras · Yang kamu pelajari" className="mt-2.5">
+              {v.learned}
+            </SpeechBubble>
+            <button type="button" onClick={() => onPractice(`Tugas video: ${v.title}`)} className="btn-3d mt-3 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 font-extrabold tracking-wide text-white uppercase">
+              <Mic className="h-5 w-5" aria-hidden="true" /> Kerjakan Tugasnya
+            </button>
+            <p className="mt-1.5 text-[13px] leading-snug font-semibold text-[var(--dim)]">Tugasnya: {v.task}</p>
+            {v.articleUrl && <a href={v.articleUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex py-2 font-bold text-[var(--accent-text)] underline">Baca artikelnya</a>}
+          </Card>
+        ))}
+      </section>
+
+      <h3 className="font-display mt-7 text-[19px] font-extrabold text-[var(--text)]">Bacaan &amp; tautan lain</h3>
+      <p className="mb-3 text-[13px] font-bold text-[var(--dim)]">Artikel dan reels ini dibuka di situs asalnya, bukan video di dalam aplikasi.</p>
+      <div className="space-y-3">
+        {bacaan.map((v) => (
+          <Card key={v.id}>
+            <h4 className="font-display text-[17px] leading-tight font-extrabold text-[var(--text)]">{v.title}</h4>
+            <p className="text-[13px] font-bold text-[var(--dim)]">{v.creator} · {v.weeks}</p>
+            <p className="mt-1.5 text-[14px] leading-relaxed font-semibold text-[var(--text)]">{v.learned}</p>
+            <p className="mt-1 text-[13px] leading-snug font-semibold text-[var(--dim)]">Tugas setelah membaca: {v.task}</p>
+            {v.articleUrl && <a href={v.articleUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex py-2 font-bold text-[var(--accent-text)] underline">Baca artikelnya</a>}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <a href={v.url} target="_blank" rel="noreferrer" className="btn-3d inline-flex min-h-[46px] items-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface-2)] px-4 py-2.5 font-extrabold text-[var(--text)]">
+                <BookOpen className="h-5 w-5" aria-hidden="true" /> Buka Bacaannya
+              </a>
+              <button type="button" onClick={() => onPractice(`Tugas video: ${v.title}`)} className="btn-3d inline-flex min-h-[46px] items-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-4 py-2.5 font-extrabold text-white">
+                <Mic className="h-5 w-5" aria-hidden="true" /> Latihan
+              </button>
+            </div>
+          </Card>
+        ))}
+      </div>
+      <details className="mt-5 rounded-[20px] border-2 border-[var(--border)] bg-[var(--surface)] p-4">
+        <summary className="font-display cursor-pointer text-[16px] font-extrabold text-[var(--text)]">Cara menonton yang benar (Bu Laras)</summary>
+        <p className="mt-2 text-[14px] leading-relaxed font-semibold text-[var(--text)]">{WATCH_TIPS}</p>
+      </details>
     </div>
   );
 }

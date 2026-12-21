@@ -26,23 +26,23 @@
   --text-3xl--line-height: 36px;
   --text-4xl: 36px;
   --text-4xl--line-height: 40px;
-  --font-display: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-sans: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Baloo 2", "Nunito", system-ui, sans-serif;
+  --font-sans: "Nunito", system-ui, sans-serif;
 }
 
 :root {
   color-scheme: light dark;
-  --bg: #ffffff;
+  --bg: #eef3ff;
   --surface: #ffffff;
-  --surface-2: #f0f4f0;
-  --text: #3c3c3c;
-  --dim: #6f7a72;
-  --border: #e3e8e3;
-  --accent: #46a302;
-  --accent-strong: #357a01;
-  --accent-text: #2f6d01;
+  --surface-2: #e6edfd;
+  --text: #2b3350;
+  --dim: #626d8f;
+  --border: #d7e0f5;
+  --accent: #3b5bdb;
+  --accent-strong: #2b45b0;
+  --accent-text: #2b45b0;
   --on-accent: #ffffff;
-  --accent-soft: #e5f6d8;
+  --accent-soft: #e3ebff;
   --blue: #1cb0f6;
   --blue-dark: #1899d6;
   --blue-soft: #ddf4ff;
@@ -52,7 +52,7 @@
   --amber-soft: #fff3d6;
   --orange: #c77400;
   --record: #d92d20;
-  --radius: 18px;
+  --radius: 20px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
   --space-surface: var(--surface);
@@ -64,17 +64,17 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #131f24;
-    --surface: #1c2b31;
-    --surface-2: #24363e;
-    --text: #f2f7f4;
-    --dim: #a8bcb2;
-    --border: #33474f;
-    --accent: #46a302;
-    --accent-strong: #357a01;
-    --accent-text: #8fe84a;
+    --bg: #141a2e;
+    --surface: #1e2745;
+    --surface-2: #27335a;
+    --text: #eef2ff;
+    --dim: #a9b4d8;
+    --border: #36436e;
+    --accent: #5c7cfa;
+    --accent-strong: #3b5bdb;
+    --accent-text: #a5b8ff;
     --on-accent: #ffffff;
-    --accent-soft: #24401a;
+    --accent-soft: #2a3770;
     --blue-soft: #17394d;
     --amber: #ffc800;
     --amber-soft: #42360f;
@@ -116,12 +116,12 @@ canvas {
 /* Latar game: titik-titik lembut seperti peta permainan, tetap terbaca. */
 .game-bg {
   background-color: var(--bg);
-  background-image: radial-gradient(circle, rgba(88, 204, 2, 0.05) 1.2px, transparent 1.3px);
+  background-image: radial-gradient(circle, rgba(59, 91, 219, 0.07) 1.2px, transparent 1.3px);
   background-size: 28px 28px;
 }
 @media (prefers-color-scheme: dark) {
   .game-bg {
-    background-image: radial-gradient(circle, rgba(143, 232, 74, 0.1) 1.6px, transparent 1.7px);
+    background-image: radial-gradient(circle, rgba(165, 184, 255, 0.1) 1.6px, transparent 1.7px);
   }
 }
 
@@ -144,6 +144,7 @@ h1, h2, h3 { text-wrap: balance; }
 /* Tombol 3D khas game: border bawah tebal, turun 2px saat ditekan.
    Hanya transform — tidak mengubah ukuran, jadi layout tidak bergeser. */
 .btn-3d {
+  font-family: var(--font-display);
   border-bottom-width: 4px;
   border-bottom-style: solid;
   transition: transform 0.08s var(--ease-out), filter 0.08s var(--ease-out);
@@ -205,9 +206,9 @@ button {
 
 /* Node level saat ini: cincin berdenyut pelan (box-shadow saja). */
 @keyframes node-ring {
-  0% { box-shadow: 0 0 0 0 rgba(88, 204, 2, 0.45); }
-  70% { box-shadow: 0 0 0 14px rgba(88, 204, 2, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(88, 204, 2, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(59, 91, 219, 0.45); }
+  70% { box-shadow: 0 0 0 14px rgba(59, 91, 219, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(59, 91, 219, 0); }
 }
 .node-pulse {
   animation: node-ring 2s var(--ease-out) infinite;
@@ -296,7 +297,8 @@ button {
 
 /* Hierarki tipografi & input yang sama di semua halaman. */
 h1, h2, h3 {
-  font-weight: 900;
+  font-family: var(--font-display);
+  font-weight: 800;
 }
 input:not([type="range"], [type="radio"], [type="checkbox"]),
 textarea,
