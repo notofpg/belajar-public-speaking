@@ -138,7 +138,7 @@ function DailyTargetDialog({ game, onClose }: { game: GameState; onClose: () => 
         <SpeechBubble character="bibo" mood="semangat" pose="bicara" avatarSize={48} name="Bibo" className="mt-2">
           {game.todayMet
             ? `Api hari ini sudah menyala, ${game.streak} hari beruntun. Besok kita nyalakan lagi, ya.`
-            : "Capai target menitmu, api hari ini menyala. Kecil tapi tiap hari itu jauh lebih kuat daripada besar sekali lalu berhenti."}
+            : "Satu level praktik sungguhan itu sekitar 15 menit — itu target yang kusarankan. Kecil tapi tiap hari jauh lebih kuat daripada besar sekali lalu berhenti."}
         </SpeechBubble>
 
         <p className="mt-4 text-sm font-extrabold text-[var(--text)]">Berapa menit sehari?</p>

@@ -18,7 +18,7 @@ X,
 } from "lucide-react";
 import { CHAPTERS, LEVELS, TOTAL_LEVELS, chapterOfLevel, levelDef } from "./curriculum";
 import { BOSSES, UNIT_COLORS, computeGame } from "./game";
-import { StartFlow } from "./Level";
+import { StartFlow, levelSteps, readResume } from "./Level";
 import { DailyTargetBar } from "./DailyTarget";
 import { useLiveDaily } from "./daily";
 import { CharacterAvatar, QoriAvatar, SakaAvatar, SpeechBubble } from "./game-ui";
@@ -45,7 +45,7 @@ export function Home({
 }: {
   state: AppState;
   go: (tab: TabId, opts?: GoOpts) => void;
-  onStartLevel: (day: number) => void;
+  onStartLevel: (day: number, step?: number) => void;
 }) {
   const live = useLiveDaily(state);
   const game = useMemo(() => computeGame(state, live), [state, live]);
@@ -103,7 +103,12 @@ export function Home({
       break;
     }
   }
-  const currentChapter = nextDay !== null ? chapterOfLevel(nextDay) : null;
+  // SATU PINTU: tombol utama selalu membawa ke langkah berikutnya yang
+  // tepat — termasuk langkah yang belum selesai di tengah level.
+  // Menu lain tetap ada di bawah, tapi tidak bersaing dengan tombol ini.
+  const resume = readResume();
+  const doorDay = resume?.day ?? nextDay;
+  const currentChapter = doorDay !== null ? chapterOfLevel(doorDay) : null;
 
   // Beranda selalu terbuka dari atas, satu layar rapi seperti Belajar
   // Bahasa Inggris. Peta gunung ada di bawahnya; tombol "Ke levelmu"
@@ -162,21 +167,23 @@ export function Home({
 
       {/* Kartu utama berwarna bab: satu tombol besar, seperti Belajar Bahasa Inggris */}
       <section aria-label="Level berikutnya" className="mt-3">
-        {nextDay !== null && currentChapter ? (() => {
+        {doorDay !== null && currentChapter ? (() => {
           const color = UNIT_COLORS[currentChapter.id - 1]!;
-          const def = levelDef(nextDay);
+          const def = levelDef(doorDay);
           return (
             <div className="relative overflow-hidden rounded-[24px] border-b-[6px] p-4 text-white" style={{ background: color.bg, borderColor: color.dark }}>
               <span aria-hidden="true" className="absolute -top-10 -right-10 h-36 w-36 rounded-full bg-white/15" />
               <div className="relative flex items-start justify-between gap-2">
                 <span className="rounded-full bg-white/25 px-3 py-1 text-[11.5px] font-black tracking-wide uppercase">
-                  Bab {currentChapter.id} · Level {nextDay}/100
+                  Bab {currentChapter.id} · Level {doorDay}/100
                 </span>
                 <span className="flex shrink-0 flex-col items-center"><CharacterAvatar character="kamu" mood="semangat" pose="bicara" size={54} /><span className="text-[11px] font-black text-white">Kamu</span></span>
               </div>
               <h1 className="font-display relative mt-1 text-[25px] leading-[1.08] font-extrabold">{def.title}</h1>
               <p className="relative mt-1 text-[14px] leading-snug font-bold text-white/90">
-                {currentChapter.title} · ±{def.minutes} menit · {def.kind}
+                {resume
+                  ? `Teruskan persis dari terakhir: langkah ${resume.step} dari ${levelSteps(doorDay).length} · ${levelSteps(doorDay)[resume.step - 1]}`
+                  : `${currentChapter.title} · ±${def.minutes} menit · ${def.kind}`}
               </p>
               <div className="relative mt-3 flex items-center gap-2">
                 <div className="h-3 flex-1 overflow-hidden rounded-full bg-black/20" role="progressbar" aria-valuenow={doneCount} aria-valuemax={TOTAL_LEVELS} aria-label={`${doneCount} dari ${TOTAL_LEVELS} level selesai`}>
@@ -186,11 +193,11 @@ export function Home({
               </div>
               <button
                 type="button"
-                onClick={() => onStartLevel(nextDay)}
+                onClick={() => onStartLevel(doorDay, resume?.step ?? 1)}
                 className="btn-3d relative mt-3.5 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-black/20 bg-white px-5 py-3 text-[17px] font-extrabold tracking-wide uppercase"
                 style={{ color: color.dark }}
               >
-                <Play className="h-5 w-5 shrink-0" style={{ fill: color.dark }} aria-hidden="true" /> {doneCount === 0 ? "Mulai Level 1" : `Lanjut Level ${nextDay}`}
+                <Play className="h-5 w-5 shrink-0" style={{ fill: color.dark }} aria-hidden="true" /> {resume ? `Lanjut Level ${doorDay} · ${levelSteps(doorDay)[resume.step - 1]}` : doneCount === 0 ? "Mulai Level 1" : `Lanjut Level ${doorDay}`}
               </button>
               {!assessed && doneCount === 0 && (
                 <button type="button" onClick={() => setShowQuestions(true)} className="relative mt-1 w-full py-1 text-[13px] font-bold text-white underline">
@@ -442,9 +449,10 @@ export function Home({
             </SpeechBubble>
             {selectedLocked ? (
               <SpeechBubble character="raka" mood="grogi" pose="mendengar" avatarSize={44} className="mt-4">
-                Level ini masih terkunci. Selesaikan Level {nextDay ?? selectedDef.level - 1} dulu ya — naik gunung satu langkah sekali jalan.
+                Jalur gurumu masih di Level {nextDay ?? selectedDef.level - 1} — naik gunung satu langkah sekali jalan itu yang tercepat. Tapi kalau kamu memang sudah bisa, level ini tidak dikunci darimu.
               </SpeechBubble>
-            ) : (
+            ) : null}
+            {(
               <button
                 type="button"
                 autoFocus
@@ -454,7 +462,7 @@ export function Home({
                 }}
                 className="btn-3d mt-4 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 text-base font-black tracking-wide text-white uppercase"
               >
-                <Play className="h-5 w-5 fill-white" aria-hidden="true" /> {selectedDone ? "Ulangi Level Ini" : "Mulai Level Ini"}
+                <Play className="h-5 w-5 fill-white" aria-hidden="true" /> {selectedDone ? "Ulangi Level Ini" : selectedLocked ? "Sudah Bisa? Coba Level Ini" : "Mulai Level Ini"}
               </button>
             )}
           </div>

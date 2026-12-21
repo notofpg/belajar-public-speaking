@@ -68,7 +68,7 @@ const emptyStore = (): Store => ({
   profile: null, lessons: {}, days: {}, ladder: {}, checklist: {},
   missions: {}, sessions: [], evaluations: [], drafts: [], chat: [],
   chatTotalUser: 0, aiMode: "bawaan", activeKey: "", nextId: 1,
-  dailyTargetMinutes: 30, dailyDays: {},
+  dailyTargetMinutes: 15, dailyDays: {},
 });
 
 function loadStore(): Store {
@@ -267,6 +267,9 @@ export const api = {
       days: Object.entries(s.days).map(([day, v]) => ({
         day: Number(day), done: v.done,
         anxietyBefore: v.anxietyBefore, anxietyAfter: v.anxietyAfter,
+        // Sama seperti server Space: waktu level selesai, untuk
+        // pengulangan terjadwal. Progres lama memakai waktu simpanannya.
+        done_at: v.done ? (v.at ?? null) : null,
       })),
       ladder: Object.entries(s.ladder).map(([rung, v]) => ({
         rung: Number(rung), done: v.done, anxiety: v.anxiety,
@@ -287,7 +290,7 @@ export const api = {
         chat: s.chat.filter((m) => m.role === "user").map((m) => m.created_at),
       },
       daily: {
-        targetMinutes: s.dailyTargetMinutes || 30,
+        targetMinutes: s.dailyTargetMinutes || 15,
         days: Object.entries(s.dailyDays ?? {})
           .map(([date, v]) => ({ date, seconds: v.seconds, targetMinutes: v.targetMinutes }))
           .sort((a, b) => a.date.localeCompare(b.date)),
@@ -549,7 +552,7 @@ export const api = {
   },
   async addActiveTime(args: { date: string; seconds: number }) {
     const s = loadStore();
-    const row = s.dailyDays[args.date] ?? { seconds: 0, targetMinutes: s.dailyTargetMinutes || 30 };
+    const row = s.dailyDays[args.date] ?? { seconds: 0, targetMinutes: s.dailyTargetMinutes || 15 };
     row.seconds = Math.min(86400, row.seconds + Math.max(0, Math.min(900, Math.floor(args.seconds))));
     s.dailyDays[args.date] = row;
     saveStore(s);
@@ -569,7 +572,7 @@ export const api = {
     for (const sess of s.sessions) await mediaDelete(sess.id);
     const fresh = emptyStore();
     fresh.aiMode = s.aiMode; fresh.activeKey = s.activeKey;
-    fresh.dailyTargetMinutes = s.dailyTargetMinutes || 30;
+    fresh.dailyTargetMinutes = s.dailyTargetMinutes || 15;
     saveStore(fresh); return ok;
   },
   async clearChat(_args: Record<string, never>) {

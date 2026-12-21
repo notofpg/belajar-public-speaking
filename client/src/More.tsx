@@ -363,7 +363,7 @@ function HelpCard() {
         <ol className="list-decimal space-y-1.5 pl-5 font-semibold text-[var(--text)]">
           <li>Buka menu <strong>Belajar</strong> di bawah — itu peta gunung 100 levelmu.</li>
           <li>Tekan tombol hijau besar <strong>LANJUT NAIK</strong>.</li>
-          <li>Ikuti 6 langkahnya: Tujuan, Materi, Contoh, Sesi Latihan, Nilai Diri, Selesai.</li>
+          <li>Ikuti langkahnya satu per layar: Tujuan, Teknik singkat, Video bab bila ada, Contoh, Bicara (rekam), Cek Paham, Umpan Balik, Selesai. Membacanya sebentar, bicaranya yang lama.</li>
           <li>Selesai, kamu dapat XP dan bintang, lalu naik satu level di gunung.</li>
           <li>Besok, lanjut level berikutnya. Satu level sehari sudah bagus.</li>
         </ol>

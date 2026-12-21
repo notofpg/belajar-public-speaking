@@ -21,7 +21,7 @@ import { Learn, MateriHub } from "./Learn";
 import { Rencana, type RencanaView } from "./Rencana";
 import { Studio } from "./Studio";
 import { Chat } from "./Chat";
-import { GuidedLevel } from "./Level";
+import { GuidedLevel, RESUME_KEY, levelSteps } from "./Level";
 import { Saya, type SayaView } from "./Saya";
 import { Pengaturan } from "./More";
 import { computeGame, levelForXp, nextStep } from "./game";
@@ -115,9 +115,9 @@ export function App() {
     requestAnimationFrame(scrollTop);
   }, []);
 
-  const startLevel = useCallback((day: number) => {
+  const startLevel = useCallback((day: number, step = 1) => {
     setLevelDay(day);
-    setLevelStep(1);
+    setLevelStep(step);
     setTab("main");
     requestAnimationFrame(scrollTop);
   }, []);
@@ -195,6 +195,18 @@ export function App() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [celebration, pendingTab]);
+
+  // Satu pintu: simpan langkah yang sedang berjalan di tengah level,
+  // hapus begitu levelnya selesai. Tombol utama Beranda membacanya.
+  useEffect(() => {
+    try {
+      if (levelDay === null) return;
+      if (levelStep >= levelSteps(levelDay).length) window.localStorage.removeItem(RESUME_KEY);
+      else if (levelStep > 1) window.localStorage.setItem(RESUME_KEY, JSON.stringify({ day: levelDay, step: levelStep }));
+    } catch {
+      /* abaikan */
+    }
+  }, [levelDay, levelStep]);
 
   useEffect(() => {
     // Semua layar terbuka dari atas, rapi satu layar (tidak ada auto-scroll).
