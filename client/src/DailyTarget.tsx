@@ -114,7 +114,7 @@ function DailyTargetDialog({ game, onClose }: { game: GameState; onClose: () => 
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 pb-safe sm:items-center"
+      className="modal-bottom-safe fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-label="Target harian"

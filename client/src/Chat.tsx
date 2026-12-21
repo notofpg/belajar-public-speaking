@@ -174,10 +174,10 @@ export function Chat({
                 : ""),
         }
       : lastPath === "server"
-        ? { dot: "#58cc02", label: "Status: AI bawaan server (tanpa key) — jawaban terakhir berhasil dari server" }
+        ? { dot: "#58cc02", label: "AI bawaan server · terhubung" }
         : lastPath === "lokal"
-          ? { dot: "#ff9600", label: "Status: panduan lokal tanpa AI — AI server tidak terhubung pada jawaban terakhir" }
-          : { dot: "var(--dim)", label: "Status: tanpa key — ketersediaan AI server dicek saat pesan pertamamu terkirim" };
+          ? { dot: "#ff9600", label: "Panduan lokal · AI tidak terhubung" }
+          : { dot: "var(--dim)", label: "Tanpa key · AI dicek saat pesan pertama" };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -186,7 +186,7 @@ export function Chat({
         <div className="min-w-0 flex-1">
           <h1 className="font-display page-title text-[var(--text)]">Guru AI</h1>
           <p className="body-dim mt-0.5">
-            Gurumu tahu levelmu. Pilih satu mode, atau tulis sendiri.{" "}
+            Bu Laras tahu levelmu.{" "}
             <button type="button" onClick={goSettings} className="min-h-0 py-0 font-semibold text-[var(--accent-text)] underline">
               API key
             </button>

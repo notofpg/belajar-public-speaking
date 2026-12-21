@@ -32,6 +32,26 @@ import type { TabId } from "./types";
 
 setFailureNoticeText((_error, message) => `Ups, ada yang gagal: ${message}. Coba lagi sebentar lagi.`);
 
+/* Beda runtime Muse vs website luar, ditandai sekali di <html>.
+   Muse menyuntikkan --bottom-padding/--header-height (bilah host) dan
+   menjalankan aplikasi di dalam bingkainya; website luar berjalan
+   sebagai halaman atas tanpa variabel itu. theme.css memakai tanda ini
+   untuk --bottom-safe: ekstra hanya di Muse HP, 0px di website. */
+function tandaiRuntime() {
+  try {
+    const root = document.documentElement;
+    const gaya = window.getComputedStyle(root);
+    const adaBilahHost = ["--bottom-padding", "--header-height"].some(
+      (nama) => gaya.getPropertyValue(nama).trim() !== "",
+    );
+    root.dataset.runtime = adaBilahHost || window.parent !== window ? "muse" : "web";
+  } catch {
+    /* biarkan bawaan: tanpa tanda = jarak bawah normal */
+  }
+}
+tandaiRuntime();
+window.addEventListener("load", tandaiRuntime, { once: true });
+
 // Lima menu bawah, masing-masing satu tugas yang jelas:
 // Belajar = peta gunung 100 level, Materi = pelajaran+video+bacaan,
 // Latihan = sesi rekam, Guru AI = guru pribadi, Profil = progres+pengaturan.
@@ -239,7 +259,7 @@ export function App() {
       <SafeAreaTopScrim backgroundColor="var(--bg)" />
       <OneScreen maxWidth="100%" className="game-bg">
         <header className="w-full shrink-0">
-          <div className="mx-auto flex min-h-[56px] w-full max-w-xl items-center justify-between gap-2 px-4 pt-2 pb-1">
+          <div className="mx-auto flex min-h-[50px] w-full max-w-xl items-center justify-between gap-2 px-4 pt-1.5 pb-0.5">
             {game ? (
               <>
                 <div className="flex min-w-0 items-center gap-1.5 text-sm font-black" aria-label="Ringkasan progresmu">
@@ -305,7 +325,7 @@ export function App() {
         </header>
 
         <OneScreen.Fill scroll={!isChat} id="bicara-scroll" className="w-full">
-          <main className={`mx-auto flex min-h-full w-full min-w-0 max-w-xl flex-col px-4 pt-2 ${isChat ? "h-full pb-3" : "pb-8"}`}>
+          <main className={`mx-auto flex min-h-full w-full min-w-0 max-w-xl flex-col px-4 pt-2 ${isChat ? "h-full pb-3" : "scroll-bottom-safe"}`}>
             {state.isPending && (
               <div className="flex flex-1 flex-col items-center justify-center py-16 text-center" role="status">
                 <Mascot size={80} mood="berpikir" />
@@ -439,7 +459,7 @@ export function App() {
 
         {celebration && (
           <div
-            className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 pb-safe sm:items-center"
+            className="modal-bottom-safe fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 sm:items-center"
             role="dialog"
             aria-modal="true"
             aria-label={celebration.levelUp ? `Naik ke level pemain ${celebration.level}` : "Level selesai"}
@@ -490,7 +510,7 @@ export function App() {
 
         {targetCelebration && game && (
           <div
-            className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 pb-safe sm:items-center"
+            className="modal-bottom-safe fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 sm:items-center"
             role="dialog"
             aria-modal="true"
             aria-label="Target harian tercapai"
@@ -523,7 +543,7 @@ export function App() {
 
         {pendingTab && (
           <div
-            className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 pb-safe sm:items-center"
+            className="modal-bottom-safe fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 sm:items-center"
             role="alertdialog"
             aria-modal="true"
             aria-label="Rekaman sedang berjalan"
@@ -557,7 +577,7 @@ export function App() {
           </div>
         )}
 
-        <nav className="w-full shrink-0 border-t-2 border-[var(--border)] bg-[var(--surface)] pb-safe" aria-label="Navigasi utama Belajar Public Speaking">
+        <nav className="bottom-nav-safe w-full shrink-0 border-t-2 border-[var(--border)] bg-[var(--surface)]" aria-label="Navigasi utama Belajar Public Speaking">
           <div className="mx-auto grid w-full max-w-2xl grid-cols-5 px-1">
             {TABS.map(({ id, label, Icon }) => {
               const active =

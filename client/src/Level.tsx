@@ -35,7 +35,7 @@ function BigButton({
       data-sound={sound}
       onClick={onClick}
       disabled={disabled}
-      className={`btn-3d flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-base font-black tracking-wide uppercase disabled:opacity-60 ${
+      className={`btn-3d sticky-action-safe flex min-h-[54px] w-full shadow-[0_6px_16px_rgba(43,51,80,0.18)] items-center justify-center gap-2 rounded-2xl px-5 py-3 text-base font-black tracking-wide uppercase disabled:opacity-60 ${
         tone === "green"
           ? "border-[var(--accent-strong)] bg-[var(--accent)] text-white"
           : "border-[var(--border)] bg-[var(--surface-2)] text-[var(--text)]"
@@ -586,10 +586,10 @@ export function GuidedLevel({
         </div>
         <span className="shrink-0 text-sm font-black text-[var(--dim)]">{cur}/{totalSteps}</span>
       </div>
-      <p className="mt-2 text-[13px] font-extrabold text-[var(--accent-text)]">
-        Pertemuan {day} · {chapter.title} · Langkah {cur} dari {totalSteps} · {stepName}
+      <p className="mt-2.5 text-[12px] font-black tracking-wide text-[var(--accent-text)] uppercase">
+        Pertemuan {day} · {stepName}
       </p>
-      <h1 className="font-display text-[24px] leading-tight font-black text-[var(--text)]">{def.title}</h1>
+      <h1 className="font-display text-[22px] leading-tight font-black text-[var(--text)]">{def.title}</h1>
 
       <div className="pop-in mt-3" key={stepName}>
         {stepName === "Tujuan" && (
@@ -598,8 +598,7 @@ export function GuidedLevel({
               <span className="text-[17px] leading-relaxed">{def.goal}</span>
             </SpeechBubble>
             <p className="mt-3 rounded-2xl bg-[var(--surface-2)] px-3.5 py-2.5 text-[13.5px] leading-snug font-bold text-[var(--text)]">
-              Urutannya: materi singkat{video ? ", video" : ""}, contoh, coba ucapkan sekitar {formatDurasi(def.targetSeconds)}, satu soal, selesai.
-              Pelajaran ini tanpa rekam dan tanpa kirim apa pun — rekam sungguhan ada di Ruang Latihan, sekali per mata kuliah.
+              Materi singkat{video ? ", video" : ""}, contoh, coba ucapkan, satu soal. Tanpa rekam, tanpa kirim apa pun.
             </p>
             <div className="mt-4 space-y-2">
               <BigButton onClick={() => setStep(cur + 1)}>Mulai</BigButton>

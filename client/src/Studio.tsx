@@ -4,7 +4,7 @@ import { ChevronDown, Dices, Mic, NotebookPen, Presentation, Sparkles, Square, V
 import { api } from "./api";
 import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
 import type { Actions } from "../../server/src/actions";
-import { TOTAL_TOPICS, TWISTERS, randomTopic } from "./content";
+import { TWISTERS, randomTopic } from "./content";
 import { chapterOfLevel, countFillers, levelDef } from "./curriculum";
 import { LATIHAN_REKAM, latihanRekamOf } from "./kuliah";
 import { sessionXp } from "./game";
@@ -110,6 +110,7 @@ export function Studio({
   const [showWarmup, setShowWarmup] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
   const [showTypes, setShowTypes] = useState(false);
+  const [showCustom, setShowCustom] = useState(false);
   const [twister, setTwister] = useState(TWISTERS[0]!);
 
   // Rekaman berjalan
@@ -128,13 +129,15 @@ export function Studio({
   const [speechNote, setSpeechNote] = useState("");
 
   // Hasil rekaman
-  const [blob, setBlob] = useState<Blob | null>(null);
+  const [blobState, setBlob] = useState<Blob | null>(null);
   const [blobUrl, setBlobUrl] = useState("");
-  const [mime, setMime] = useState("");
-  const [duration, setDuration] = useState(0);
-  const [transcript, setTranscript] = useState("");
+  const [mimeState, setMime] = useState("");
+  const [durationState, setDuration] = useState(0);
+  const [transcriptState, setTranscript] = useState("");
 
   // Penilaian mandiri
+  const duration = durationState;
+  const transcript = transcriptState;
   const [savedId, setSavedId] = useState<number | null>(null);
   const [evaluation, setEvaluation] = useState<EvaluationItem | null>(null);
   const [saveError, setSaveError] = useState("");
@@ -295,7 +298,7 @@ export function Studio({
       }, 50);
     } catch {
       setError(
-        "Izin kamera/mikrofon ditolak atau perangkat tidak ditemukan. Izinkan akses kamera & mikrofon untuk Belajar Public Speaking di pengaturan peramban, lalu coba lagi. Tanpa rekaman pun latihanmu tetap bisa dicatat lewat formulir “Catat Sesi Tanpa Rekaman” di halaman ini.",
+        "Kamera/mikrofon belum diizinkan. Izinkan di pengaturan peramban, lalu coba lagi.",
       );
     }
   }
@@ -321,13 +324,21 @@ export function Studio({
     setMime(type);
     if (blobUrl) URL.revokeObjectURL(blobUrl);
     setBlobUrl(URL.createObjectURL(b));
-    setDuration(elapsedRef.current);
-    setTranscript(finalTranscriptRef.current.trim() || liveTranscript.trim());
+    const dur = elapsedRef.current;
+    const tr = finalTranscriptRef.current.trim() || liveTranscript.trim();
+    setDuration(dur);
+    setTranscript(tr);
     setPhase("review");
+    // Berhenti = langsung simpan. Tidak ada bintang, tegang, atau isian.
+    saveSession.mutate({ blob: b, mime: type, duration: dur, transcript: tr });
   }
 
   const saveSession = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (given?: { blob: Blob; mime: string; duration: number; transcript: string }) => {
+      const blob = given?.blob ?? blobState;
+      const mime = given?.mime ?? mimeState;
+      const duration = given?.duration ?? durationState;
+      const transcript = given?.transcript ?? transcriptState;
       let media: { dataBase64: string; mimeType: string } | undefined;
       let mediaSkipped = false;
       if (blob) {
@@ -449,36 +460,11 @@ export function Studio({
     <div>
       {!initialTopic && <PageHeader
         title="Ruang Latihan"
-        sub="Tempat rekam sungguhan — sekali per mata kuliah, bukan tiap pelajaran. Tanpa bintang, tanpa isian tegang."
+        sub="Rekam, berhenti, langsung tersimpan. Tanpa bintang, tanpa isian."
         character="raka"
         mood="semangat"
         guideName="Raka · Teman latihanmu"
       />}
-      {phase === "setup" && !initialTopic && (
-        <section aria-label="Latihan rekam mata kuliah ini" className="mb-4 rounded-[20px] border-2 border-[var(--accent)] bg-[var(--accent-soft)] p-4">
-          <p className="text-[11.5px] font-black tracking-wide text-[var(--accent-text)] uppercase">
-            Jeda rekam · {currentChapter.title}{jedaSudah ? " · sudah pernah" : ""}
-          </p>
-          <h2 className="font-display mt-1 text-[18px] leading-tight font-black text-[var(--text)]">{jeda.title}</h2>
-          <p className="mt-1 text-[13.5px] leading-relaxed font-semibold text-[var(--text)]">{jeda.desc}</p>
-          <button
-            type="button"
-            onClick={() => {
-              setTopic(jeda.topic);
-              setTarget(jeda.seconds);
-              setMode(jeda.mode);
-              setSessionType("jeda");
-              window.setTimeout(() => document.getElementById("mulai-rekam")?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
-            }}
-            className="btn-3d mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 font-black text-white"
-          >
-            <Mic className="h-5 w-5" aria-hidden="true" /> Pakai Latihan Ini · {jeda.mode === "video" ? "Video" : "Suara"} {Math.max(1, Math.round(jeda.seconds / 60))} Menit
-          </button>
-          <p className="mt-2 text-center text-[12.5px] font-bold text-[var(--dim)]">
-            Boleh kapan saja, boleh dilewati. Pelajaranmu jalan terus tanpa ini.
-          </p>
-        </section>
-      )}
       {phase === "setup" && showTypes && (
         <section aria-label="Pilih jenis sesi latihan" className="mb-4">
           <h2 className="font-display section-title text-[var(--text)]">Pilih jenis sesi latihan</h2>
@@ -546,33 +532,24 @@ export function Studio({
       })()}
       {phase === "setup" && (
         <>
-          <Card>
-            {initialTopic ? (
-              <p className="text-[13px] font-extrabold text-[var(--dim)]">{topic} · {mode === "video" ? "video, HP setinggi mata" : "suara saja, wajah tidak terlihat"}</p>
-            ) : (<>
-            <label htmlFor="topik-latihan" className="block text-sm font-semibold text-[var(--text)]">
-              Topik latihan
-            </label>
-            <div className="mt-1.5 flex gap-2">
-              <input
-                {...FIELDS.logSession.topic}
-                id="topik-latihan"
-                value={topic}
-                onChange={(e) => setTopic(e.target.value)}
-                placeholder="Tulis topikmu di sini"
-                className="min-w-0 flex-1 rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
-              />
-              <button
-                type="button"
-                onClick={() => setTopic(randomTopic(topic))}
-                className="flex shrink-0 items-center gap-1.5 rounded-xl bg-[var(--surface-2)] px-3.5 py-2 text-sm font-semibold text-[var(--text)]"
-                aria-label="Pilih topik acak"
-              >
-                <Dices className="h-4 w-4" aria-hidden="true" /> Acak
+          <Card className="text-center">
+            <p className="text-[11.5px] font-black tracking-wide text-[var(--accent-text)] uppercase">Tema latihanmu</p>
+            <p className="font-display mx-auto mt-2 max-w-md text-[21px] leading-snug font-black break-words text-[var(--text)]">{topic.trim() || "Belum ada tema — ketuk Acak Lagi"}</p>
+            <p className="mt-2 text-[13px] font-bold text-[var(--dim)]">{mode === "video" ? "Rekam video" : "Rekam suara"} · target {target < 60 ? `${target} detik` : `${Math.round(target / 60)} menit`}</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => { setTopic(randomTopic(topic)); setShowCustom(false); }} className="btn-3d flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-[14px] font-black text-[var(--text)]">
+                <Dices className="h-5 w-5" aria-hidden="true" /> Acak Lagi
+              </button>
+              <button type="button" aria-expanded={showCustom} onClick={() => setShowCustom((v) => !v)} className="btn-3d flex min-h-[48px] items-center justify-center rounded-2xl border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-[14px] font-black text-[var(--text)]">
+                Tulis Sendiri
               </button>
             </div>
-            <p className="mt-1.5 text-xs font-semibold text-[var(--dim)]">Bank {TOTAL_TOPICS} topik latihan. Ketuk Acak untuk topik baru, atau tulis topikmu sendiri.</p>
-            </>)}
+            {showCustom && (
+              <div className="mt-3 text-left">
+                <label htmlFor="topik-latihan" className="block text-sm font-bold text-[var(--text)]">Tema tulisanmu</label>
+                <textarea {...FIELDS.logSession.topic} id="topik-latihan" value={topic} onChange={(e) => setTopic(e.target.value)} rows={2} placeholder="Tulis tema latihanmu di sini" className="mt-1.5 w-full rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]" />
+              </div>
+            )}
 
             {error && (
               <p role="alert" className="mt-4 rounded-xl bg-[var(--amber-soft)] p-3 text-sm text-[var(--text)]">
@@ -586,21 +563,19 @@ export function Studio({
               id="mulai-rekam"
               data-sound="none"
               onClick={startRecording}
-              className="btn-3d border-[#d92d20] mt-4 flex min-h-[64px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--record)] px-6 py-3 text-base font-black text-white uppercase tracking-wide"
+              className="btn-3d sticky-action-safe border-[#d92d20] mt-4 flex min-h-[64px] shadow-[0_6px_16px_rgba(43,51,80,0.18)] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--record)] px-6 py-3 text-base font-black text-white uppercase tracking-wide"
             >
               <span className="inline-block h-3 w-3 rounded-full bg-white" aria-hidden="true" />
               Mulai Rekam
             </button>
-            <p className="mt-2 text-center text-xs text-[var(--dim)]">
-              Berdiri, letakkan HP setinggi mata, dan bicara dengan suara keras — bukan membaca dalam hati.
-            </p>
+            <p className="mt-2 text-center text-[12.5px] font-semibold text-[var(--dim)]">Bicara keras saja. Berhenti, rekaman langsung tersimpan.</p>
             <button
               type="button"
               onClick={() => setShowOptions((v) => !v)}
               aria-expanded={showOptions}
               className="mt-3 flex w-full items-center justify-center gap-1.5 py-2 font-bold text-[var(--dim)] underline"
             >
-              Pengaturan lain (video atau suara, durasi) — boleh dilewati
+              Video / suara & durasi
               <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${showOptions ? "rotate-180" : ""}`} />
             </button>
             {showOptions && (
@@ -651,6 +626,31 @@ export function Studio({
             )}
           </Card>
 
+      {phase === "setup" && !initialTopic && (
+        <section aria-label="Latihan rekam mata kuliah ini" className="mt-3 rounded-[20px] border-2 border-[var(--accent)] bg-[var(--accent-soft)] p-4">
+          <p className="text-[11.5px] font-black tracking-wide text-[var(--accent-text)] uppercase">
+            Jeda rekam · {currentChapter.title}{jedaSudah ? " · sudah pernah" : ""}
+          </p>
+          <h2 className="font-display mt-1 text-[18px] leading-tight font-black text-[var(--text)]">{jeda.title}</h2>
+          <p className="mt-1 text-[13.5px] leading-relaxed font-semibold text-[var(--text)]">{jeda.desc}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setTopic(jeda.topic);
+              setTarget(jeda.seconds);
+              setMode(jeda.mode);
+              setSessionType("jeda");
+              document.getElementById("bicara-scroll")?.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="btn-3d mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 font-black text-white"
+          >
+            <Mic className="h-5 w-5" aria-hidden="true" /> Jadikan Tema Latihan Ini
+          </button>
+          <p className="mt-2 text-center text-[12.5px] font-bold text-[var(--dim)]">
+            Boleh kapan saja, boleh dilewati. Pelajaranmu jalan terus tanpa ini.
+          </p>
+        </section>
+      )}
           {!showTypes && (
             <button type="button" onClick={() => setShowTypes(true)} className="mt-3 w-full py-2 font-bold text-[var(--accent-text)] underline">
               Latihan lain: video, dadakan, cerita, presentasi
@@ -819,10 +819,10 @@ export function Studio({
               )}
             </p>
           </div>
-          <p className="mt-1 text-sm text-[var(--dim)]">Topik: {topic}</p>
+          <p className="font-display mt-2 text-center text-[18px] leading-snug font-black break-words text-[var(--text)]">{topic}</p>
           <AudienceRow size={42} caption="Penontonmu mendengarkan: Tini, Nadia, Pak Dedi & Raka." className="mt-2" />
           {mode === "video" ? (
-            <video ref={videoRef} autoPlay muted playsInline className="mt-3 aspect-[3/4] w-full rounded-xl bg-black object-cover sm:aspect-video" aria-label="Pratinjau kamera" />
+            <video ref={videoRef} autoPlay muted playsInline className="mt-3 aspect-[4/3] w-full max-h-[300px] rounded-xl bg-black object-cover sm:aspect-video" aria-label="Pratinjau kamera" />
           ) : (
             <div className="mt-3 flex flex-col items-center justify-center gap-1 rounded-xl bg-[var(--surface-2)] px-6 py-4">
               <CharacterAvatar character="raka" mood="semangat" pose="bicara" size={72} decorative />
@@ -848,9 +848,9 @@ export function Studio({
             type="button"
             data-sound="none"
             onClick={stopRecording}
-            className="btn-3d border-[var(--border)] mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--text)] px-6 py-3.5 text-base font-extrabold text-[var(--bg)] uppercase tracking-wide"
+            className="btn-3d sticky-action-safe border-[var(--border)] mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--text)] shadow-[0_6px_16px_rgba(43,51,80,0.18)] px-6 py-3.5 text-base font-extrabold text-[var(--bg)] uppercase tracking-wide"
           >
-            <Square className="h-4 w-4 fill-current" aria-hidden="true" /> Selesai &amp; Lihat Hasil
+            <Square className="h-4 w-4 fill-current" aria-hidden="true" /> Selesai — Simpan
           </button>
           <SpeechBubble character="laras" mood="senang" pose="mendengar" avatarSize={44} name="Bu Laras · Ingat" className="mt-3">
             Saat ingin berkata “eee”, diam saja 2 detik. Diam terdengar percaya diri.
@@ -892,17 +892,11 @@ export function Studio({
                     {saveError}
                   </p>
                 )}
-                <button
-                  type="button"
-                  onClick={() => saveSession.mutate()}
-                  disabled={saveSession.isPending}
-                  className="btn-3d border-[var(--accent-strong)] mt-4 w-full rounded-2xl bg-[var(--accent)] px-6 py-4 text-base font-extrabold text-[var(--on-accent)] disabled:opacity-60 uppercase tracking-wide"
-                >
-                  {saveSession.isPending ? "Menyimpan…" : `Simpan Rekaman · +${sessionXp(duration)} XP`}
-                </button>
-                <p className="mt-2 text-center text-[12.5px] font-bold text-[var(--dim)]">
-                  Itu saja. Tidak ada bintang, tidak ada isian tegang, tidak ada yang harus dikirim ke mana-mana.
-                </p>
+                {saveSession.isPending ? (
+                  <p role="status" className="mt-4 rounded-2xl bg-[var(--accent-soft)] px-4 py-3.5 text-center text-[15px] font-black text-[var(--accent-text)]">Menyimpan rekamanmu…</p>
+                ) : (
+                  <button type="button" onClick={() => saveSession.mutate(undefined)} className="btn-3d sticky-action-safe border-[var(--accent-strong)] mt-4 w-full rounded-2xl bg-[var(--accent)] px-6 py-4 shadow-[0_6px_16px_rgba(43,51,80,0.18)] text-base font-extrabold text-[var(--on-accent)] uppercase tracking-wide">Simpan Rekaman</button>
+                )}
                 <button type="button" onClick={resetAll} className="mt-1 w-full py-2 font-bold text-[var(--dim)] underline">
                   Buang, rekam ulang
                 </button>
@@ -952,9 +946,9 @@ export function Studio({
                     <span className="font-display section-title block">Mau dinilai?</span>
                     <span className="block text-sm font-semibold text-[var(--dim)]">Opsional. Aku menilai dari transkrip dan metrik sesimu. Rekamanmu sudah tersimpan apa pun hasilnya — kalau AI sedang tidak bisa, tidak ada yang hilang.</span>
                   </SpeechBubble>
-                  <label htmlFor="transkrip" className="mt-3 block text-sm font-semibold text-[var(--text)]">
-                    Transkrip bicaramu (opsional)
-                  </label>
+                  <details className="mt-3">
+                  <summary className="cursor-pointer text-sm font-bold text-[var(--dim)]">Transkrip (opsional, boleh dilewati)</summary>
+                  <label htmlFor="transkrip" className="sr-only">Transkrip bicaramu</label>
                   <textarea
                     {...FIELDS.logSession.transcript}
                     id="transkrip"
@@ -964,6 +958,7 @@ export function Studio({
                     placeholder="Transkrip otomatis muncul di sini bila perangkatmu mendukung. Bila kosong, boleh diketik ringkasannya — atau kosongkan saja, AI menilai dari durasi dan tempomu."
                     className="mt-1.5 w-full rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]"
                   />
+                  </details>
                   <button
                     type="button"
                     onClick={() => evaluate.mutate()}

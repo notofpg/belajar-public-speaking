@@ -317,8 +317,7 @@ function Lessons({ state, onPractice, initialLessonId, onAskTeacher }: { state: 
       {nextLesson ? (
         <div className="game-card mb-3 flex items-center gap-3 p-3.5">
           <CharacterAvatar character="bibo" mood="semangat" pose="bicara" size={44} decorative />
-          <span data-speech-bubble="bibo" className="relative min-w-0 flex-1 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2">
-            <span aria-hidden="true" className="absolute top-4 -left-[7px] h-3 w-3 rotate-45 border-b-2 border-l-2 border-[var(--border)] bg-[var(--surface)]" />
+          <span className="min-w-0 flex-1">
             <span className="block text-[11px] font-black tracking-wide text-[#3b5bdb] uppercase">Bibo · Berikutnya</span>
             <span className="block text-[15px] leading-snug font-extrabold text-[var(--text)]">{nextLesson.title}</span>
           </span>
@@ -456,7 +455,7 @@ function LessonCard({
           </span>
           <span className="flex flex-wrap items-center gap-2 text-xs text-[var(--dim)]">
             Sekitar {lesson.minutes} menit membaca
-            <Stars value={done ? 3 : 0} size="h-3.5 w-3.5" />
+            {done && <Stars value={3} size="h-3.5 w-3.5" />}
             <span className="rounded-full bg-[#ddf4ff] px-2 py-0.5 font-extrabold text-[#0f7fb8]">+{XP.lesson} XP</span>
           </span>
         </span>

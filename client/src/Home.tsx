@@ -76,15 +76,11 @@ export function Home({
 
   return (
     <div className="w-full">
-      <div className="flex items-start gap-2">
-        <div className="flex shrink-0 flex-col items-center">
-          <CharacterAvatar character="bibo" mood="semangat" pose="bicara" size={64} decorative />
-          <span className="text-[12px] font-black text-[var(--dim)]">Bibo</span>
-        </div>
-        <div className="relative min-w-0 flex-1 rounded-[20px] border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-2.5">
-          <span aria-hidden="true" className="absolute top-6 -left-[7px] h-3 w-3 rotate-45 border-b-2 border-l-2 border-[var(--border)] bg-[var(--surface)]" />
-          <p className="font-display text-[17px] leading-tight font-extrabold text-[var(--text)]">Kuliah komunikasi, satu pertemuan sehari.</p>
-          <p className="mt-0.5 text-[13px] leading-snug font-semibold text-[var(--dim)]">Dari berani beli kuota di warung, sampai sales mobil dan panggung. Ketuk tombol besar, itu saja.</p>
+      <div className="flex items-center gap-3">
+        <CharacterAvatar character="bibo" mood="semangat" size={48} decorative />
+        <div className="min-w-0">
+          <p className="font-display text-[19px] leading-tight font-black text-[var(--text)]">Halo! Satu pertemuan hari ini.</p>
+          <p className="text-[13px] font-semibold text-[var(--dim)]">Bibo menemanimu dari warung sampai panggung.</p>
         </div>
       </div>
 
@@ -95,22 +91,16 @@ export function Home({
           return (
             <div className="relative overflow-hidden rounded-[24px] border-b-[6px] p-4 text-white" style={{ background: color.bg, borderColor: color.dark }}>
               <span aria-hidden="true" className="absolute -top-10 -right-10 h-36 w-36 rounded-full bg-white/15" />
-              <div className="relative flex items-start justify-between gap-2">
-                <span className="rounded-full bg-white/25 px-3 py-1 text-[11.5px] font-black tracking-wide uppercase">
-                  Semester {mk.semester} · {mk.kode} {mk.title}
-                </span>
-                <span className="flex shrink-0 flex-col items-center">
-                  <CharacterAvatar character="kamu" mood="semangat" pose="bicara" size={48} />
-                  <span className="text-[11px] font-black text-white">Kamu</span>
-                </span>
-              </div>
-              <h1 className="font-display relative mt-1 text-[24px] leading-[1.08] font-extrabold">
+              <span className="relative inline-block rounded-full bg-white/25 px-3 py-1 text-[11.5px] font-black tracking-wide uppercase">
+                Semester {mk.semester} · {mk.kode}
+              </span>
+              <h1 className="font-display relative mt-2 text-[23px] leading-[1.12] font-extrabold">
                 Pertemuan {doorDay}: {def.title}
               </h1>
               <p className="relative mt-1 text-[13.5px] leading-snug font-bold text-white/90">
                 {resume
                   ? `Teruskan persis dari terakhir: ${levelSteps(doorDay)[resume.step - 1]} (langkah ${resume.step}/${levelSteps(doorDay).length})`
-                  : `±${def.minutes} menit · sesudah mata kuliah ini kamu bisa: ${mk.kemampuan.toLowerCase()}`}
+                  : `${mk.title} · ±${def.minutes} menit · bisa ${mk.kemampuan.toLowerCase()}`}
               </p>
               <div className="relative mt-3 flex items-center gap-2">
                 <div className="h-3 flex-1 overflow-hidden rounded-full bg-black/20" role="progressbar" aria-valuenow={doneCount} aria-valuemax={TOTAL_LEVELS} aria-label={`${doneCount} dari ${TOTAL_LEVELS} pertemuan selesai`}>
@@ -141,8 +131,8 @@ export function Home({
         <DailyTargetBar game={game} />
       </section>
 
-      <h2 className="font-display mt-5 text-[19px] font-extrabold text-[var(--text)]">Kurikulum Jurusanmu</h2>
-      <p className="text-[13px] font-bold text-[var(--dim)]">8 semester · 13 mata kuliah · urut dari atas. Kamu tidak perlu memilih — tombol Lanjut di atas sudah tahu jalanmu.</p>
+      <h2 className="font-display mt-6 text-[19px] font-extrabold text-[var(--text)]">Kurikulum Jurusanmu</h2>
+      <p className="text-[13px] font-semibold text-[var(--dim)]">8 semester · 13 mata kuliah · urut dari atas.</p>
 
       {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
         <section key={sem} aria-label={`Semester ${sem}: ${SEMESTER_JUDUL[sem]}`} className="mt-4">

@@ -30,11 +30,13 @@ export function PageHeader({
   guideName?: string;
 }) {
   return (
-    <header className="pt-1 pb-1">
-      <SpeechBubble character={character} mood={mood} pose="bicara" avatarSize={44} name={guideName}>
-        <span className="font-display page-title block text-[var(--text)]">{title}</span>
-        {sub && <span className="body-dim mt-0.5 block">{sub}</span>}
-      </SpeechBubble>
+    <header className="flex items-center gap-3 pt-1 pb-3">
+      <CharacterAvatar character={character} mood={mood} size={48} decorative />
+      <div className="min-w-0 flex-1">
+        <h1 className="font-display text-[22px] leading-tight font-black text-[var(--text)]">{title}</h1>
+        {sub && <p className="text-[13px] leading-snug font-semibold text-[var(--dim)]">{sub}</p>}
+        {guideName && <span className="sr-only">{guideName}</span>}
+      </div>
     </header>
   );
 }
@@ -106,40 +108,6 @@ export function AnxietySlider({
           {value < 0 && <span className="font-bold text-[var(--accent-text)]">geser untuk mengisi</span>}
           <span>10 · panik</span>
         </div>
-      </div>
-    </div>
-  );
-}
-
-// Penilaian bintang 1-5 untuk penilaian mandiri.
-export function StarRating({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-sm text-[var(--text)]">{label}</span>
-      <div className="flex gap-1" role="radiogroup" aria-label={label}>
-        {[1, 2, 3, 4, 5].map((n) => (
-          <button
-            key={n}
-            type="button"
-            role="radio"
-            aria-checked={value === n}
-            aria-label={`${label}: ${n} dari 5`}
-            onClick={() => onChange(n)}
-            className={`flex h-11 w-11 items-center justify-center rounded-full text-lg ${
-              value >= n ? "bg-[var(--amber-soft)] text-[var(--amber)]" : "bg-[var(--surface-2)] text-[var(--dim)]"
-            }`}
-          >
-            ★
-          </button>
-        ))}
       </div>
     </div>
   );

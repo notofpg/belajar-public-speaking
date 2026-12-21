@@ -16,7 +16,7 @@ Wind,
 Trophy,
 } from "lucide-react";
 import { computeGame } from "./game";
-import { CHARACTERS, CharacterAvatar, MAIN_CAST, Mascot, SpeechBubble, type AvatarMood, type AvatarPose, type CharacterId } from "./game-ui";
+import { CHARACTERS, CharacterAvatar, MAIN_CAST, Mascot, type AvatarMood, type AvatarPose, type CharacterId } from "./game-ui";
 import { Learn } from "./Learn";
 import { ResetProgressCard } from "./More";
 import { Progress } from "./Progress";
@@ -115,9 +115,6 @@ export function Saya({
   return (
     <div className="w-full">
       <h1 className="font-display page-title pt-1 text-[var(--text)]">Profil Saya</h1>
-      <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={44} name="Bu Laras · Gurumu" className="mt-2">
-        Ini ruangmu: piala, progres, dan pengaturan.
-      </SpeechBubble>
 
       <div className="game-card mt-3 p-4">
         <div className="flex items-center gap-3">

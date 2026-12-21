@@ -81,6 +81,55 @@
   }
 }
 
+/* ============================================================
+   JARAK AMAN BAWAH — satu sumber, beda runtime Muse vs website.
+   App.tsx menandai <html data-runtime="muse"|"web"> (bilah host
+   Muse / di dalam bingkai Muse = "muse"; website luar = "web").
+
+   --host-bottom : tinggi bilah bawah yang dilaporkan host/sistem
+                   (--bottom-padding Muse, atau safe-area perangkat).
+                   Kolom OneScreen sudah berakhir di atas jarak ini.
+   --bottom-safe : jarak EKSTRA di atas itu.
+                   Website (dan Muse laptop): 0px — menu bawah tetap
+                   normal di bawah seperti aplikasi biasa, hanya
+                   safe-area sistem yang berlaku.
+                   Muse di HP: minimal 24px di atas bilah Muse, dan
+                   bila bilah tidak/kurang dilaporkan host, cukup
+                   besar supaya tombol selalu >= 76px dari tepi
+                   bawah layar. Jadi tidak pernah kepotong bilah.
+   Semua kontrol bawah memakai variabel ini lewat kelas di bawah,
+   supaya sinkron satu sumber ke website tetap bersih.
+   ============================================================ */
+:root {
+  --host-bottom: max(var(--bottom-padding, 0px), var(--twsa-safe-area-inset-bottom, 0px));
+  --bottom-safe: 0px;
+}
+@media (max-width: 767px), (pointer: coarse) and (max-height: 520px) {
+  html[data-runtime="muse"] {
+    --bottom-safe: max(24px, calc(76px - var(--host-bottom)));
+  }
+}
+/* Menu bawah (di dalam kolom OneScreen, yang sudah di atas bilah host). */
+.bottom-nav-safe {
+  padding-bottom: var(--bottom-safe);
+}
+/* Tombol utama menempel: pelajaran, rekam, berhenti/simpan. Mengambang
+   12px di website; di Muse HP naik lagi sampai 24px di atas menu bawah. */
+.sticky-action-safe {
+  position: sticky;
+  bottom: calc(12px + min(var(--bottom-safe), 24px) / 2);
+  z-index: 10;
+}
+/* Akhir area gulir: tombol biasa paling bawah tidak mepet menu bawah. */
+.scroll-bottom-safe {
+  padding-bottom: calc(32px + min(var(--bottom-safe), 24px));
+}
+/* Lapisan fixed (modal) menutup seluruh layar termasuk area bilah host,
+   jadi jaraknya = bilah host + 16px napas + jarak ekstra runtime. */
+.modal-bottom-safe {
+  padding-bottom: calc(var(--host-bottom) + 16px + var(--bottom-safe));
+}
+
 /* Rangka full-screen: html/body/root selalu selebar & setinggi layar,
    latar aplikasi memenuhi semua ruang (tidak ada rangka/kotak luar),
    dan hanya area tengah aplikasi yang bergulir. Font memakai font
