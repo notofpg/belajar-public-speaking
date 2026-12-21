@@ -78,7 +78,12 @@
   "rewrites": [
     {
       "destination": "/index.html",
-      "source": "/(.*)"
+      "source": "/((?!api/).*)"
     }
-  ]
+  ],
+  "functions": {
+    "api/ai.js": {
+      "maxDuration": 60
+    }
+  }
 }

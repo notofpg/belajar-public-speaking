@@ -165,10 +165,8 @@ export function App() {
       firstLoadDone.current &&
       levelDay === null &&
       tab !== "latihan" &&
-      tab !== "ngobrol" &&
-      // Di Materi, selesai pelajaran beralur lewat tombol Lanjut
-      // Materi Berikutnya — dialog perayaan tidak menghalangi.
-      tab !== "materi"
+      tab !== "materi" &&
+      tab !== "ngobrol"
     ) {
       setCelebration({
         gain: game.xp - prev,
@@ -273,9 +271,9 @@ export function App() {
               {game && (
                 <span
                   className="shrink-0 text-sm font-black whitespace-nowrap text-[var(--dim)]"
-                  aria-label={`${state.data?.days.filter((d) => d.done).length ?? 0} dari 100 level selesai`}
+                  aria-label={`${state.data?.days.filter((d) => d.done).length ?? 0} dari 100 pertemuan selesai`}
                 >
-                  {state.data?.days.filter((d) => d.done).length ?? 0}/100<span className="hidden min-[430px]:inline"> level</span>
+                  {state.data?.days.filter((d) => d.done).length ?? 0}/100<span className="hidden min-[430px]:inline"> pertemuan</span>
                 </span>
               )}
               <button
@@ -367,9 +365,9 @@ export function App() {
                       <button
                         type="button"
                         onClick={() => go("main")}
-                        className="btn-3d mb-3 flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3.5 font-black tracking-wide text-white uppercase"
+                        className="btn-3d mb-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-[13.5px] font-extrabold text-[var(--accent-text)]"
                       >
-                        <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Selesai? Kembali ke Level {levelDay}
+                        <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Selesai? Kembali ke Pertemuan {levelDay}
                       </button>
                     )}
                     <Studio

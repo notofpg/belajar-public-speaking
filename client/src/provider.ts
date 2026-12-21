@@ -542,3 +542,55 @@ export async function synthesizeGeminiSpeech(text: string): Promise<Blob> {
   }
   throw errors.length ? bestError(errors) : new Error("Suara AI gagal dibuat. Pakai suara perangkat yang gratis.");
 }
+
+/**
+ * AI bawaan server (website): endpoint /api/ai memakai GEMINI_API_KEY
+ * pemilik aplikasi di env Vercel. Key server tidak pernah sampai browser.
+ * Dipakai hanya bila pengguna tidak memasang key sendiri.
+ */
+export async function askServerTeacher(
+  system: string,
+  history: { role: "user" | "assistant"; text: string }[],
+): Promise<{ text: string; model: string }> {
+  const user = history
+    .slice(-10)
+    .map((m) => `${m.role === "user" ? "Murid" : "Guru"}: ${m.text}`)
+    .join("\n");
+  let res: Response;
+  try {
+    res = await fetch("/api/ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "chat", system, user }),
+      signal: AbortSignal.timeout(45000),
+      credentials: "omit",
+    });
+  } catch {
+    throw new ProviderError("Tidak bisa menghubungi AI bawaan server. Periksa internetmu lalu coba lagi.", 0);
+  }
+  const data = (await res.json().catch(() => ({}))) as { text?: string; model?: string; error?: string };
+  if (!res.ok || !data.text)
+    throw new ProviderError(data.error || `AI bawaan server gagal menjawab (${res.status}).`, res.status);
+  return { text: data.text, model: data.model ?? "AI bawaan server" };
+}
+
+/** Suara AI manusiawi lewat server bila pengguna tidak punya key sendiri. */
+export async function synthesizeServerSpeech(text: string): Promise<Blob> {
+  let res: Response;
+  try {
+    res = await fetch("/api/ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "tts", text: text.slice(0, 1200) }),
+      signal: AbortSignal.timeout(60000),
+      credentials: "omit",
+    });
+  } catch {
+    throw new ProviderError("Tidak bisa menghubungi suara AI bawaan server. Pakai suara perangkat yang gratis.", 0);
+  }
+  const data = (await res.json().catch(() => ({}))) as { audioBase64?: string; mimeType?: string; error?: string };
+  if (!res.ok || !data.audioBase64)
+    throw new ProviderError(data.error || "Suara AI bawaan server gagal dibuat. Pakai suara perangkat yang gratis.", res.status);
+  const bytes = Uint8Array.from(atob(data.audioBase64), (c) => c.charCodeAt(0));
+  return new Blob([bytes.buffer as ArrayBuffer], { type: data.mimeType ?? "audio/wav" });
+}

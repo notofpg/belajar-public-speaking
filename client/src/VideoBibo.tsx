@@ -31,7 +31,7 @@ export const BIBO_SUMMARIES: BiboSummary[] = [
   {
     videoId: "selfforge",
     teknik: "persiapan kecil dan tetap jadi diri sendiri, bukan pura-pura ekstrovert",
-    pembuka: "Video Bab 1 dari The Self Forge mengajarkan satu hal penting: introvert bisa bicara dengan percaya diri tanpa berpura-pura jadi ekstrovert.",
+    pembuka: "Video ini dari The Self Forge mengajarkan satu hal penting: introvert bisa bicara dengan percaya diri tanpa berpura-pura jadi ekstrovert.",
     inti: [
       "Kekuatan introvert itu persiapan. Yang membuatmu tenang bukan bakat, tapi tahu persis apa yang akan kamu katakan.",
       "Percaya diri yang tenang lebih meyakinkan daripada suara keras. Kamu tidak perlu jadi orang lain di depan penonton.",
@@ -202,7 +202,7 @@ export const BIBO_SUMMARIES: BiboSummary[] = [
   {
     videoId: "robinson",
     teknik: "gaya keynote Ken Robinson: satu gagasan besar, cerita, humor tenang, jeda berani",
-    pembuka: "Video Bab 10 adalah pidato TED paling terkenal, Sir Ken Robinson bertanya: apakah sekolah membunuh kreativitas?",
+    pembuka: "Video ini adalah pidato TED paling terkenal, Sir Ken Robinson bertanya: apakah sekolah membunuh kreativitas?",
     inti: [
       "Satu gagasan besar dipegang dari awal sampai akhir: kreativitas sama pentingnya dengan membaca dan berhitung.",
       "Ia membuktikannya dengan cerita, bukan daftar data — termasuk penari yang dulu dikira tidak bisa diam di kelas.",

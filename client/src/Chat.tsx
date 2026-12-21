@@ -156,10 +156,28 @@ export function Chat({
   };
 
   const activeKey = state.ai.keys.find((k) => k.active);
-  const providerLabel =
-    state.ai.mode === "key" && activeKey
-      ? `${activeKey.label} · ${activeKey.model} (API key kamu)`
-      : "Mode bawaan (tanpa API key)";
+  // Tiga status jujur terpisah, dari jalur yang benar-benar dipakai jawaban
+  // terakhir (dicatat server saat jawaban dibuat) — bukan label tetap.
+  // Belum ada bukti: bilang belum tercek, jangan mengklaim server tersedia.
+  const lastPath = state.ai.lastPath;
+  const aiStatus: { dot: string; label: string } = send.isPending
+    ? { dot: "var(--dim)", label: "Status: memeriksa jalur AI untuk jawaban ini…" }
+    : state.ai.mode === "key" && activeKey
+      ? {
+          dot: lastPath === "lokal" ? "#ff9600" : "#58cc02",
+          label:
+            `Status: key kamu aktif (${activeKey.label} · ${activeKey.model})` +
+            (lastPath === "server"
+              ? " — jawaban terakhir dari AI bawaan server"
+              : lastPath === "lokal"
+                ? " — jawaban terakhir panduan lokal tanpa AI"
+                : ""),
+        }
+      : lastPath === "server"
+        ? { dot: "#58cc02", label: "Status: AI bawaan server (tanpa key) — jawaban terakhir berhasil dari server" }
+        : lastPath === "lokal"
+          ? { dot: "#ff9600", label: "Status: panduan lokal tanpa AI — AI server tidak terhubung pada jawaban terakhir" }
+          : { dot: "var(--dim)", label: "Status: tanpa key — ketersediaan AI server dicek saat pesan pertamamu terkirim" };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -173,7 +191,10 @@ export function Chat({
               API key
             </button>
           </p>
-          <p className="text-xs font-semibold text-[var(--dim)]">{providerLabel}</p>
+          <p className="mt-0.5 flex items-start gap-1.5 text-xs font-semibold text-[var(--dim)]" role="status">
+            <span className="mt-[3px] h-2 w-2 shrink-0 rounded-full" style={{ background: aiStatus.dot }} aria-hidden="true" />
+            {aiStatus.label}
+          </p>
         </div>
         {messages.length > 0 &&
           (confirmClear ? (

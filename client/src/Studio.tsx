@@ -5,7 +5,7 @@ import { api } from "./api";
 import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
 import type { Actions } from "../../server/src/actions";
 import { TOTAL_TOPICS, TWISTERS, randomTopic } from "./content";
-import { countFillers } from "./curriculum";
+import { countFillers, levelDef } from "./curriculum";
 import { sessionXp } from "./game";
 import { AnxietySlider, Card, EvaluationCard, PageHeader, StarRating, fmtDuration, teacherFeedback } from "./components";
 import { BreathingTool } from "./Breathing";
@@ -94,14 +94,14 @@ export function Studio({
 
   const [phase, setPhase] = useState<Phase>("setup");
   const [sessionType, setSessionType] = useState<string>(initialTopic ? "level" : "video");
-  const [mode, setMode] = useState<RecMode>(initialMode ?? "video");
-  const [topic, setTopic] = useState(initialTopic ?? "");
+  const [mode, setMode] = useState<RecMode>(initialMode ?? "audio");
+  const [topic, setTopic] = useState(() => initialTopic ?? randomTopic());
   const [target, setTarget] = useState(initialTarget ?? 60);
   const [anxietyBefore, setAnxietyBefore] = useState(-1);
   const [error, setError] = useState("");
   const [showWarmup, setShowWarmup] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
-  const [showTypes, setShowTypes] = useState(!initialTopic);
+  const [showTypes, setShowTypes] = useState(false);
   const [twister, setTwister] = useState(TWISTERS[0]!);
 
   // Rekaman berjalan
@@ -469,13 +469,13 @@ export function Studio({
 
   return (
     <div>
-      <PageHeader
+      {!initialTopic && <PageHeader
         title="Latihan"
-        sub="Pilih sesi, tekan Mulai Rekam. Kita grogi bareng, berani bareng."
+        sub="Satu tugas, satu tombol rekam. Itu saja."
         character="raka"
         mood="semangat"
         guideName="Raka · Teman latihanmu"
-      />
+      />}
       {phase === "setup" && showTypes && (
         <section aria-label="Pilih jenis sesi latihan" className="mb-4">
           <h2 className="font-display section-title text-[var(--text)]">Pilih jenis sesi latihan</h2>
@@ -515,7 +515,7 @@ export function Studio({
           </div>
         </section>
       )}
-      {phase === "setup" && !showTypes && initialTopic && (
+      {phase === "setup" && !showTypes && initialTopic && false && (
         <div className="mb-4">
           <SpeechBubble character="bibo" mood="semangat" pose="bicara" avatarSize={52} name="Bibo · Sesi dari levelmu">
             <span className="block font-bold">{initialTopic}</span>
@@ -527,9 +527,26 @@ export function Studio({
         </div>
       )}
 
+      {phase === "setup" && (() => {
+        const m = topic.match(/(?:Pertemuan|Level) (\d+)/);
+        const def = m ? levelDef(Number(m[1])) : null;
+        return def ? (
+          <div className="mb-3 rounded-[20px] border-2 border-[var(--border)] bg-[var(--surface)] p-3.5">
+            <p className="text-[11.5px] font-black tracking-wide text-[var(--dim)] uppercase">Tugasmu · sekitar {Math.max(1, Math.round(target / 60))} menit</p>
+            <p className="mt-1 text-[15px] leading-relaxed font-bold text-[var(--text)]">{def.task}</p>
+            <p className="mt-2 rounded-xl bg-[var(--surface-2)] px-3 py-2 text-[13.5px] leading-relaxed font-bold text-[var(--text)]">
+              <span className="block text-[11px] font-black tracking-wide text-[var(--dim)] uppercase">Kalimat siap ucap</span>
+              {def.example}
+            </p>
+          </div>
+        ) : null;
+      })()}
       {phase === "setup" && (
         <>
           <Card>
+            {initialTopic ? (
+              <p className="text-[13px] font-extrabold text-[var(--dim)]">{topic} · suara saja, wajah tidak terlihat</p>
+            ) : (<>
             <label htmlFor="topik-latihan" className="block text-sm font-semibold text-[var(--text)]">
               Topik latihan
             </label>
@@ -552,6 +569,7 @@ export function Studio({
               </button>
             </div>
             <p className="mt-1.5 text-xs font-semibold text-[var(--dim)]">Bank {TOTAL_TOPICS} topik latihan. Ketuk Acak untuk topik baru, atau tulis topikmu sendiri.</p>
+            </>)}
 
             {error && (
               <p role="alert" className="mt-4 rounded-xl bg-[var(--amber-soft)] p-3 text-sm text-[var(--text)]">
@@ -565,7 +583,7 @@ export function Studio({
               id="mulai-rekam"
               data-sound="none"
               onClick={startRecording}
-              className="btn-3d border-[#d92d20] mt-4 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--record)] px-6 py-3 text-base font-black text-white uppercase tracking-wide"
+              className="btn-3d border-[#d92d20] mt-4 flex min-h-[64px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--record)] px-6 py-3 text-base font-black text-white uppercase tracking-wide"
             >
               <span className="inline-block h-3 w-3 rounded-full bg-white" aria-hidden="true" />
               Mulai Rekam
@@ -579,7 +597,7 @@ export function Studio({
               aria-expanded={showOptions}
               className="mt-3 flex w-full items-center justify-center gap-1.5 py-2 font-bold text-[var(--dim)] underline"
             >
-              Atur mode, durasi & rasa grogi (boleh dilewati)
+              Pengaturan lain (video, durasi, grogi) — boleh dilewati
               <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${showOptions ? "rotate-180" : ""}`} />
             </button>
             {showOptions && (
@@ -633,6 +651,11 @@ export function Studio({
             )}
           </Card>
 
+          {!showTypes && (
+            <button type="button" onClick={() => setShowTypes(true)} className="mt-3 w-full py-2 font-bold text-[var(--accent-text)] underline">
+              Latihan lain: video, dadakan, cerita, presentasi
+            </button>
+          )}
           <Card className="mt-4">
             <button
               type="button"

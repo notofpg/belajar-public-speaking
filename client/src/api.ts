@@ -5,7 +5,7 @@
 // antar pengguna. Bentuk data & nama action sama persis dengan server Space
 // (server/src/actions.ts) supaya file UI tidak perlu diubah sama sekali.
 import {
-  askTeacher, detectProvider, loadKeys, maskKey, PROVIDER_LABEL, saveKeys, synthesizeGeminiSpeech,
+  askServerTeacher, askTeacher, detectProvider, hasGeminiKey, loadKeys, maskKey, PROVIDER_LABEL, saveKeys, synthesizeGeminiSpeech, synthesizeServerSpeech,
   testKey, type Provider, type SavedKey,
 } from "./provider";
 
@@ -57,7 +57,7 @@ interface Store {
   missions: Record<string, DoneRow & { note: string }>;
   sessions: SessionRow[]; evaluations: EvalRow[]; drafts: DraftRow[];
   chat: { id: number; role: string; text: string; created_at: string }[];
-  chatTotalUser: number; aiMode: "bawaan" | "key"; activeKey: string;
+  chatTotalUser: number; aiMode: "bawaan" | "key"; activeKey: string; aiLastPath?: "key" | "server" | "lokal";
   // Target harian (menit belajar aktif) + waktu aktif per tanggal lokal,
   // sama persis dengan tabel daily_activity di Muse.
   dailyTargetMinutes: number;
@@ -307,6 +307,7 @@ export const api = {
         hasKey: keys.length > 0,
         keyHint: active ? maskKey(active.key) : "",
         mode: s.aiMode,
+        lastPath: s.aiLastPath ?? null,
         keys: keys.map((k) => ({
           id: keyId(k), provider: SPACE_PROVIDER[k.provider],
           label: PROVIDER_LABEL[k.provider], model: k.model ?? "dipilih otomatis",
@@ -473,17 +474,30 @@ export const api = {
   }) {
     const s = loadStore();
     const keys = orderedSavedKeys(s);
-    if (s.aiMode !== "key" || keys.length === 0) {
-      const local = localEvaluation(args);
-      const evaluation: EvalRow = {
-        id: s.nextId++, sessionId: args.sessionId ?? null, source: "tanpa-ai",
-        ...local, created_at: nowIso(),
-      };
-      s.evaluations.push(evaluation); saveStore(s);
-      return { evaluation };
-    }
     const prompt = `Topik: ${args.topic}\nDurasi: ${args.seconds} detik (target ${args.targetSeconds ?? 60})\nKata: ${args.words ?? 0}, kata pengisi: ${args.fillers ?? 0}\nGrogi sebelum/sesudah: ${args.anxietyBefore ?? -1}/${args.anxietyAfter ?? -1}\nTranskrip:\n${args.transcript || "(tidak ada transkrip)"}`;
-    const { text, provider } = await askTeacher(keys, EVAL_SYSTEM, [{ role: "user", text: prompt }]);
+    // Key pengguna didahulukan; tanpa key pakai AI bawaan server;
+    // bila server belum dipasang, penilaian lokal jujur berlabel tanpa-ai.
+    let text: string;
+    let source: string;
+    if (s.aiMode === "key" && keys.length > 0) {
+      const r = await askTeacher(keys, EVAL_SYSTEM, [{ role: "user", text: prompt }]);
+      text = r.text; source = SPACE_PROVIDER[r.provider];
+    } else {
+      try {
+        const r = await askServerTeacher(EVAL_SYSTEM, [{ role: "user", text: prompt }]);
+        text = r.text; source = "bawaan-server";
+      } catch {
+        const local = localEvaluation(args);
+        const evaluation: EvalRow = {
+          id: s.nextId++, sessionId: args.sessionId ?? null, source: "tanpa-ai",
+          ...local, created_at: nowIso(),
+        };
+        s.aiLastPath = "lokal";
+        s.evaluations.push(evaluation); saveStore(s);
+        return { evaluation };
+      }
+    }
+    s.aiLastPath = source === "bawaan-server" ? "server" : "key";
     let parsed: { overall: number; structure: number; clarity: number; delivery: number; strengths: string[]; improvements: string[]; advice: string };
     try {
       parsed = JSON.parse(text.replace(/```json|```/g, "").trim());
@@ -492,7 +506,7 @@ export const api = {
     }
     const evaluation: EvalRow = {
       id: s.nextId++, sessionId: args.sessionId ?? null,
-      source: SPACE_PROVIDER[provider],
+      source,
       overall: Math.round(parsed.overall), structure: Math.round(parsed.structure),
       clarity: Math.round(parsed.clarity), delivery: Math.round(parsed.delivery),
       strengths: parsed.strengths ?? [], improvements: parsed.improvements ?? [],
@@ -504,17 +518,6 @@ export const api = {
   async sendChatMessage(args: { text: string }) {
     const s = loadStore();
     const keys = orderedSavedKeys(s);
-    if (s.aiMode !== "key" || keys.length === 0) {
-      const doneLevels = Object.entries(s.days).filter(([, v]) => v.done).map(([k]) => Number(k));
-      let nl = 1;
-      while (nl <= 100 && doneLevels.includes(nl)) nl++;
-      const reply = localTeacherReply(args.text, Math.min(nl, 100));
-      s.chatTotalUser = Math.max(s.chatTotalUser, s.chat.filter((m) => m.role === "user").length) + 1;
-      s.chat.push({ id: s.nextId++, role: "user", text: args.text, created_at: nowIso() });
-      s.chat.push({ id: s.nextId++, role: "coach", text: reply, created_at: nowIso() });
-      saveStore(s);
-      return { reply, source: "tanpa-ai" };
-    }
     const done = Object.entries(s.days).filter(([, v]) => v.done).map(([k]) => Number(k));
     let nextLevel = 1;
     while (nextLevel <= 100 && done.includes(nextLevel)) nextLevel++;
@@ -525,16 +528,29 @@ export const api = {
       role: (m.role === "user" ? "user" : "assistant") as "user" | "assistant",
       text: m.text,
     }));
-    const { text: reply, provider } = await askTeacher(
-      keys, `${CHAT_SYSTEM}\n${profileLine}`,
-      [...history, { role: "user", text: args.text }],
-    );
+    // Key pengguna didahulukan; tanpa key pakai AI bawaan server;
+    // bila server belum dipasang, panduan lokal jujur berlabel tanpa-ai.
+    let reply: string;
+    let source: string;
+    if (s.aiMode === "key" && keys.length > 0) {
+      const r = await askTeacher(keys, `${CHAT_SYSTEM}\n${profileLine}`, [...history, { role: "user", text: args.text }]);
+      reply = r.text; source = SPACE_PROVIDER[r.provider];
+    } else {
+      try {
+        const r = await askServerTeacher(`${CHAT_SYSTEM}\n${profileLine}`, [...history, { role: "user", text: args.text }]);
+        reply = r.text; source = "bawaan-server";
+      } catch {
+        reply = localTeacherReply(args.text, Math.min(nextLevel, 100));
+        source = "tanpa-ai";
+      }
+    }
     if (!reply.trim()) throw new Error("Guru AI tidak mengembalikan jawaban. Coba kirim lagi.");
+    s.aiLastPath = source === "bawaan-server" ? "server" : source === "tanpa-ai" ? "lokal" : "key";
     s.chatTotalUser = Math.max(s.chatTotalUser, s.chat.filter((m) => m.role === "user").length) + 1;
     s.chat.push({ id: s.nextId++, role: "user", text: args.text, created_at: nowIso() });
     s.chat.push({ id: s.nextId++, role: "coach", text: reply.trim(), created_at: nowIso() });
     saveStore(s);
-    return { reply: reply.trim(), source: SPACE_PROVIDER[provider] };
+    return { reply: reply.trim(), source };
   },
   async updateProfile(args: { name?: string; dailyMinutes?: number; goal?: string }) {
     const s = loadStore();
@@ -576,7 +592,7 @@ export const api = {
     saveStore(fresh); return ok;
   },
   async speakText(args: { text: string }) {
-    const blob = await synthesizeGeminiSpeech(args.text);
+    const blob = hasGeminiKey() ? await synthesizeGeminiSpeech(args.text) : await synthesizeServerSpeech(args.text);
     const bytes = new Uint8Array(await blob.arrayBuffer());
     let binary = "";
     for (let i = 0; i < bytes.length; i += 8192)

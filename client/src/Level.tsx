@@ -53,13 +53,13 @@ const INTRO: { title: string; text: string; character: CharacterId; mood: Avatar
     character: "bibo",
     mood: "senang",
     title: "Halo, aku Bibo!",
-    text: "Aplikasi ini membantumu berani bicara di depan orang. Pelan-pelan saja, dari yang paling gampang.",
+    text: "Ini kuliah jurusan Public Speaking dan Ilmu Komunikasi. Dari berani beli kuota di warung, sampai jualan mobil dan pidato panggung.",
   },
   {
     character: "bibo",
     mood: "semangat",
     title: "Caranya gampang",
-    text: "Kita naik gunung 100 level dari bawah ke atas, satu level kecil setiap hari. Selesai satu level, naik ke level berikutnya. Itu saja.",
+    text: "8 semester, 13 mata kuliah, 100 pertemuan. Satu tombol Lanjut, satu pertemuan kecil setiap hari. Itu saja.",
   },
   {
     character: "raka",
@@ -281,10 +281,10 @@ export function StartFlow({
               </span>
             </SpeechBubble>
             <SpeechBubble character="raka" mood="senang" pose="bicara" avatarSize={48} name="Raka · Teman latihanmu" className="mt-3 text-left">
-              Aku mulai dari titik yang sama. Kita naik gunungnya bareng, ya.
+              Aku mulai dari titik yang sama. Kita kuliah bareng, ya.
             </SpeechBubble>
             <div className="mt-6">
-              <BigButton onClick={onStartLevel1}>Mulai Level 1</BigButton>
+              <BigButton onClick={onStartLevel1}>Mulai Kuliah</BigButton>
             </div>
           </>
         )}
@@ -303,16 +303,19 @@ export function StartFlow({
    Satu fokus perbaikan yang benar untuk bab itu — bukan pujian
    umum. Dipakai di langkah 5 sesudah latihan, sebelum memilih rasa. */
 const CHAPTER_FOCUS: Record<number, string> = {
-  1: "Fokus berikutnya: napas 3 putaran dulu, lalu bicara pelan-pelan. Yang dilatih keberanian bersuara, bukan kesempurnaan.",
-  2: "Fokus berikutnya: ganti kata “eee…” dengan diam 2 detik, dan akhiri setiap kalimat sampai tuntas. Jeda terdengar lebih percaya diri daripada kata pengisi.",
-  3: "Fokus berikutnya: pegang satu ide inti dan maksimal 3 poin, dengan rambu “pertama… selain itu… terakhir…”. Kalau tersesat, kembali ke kartu poinmu.",
-  4: "Fokus berikutnya: latih 30 detik pertama sampai hafal alurnya. Pembuka yang lancar menurunkan separuh grogi, sisanya mengikuti.",
-  5: "Fokus berikutnya: beri jeda tepat sebelum titik balik ceritamu, dan potong detail yang tidak menggerakkan cerita.",
-  6: "Fokus berikutnya: tutup dengan satu ajakan kecil yang bisa dilakukan hari ini, bukan “semoga bermanfaat”.",
-  7: "Fokus berikutnya: sampaikan kesimpulan dulu, baru buktinya — dan berhenti tepat waktu. Potong isi, jangan mempercepat tempo.",
-  8: "Fokus berikutnya: datang lebih awal, coba mikrofon, dan tatap kiri–tengah–kanan bergantian per pikiran.",
-  9: "Fokus berikutnya: dengarkan sampai selesai, ulangi inti pertanyaannya, baru jawab 1–2 kalimat. Mengulang memberi otakmu waktu berpikir.",
-  10: "Fokus berikutnya: penutup yang kembali ke pembuka, lalu berhenti. Jangan merusak kalimat terakhir dengan tambahan sesudahnya.",
+  1: "Fokus berikutnya: napas 3 putaran, lalu bicara pelan. Yang dilatih keberanian bersuara, bukan kesempurnaan.",
+  2: "Fokus berikutnya: hafalkan satu kalimat lengkapmu (sapa, kebutuhan, terima kasih) sampai keluar tanpa berpikir.",
+  3: "Fokus berikutnya: satu pertanyaan jelas, dengarkan, ulangi intinya. Jangan minta maaf berlebihan.",
+  4: "Fokus berikutnya: tanya pertanyaan terbuka lalu dengarkan sampai selesai. Pendengar baik selalu disukai.",
+  5: "Fokus berikutnya: tulis tiga baris sebelum menelepon — siapa kamu, keperluan, yang kamu butuhkan.",
+  6: "Fokus berikutnya: satu ide inti, maksimal tiga poin, jeda sebelum kalimat penting.",
+  7: "Fokus berikutnya: kesimpulan dulu, bukti menyusul, berhenti tepat waktu.",
+  8: "Fokus berikutnya: cerita nyata (STAR) mengalahkan kata sifat. Siapkan dua cerita andalan.",
+  9: "Fokus berikutnya: gali kepentingan dulu, konsesi selalu bersyarat, diam sesudah menyebut angka.",
+  10: "Fokus berikutnya: bertanya lebih banyak daripada bicara. Keberatan digali, bukan dilawan.",
+  11: "Fokus berikutnya: kualifikasi lima hal, ajak test drive, follow-up disiplin. Sistem mengalahkan semangat sesaat.",
+  12: "Fokus berikutnya: kalimat pertama hafal alurnya, jeda berani, tatap orang paling belakang.",
+  13: "Fokus berikutnya: dengar, ulangi, jawab singkat. Penutup yang kembali ke pembuka, lalu berhenti.",
 };
 
 function formatDurasi(seconds: number): string {
@@ -431,7 +434,7 @@ function quizFor(day: number): { q: string; options: string[]; correct: number; 
   const shift = day % 3;
   const options = pool.map((_, i) => pool[(i + shift) % 3]!);
   return {
-    q: `Mana inti teknik Level ${day} yang barusan kamu praktikkan?`,
+    q: `Mana inti materi Pertemuan ${day} yang barusan kamu praktikkan?`,
     options,
     correct: options.indexOf(correctText),
     why: `Inti level ini: ${correctText} Contohnya tadi: ${def.example}`,
@@ -442,15 +445,15 @@ function quizFor(day: number): { q: string; options: string[]; correct: number; 
  *  video teknik dan ini level pertamanya — tidak ada langkah kosong. */
 export function levelSteps(day: number): string[] {
   const chapter = chapterOfLevel(day);
-  const hasVideo = day === chapter.from && VIDEOS.some((v) => v.chapter === chapter.id);
+  const hasVideo = VIDEOS.some((v) => v.level === day);
   return [
     "Tujuan",
-    "Teknik",
+    "Materi Kuliah",
     ...(hasVideo ? ["Video"] : []),
-    "Contoh",
-    "Bicara",
-    "Cek Paham",
-    "Umpan Balik",
+    "Contoh Siap Ucap",
+    "Praktik",
+    "Kuis",
+    "Umpan Balik & Evaluasi",
     "Selesai",
   ];
 }
@@ -492,8 +495,8 @@ export function GuidedLevel({
   const cur = Math.min(Math.max(step, 1), totalSteps);
   const stepName = steps[cur - 1]!;
   const goStep = (name: string) => setStep(steps.indexOf(name) + 1);
-  const video = day === chapter.from ? VIDEOS.find((v) => v.chapter === chapter.id) : undefined;
-  const levelSession = state.sessions.find((x) => x.topic === `Level ${day}: ${def.title}`);
+  const video = VIDEOS.find((v) => v.level === day);
+  const levelSession = state.sessions.find((x) => (x.topic === `Pertemuan ${day}: ${def.title}` || x.topic === `Level ${day}: ${def.title}`));
   const boss = BOSSES[chapter.id - 1]!;
   const isChapterEnd = day === chapter.to;
   const bossDone = computeGame(state).bossDone[chapter.id - 1] ?? false;
@@ -539,7 +542,7 @@ export function GuidedLevel({
   // Video Bibo berhenti begitu masuk soal, dan di soal tidak ada tombol
   // suara maupun bunyi pilihan.
   useEffect(() => {
-    if (stepName === "Cek Paham") stopAllNarration();
+    if (stepName === "Kuis") stopAllNarration();
   }, [stepName]);
 
   const prevStep = useRef(stepName);
@@ -548,7 +551,7 @@ export function GuidedLevel({
     prevStep.current = stepName;
   }, [stepName]);
 
-  const practiceTopic = `Level ${day}: ${def.title}`;
+  const practiceTopic = `Pertemuan ${day}: ${def.title}`;
   // Umpan balik guru: SATU yang sudah bagus dan SATU fokus, dipilih
   // dari rekaman sungguhan level ini (durasi, tempo, kata pengisi) —
   // bukan pujian umum yang sama untuk semua orang.
@@ -572,7 +575,7 @@ export function GuidedLevel({
   return (
     <div className="w-full">
       <div className="flex items-center gap-3 pt-1">
-        <button type="button" onClick={onBack} aria-label="Kembali ke Gunung" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--surface-2)] font-bold text-[var(--dim)]">
+        <button type="button" onClick={onBack} aria-label="Kembali ke Beranda" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--surface-2)] font-bold text-[var(--dim)]">
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </button>
         <div className="h-4 flex-1 overflow-hidden rounded-full bg-[var(--surface-2)]" role="progressbar" aria-valuenow={cur} aria-valuemax={totalSteps} aria-label={`Langkah ${cur} dari ${totalSteps}: ${stepName}`}>
@@ -581,31 +584,31 @@ export function GuidedLevel({
         <span className="shrink-0 text-sm font-black text-[var(--dim)]">{cur}/{totalSteps}</span>
       </div>
       <p className="mt-2 text-[13px] font-extrabold text-[var(--accent-text)]">
-        Level {day} · Bab {chapter.id} · Langkah {cur} dari {totalSteps} · {stepName}
+        Pertemuan {day} · {chapter.title} · Langkah {cur} dari {totalSteps} · {stepName}
       </p>
       <h1 className="font-display text-[24px] leading-tight font-black text-[var(--text)]">{def.title}</h1>
 
       <div className="pop-in mt-3" key={stepName}>
         {stepName === "Tujuan" && (
           <div>
-            <SpeechBubble character="bibo" mood="semangat" pose="bicara" avatarSize={64} name="Bibo · Tujuan level ini" className="text-left">
+            <SpeechBubble character="bibo" mood="semangat" pose="bicara" avatarSize={64} name="Bibo · Tujuan pertemuan ini" className="text-left">
               <span className="text-[17px] leading-relaxed">{def.goal}</span>
             </SpeechBubble>
             <p className="mt-3 rounded-2xl bg-[var(--surface-2)] px-3.5 py-2.5 text-[13.5px] leading-snug font-bold text-[var(--text)]">
               Hari ini kamu bicara sekitar {formatDurasi(def.targetSeconds)}
-              {def.kind === "Misi Nyata" ? " di dunia nyata, langkah kecil saja" : def.kind === "Ujian Bab" ? " memakai semua teknik bab ini" : chapter.id <= 2 ? ", sendirian, tidak ada yang menilai" : ""}.
+              {def.kind === "Misi Nyata" ? " di dunia nyata, langkah kecil saja" : def.kind === "Ujian Bab" ? " memakai semua teknik mata kuliah ini" : chapter.id === 1 ? ", sendirian, tidak ada yang menilai" : ""}.
               Membacanya cuma sebentar — sebagian besar waktumu untuk bicara.
             </p>
             <div className="mt-4 space-y-2">
               <BigButton onClick={() => setStep(cur + 1)}>Mulai</BigButton>
-              <button type="button" onClick={() => goStep("Bicara")} className="flex w-full items-center justify-center gap-1.5 py-2 font-bold text-[var(--accent-text)] underline">
+              <button type="button" onClick={() => goStep("Praktik")} className="flex w-full items-center justify-center gap-1.5 py-2 font-bold text-[var(--accent-text)] underline">
                 <Mic className="h-4 w-4" aria-hidden="true" /> Sudah paham tekniknya — langsung bicara
               </button>
             </div>
           </div>
         )}
 
-        {stepName === "Teknik" && (
+        {stepName === "Materi Kuliah" && (
           <div>
             <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={56} name="Bu Laras · Tekniknya, singkat saja" className="mt-1">
               {def.lesson}
@@ -626,8 +629,8 @@ export function GuidedLevel({
                   hasGeminiKey={state.ai.keys.some((k) => k.provider === "gemini")}
                   parts={[
                     { label: "Tujuan", text: def.goal },
-                    { label: "Teknik", text: def.lesson },
-                    { label: "Contoh", text: def.example },
+                    { label: "Materi Kuliah", text: def.lesson },
+                    { label: "Contoh Siap Ucap", text: def.example },
                   ]}
                 />
               </div>
@@ -637,7 +640,7 @@ export function GuidedLevel({
                 type="button"
                 onClick={() =>
                   onAskTeacher(
-                    `[Mode: Belajar] Aku sedang di Level ${day}: ${def.title} (Bab ${chapter.id}: ${chapter.title}). Ajari aku teknik level ini langkah demi langkah dengan contoh kalimat, lalu beri aku satu latihan kecil.`,
+                    `[Mode: Belajar] Aku sedang di Pertemuan ${day}: ${def.title} (mata kuliah ${chapter.title}). Ajari aku teknik level ini langkah demi langkah dengan contoh kalimat, lalu beri aku satu latihan kecil.`,
                   )
                 }
                 className="mt-3 flex w-full items-center justify-center gap-1.5 py-2 font-bold text-[#0f7fb8] underline"
@@ -661,12 +664,12 @@ export function GuidedLevel({
             </div>
             <div className="mt-4 space-y-2">
               <BigButton onClick={() => setStep(cur + 1)}>Lanjut ke Contoh</BigButton>
-              <button type="button" onClick={() => goStep("Bicara")} className="w-full py-2 font-bold text-[var(--dim)] underline">Lewati video, langsung bicara</button>
+              <button type="button" onClick={() => goStep("Praktik")} className="w-full py-2 font-bold text-[var(--dim)] underline">Lewati video, langsung bicara</button>
             </div>
           </div>
         )}
 
-        {stepName === "Contoh" && (
+        {stepName === "Contoh Siap Ucap" && (
           <div>
             <SpeechBubble character="sinta" mood="bangga" pose="bicara" avatarSize={56} name="Sinta · Contohnya begini" className="mt-1">
               {def.example}
@@ -683,10 +686,10 @@ export function GuidedLevel({
           </div>
         )}
 
-        {stepName === "Bicara" && (
+        {stepName === "Praktik" && (
           <div>
             {chapter.id === 1 && <NapasSingkat />}
-            {chapter.id >= 3 && def.kind !== "Misi Nyata" && (
+            {chapter.id >= 6 && def.kind !== "Misi Nyata" && (
               <AudienceRow size={46} caption="Bayangkan Tini, Nadia, Pak Dedi & Raka mendengarkanmu." className="mt-1" />
             )}
             <SpeechBubble character="bibo" mood="semangat" pose="bicara" avatarSize={52} name={`Bibo · Tugasmu · sekitar ${formatDurasi(def.targetSeconds)}`} className="mt-3">
@@ -697,16 +700,20 @@ export function GuidedLevel({
                 </span>
               )}
             </SpeechBubble>
+            <p className="mt-3 rounded-2xl border-2 border-dashed border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-[14px] leading-relaxed font-bold text-[var(--text)]">
+              <span className="block text-[11.5px] font-black tracking-wide text-[var(--dim)] uppercase">Kalimat siap ucap — boleh persis ini dulu</span>
+              {def.example}
+            </p>
             <div className="mt-4 space-y-2">
               <BigButton
                 onClick={() => {
-                  goStep("Cek Paham");
+                  goStep("Kuis");
                   onPractice(practiceTopic, def.targetSeconds);
                 }}
               >
                 <Mic className="h-5 w-5" aria-hidden="true" /> Rekam &amp; Dengarkan Diriku
               </BigButton>
-              <button type="button" onClick={() => goStep("Cek Paham")} className="btn-3d flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface)] px-6 py-3.5 font-black tracking-wide text-[var(--text)] uppercase">
+              <button type="button" onClick={() => goStep("Kuis")} className="btn-3d flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface)] px-6 py-3.5 font-black tracking-wide text-[var(--text)] uppercase">
                 <Check className="h-5 w-5" aria-hidden="true" /> Sudah Kulakukan
               </button>
               {chapter.id > 1 && (
@@ -718,7 +725,7 @@ export function GuidedLevel({
           </div>
         )}
 
-        {stepName === "Cek Paham" && (
+        {stepName === "Kuis" && (
           <div>
             <SpeechBubble character="laras" mood="berpikir" pose="mendengar" avatarSize={52} name="Bu Laras · Satu soal, teknik yang barusan kamu pakai" className="mt-1">
               <span className="text-[16px] leading-relaxed font-bold">{quiz.q}</span>
@@ -761,7 +768,7 @@ export function GuidedLevel({
           </div>
         )}
 
-        {stepName === "Umpan Balik" && (
+        {stepName === "Umpan Balik & Evaluasi" && (
           <div>
             <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={52} name="Bu Laras · Umpan balik untukmu" className="mt-1">
               <span className="block"><strong>Yang sudah bagus:</strong> {feedbackGood}</span>
@@ -824,7 +831,7 @@ export function GuidedLevel({
             <div className="mt-1 flex justify-center">
               <Stars value={Math.max(1, dayStars({ done: true, anxietyBefore: effectiveBefore, anxietyAfter: feeling ?? rec?.anxietyAfter ?? -1 }))} size="h-9 w-9" />
             </div>
-            <h2 className="font-display mt-2 text-3xl font-black text-[var(--text)]">Level {day} Selesai!</h2>
+            <h2 className="font-display mt-2 text-3xl font-black text-[var(--text)]">Pertemuan {day} Selesai!</h2>
             <SpeechBubble character="laras" mood="bangga" pose="tepuk" avatarSize={48} name="Bu Laras · Gurumu" className="mx-auto mt-3 max-w-sm text-left">
               {repeatMessage
                 ? "Kamu mengulang level ini. Pengulangan membuatmu makin berani."
@@ -832,23 +839,23 @@ export function GuidedLevel({
             </SpeechBubble>
             {isChapterEnd && !bossDone && (
               <SpeechBubble character="tini" mood="semangat" pose="tepuk" avatarSize={44} name="Tini · Penontonmu" className="mx-auto mt-3 max-w-sm text-left">
-                Bab {chapter.id} selesai! Berikutnya: <strong>{boss.title}</strong> — {boss.challenge}
+                Mata kuliah {chapter.title} selesai! Berikutnya: <strong>{boss.title}</strong> — {boss.challenge}
               </SpeechBubble>
             )}
             {day === TOTAL_LEVELS && (
               <SpeechBubble character="sinta" mood="bangga" pose="bicara" avatarSize={44} name="Sinta" className="mx-auto mt-3 max-w-sm text-left">
-                Puncak tercapai! Kamu menyelesaikan 100 level. Kamu public speaker handal.
+                Wisuda! 100 pertemuan selesai, dari warung sampai panggung. Kamu master komunikasi.
               </SpeechBubble>
             )}
             <div className="mt-5 space-y-2">
               {nextLevel !== null ? (
                 <BigButton onClick={() => onNextDay(nextLevel)}>
-                  Lanjut ke Level {nextLevel}
+                  Lanjut Pertemuan {nextLevel}
                   <ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </BigButton>
               ) : (
                 <BigButton onClick={onBack}>
-                  <Star className="h-5 w-5" aria-hidden="true" /> Semua Level Selesai — Lihat Puncak
+                  <Star className="h-5 w-5" aria-hidden="true" /> Semua Selesai — Wisuda
                 </BigButton>
               )}
               {nextLevel !== null && (
@@ -862,7 +869,7 @@ export function GuidedLevel({
                   onClick={() => onPractice(boss.topic, boss.minSeconds)}
                   className="btn-3d flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface)] px-5 py-3 font-black text-[var(--text)]"
                 >
-                  <Star className="h-5 w-5 shrink-0" aria-hidden="true" /> Tantangan Akhir Bab Dulu
+                  <Star className="h-5 w-5 shrink-0" aria-hidden="true" /> Ujian Mata Kuliah Dulu
                 </button>
               )}
               {reviewDay && (
@@ -882,7 +889,7 @@ export function GuidedLevel({
                 <Zap className="h-5 w-5 shrink-0" aria-hidden="true" /> Masih Semangat? Dadakan 1 Menit
               </button>
               <button type="button" onClick={onBack} className="w-full py-2 font-bold text-[var(--dim)] underline">
-                Keluar — cukup hari ini, kembali ke Gunung
+                Keluar — cukup hari ini, kembali ke Beranda
               </button>
             </div>
           </div>

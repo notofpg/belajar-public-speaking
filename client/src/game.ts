@@ -56,16 +56,19 @@ export interface BossDef {
 }
 
 export const BOSSES: BossDef[] = [
-  { chapter: 1, week: 1, title: "Tantangan Bab 1: Suara Pertamamu", challenge: "Rekam bicara 1 menit penuh di menu Latihan. Topik bebas yang kamu kuasai.", topic: "Tantangan Bab 1 — bicara 1 menit penuh", minSeconds: 60 },
-  { chapter: 2, week: 2, title: "Tantangan Bab 2: Dua Menit Jelas", challenge: "Rekam bicara 2 menit dengan jeda menggantikan kata pengisi.", topic: "Tantangan Bab 2 — bicara 2 menit jelas", minSeconds: 120 },
-  { chapter: 3, week: 3, title: "Tantangan Bab 3: Tiga Menit Rapi", challenge: "Bicara 3 menit dengan awal–isi–penutup, direkam di menu Latihan.", topic: "Tantangan Bab 3 — bicara 3 menit rapi", minSeconds: 180 },
-  { chapter: 4, week: 4, title: "Tantangan Bab 4: Panggung Kecilmu", challenge: "Bicara 3–5 menit seperti tampil sungguhan, di depan kelompok kecil atau direkam.", topic: "Tantangan Bab 4 — bicara 3–5 menit seperti tampil sungguhan", minSeconds: 180 },
-  { chapter: 5, week: 5, title: "Tantangan Bab 5: Panggung Cerita", challenge: "Ceritakan kisah terbaikmu 3 menit penuh: kait, konflik, dialog, makna.", topic: "Tantangan Bab 5 — cerita 3 menit yang menggerakkan", minSeconds: 180 },
-  { chapter: 6, week: 6, title: "Tantangan Bab 6: Meyakinkan Nyata", challenge: "Persuasi 3 menit yang berakhir dengan ajakan bertindak yang jelas.", topic: "Tantangan Bab 6 — persuasi 3 menit", minSeconds: 180 },
-  { chapter: 7, week: 7, title: "Tantangan Bab 7: Presentasi Profesional", challenge: "Presentasi 5 menit: kesimpulan dulu, bukti menyusul, tepat waktu.", topic: "Tantangan Bab 7 — presentasi kerja 5 menit", minSeconds: 300 },
-  { chapter: 8, week: 8, title: "Tantangan Bab 8: Panggung Nyata", challenge: "Pidato/sambutan 5–7 menit seolah di acara sungguhan, tepat waktu.", topic: "Tantangan Bab 8 — pidato 5–7 menit", minSeconds: 300 },
-  { chapter: 9, week: 9, title: "Tantangan Bab 9: Tekanan Nyata", challenge: "Presentasi 5 menit + jawab pertanyaan sulit dengan tenang.", topic: "Tantangan Bab 9 — presentasi dan tanya-jawab sulit", minSeconds: 300 },
-  { chapter: 10, week: 10, title: "Tantangan Terakhir: Tampil Puncak", challenge: "Tampil 10–15 menit seperti keynote: satu gagasan besar, penutup yang diingat.", topic: "Tantangan Terakhir — tampil puncak 10–15 menit", minSeconds: 600 },
+  { chapter: 1, week: 1, title: "Ujian KOM101: Suara Pertamamu", challenge: "Rekam bicara 1 menit penuh, sendiri, topik yang kamu kuasai.", topic: "Ujian KOM101 — bicara 1 menit", minSeconds: 60 },
+  { chapter: 2, week: 2, title: "Ujian KOM102: Warung Nyata", challenge: "Beli kuota atau barang lain di warung, sendiri, dari sapa sampai terima kasih.", topic: "Ujian KOM102 — transaksi warung nyata", minSeconds: 60 },
+  { chapter: 3, week: 3, title: "Ujian KOM201: Bertanya Nyata", challenge: "Tanya satu hal sungguhan ke orang yang belum kamu kenal.", topic: "Ujian KOM201 — bertanya nyata", minSeconds: 60 },
+  { chapter: 4, week: 4, title: "Ujian KOM202: Ngobrol 5 Menit", challenge: "Ngobrol 5 menit dengan orang baru: dengarkan, tanya terbuka, tutup sopan.", topic: "Ujian KOM202 — ngobrol nyata", minSeconds: 120 },
+  { chapter: 5, week: 5, title: "Ujian KOM301: Telepon Nyata", challenge: "Satu telepon sungguhan yang selama ini kamu hindari.", topic: "Ujian KOM301 — telepon nyata", minSeconds: 60 },
+  { chapter: 6, week: 6, title: "Ujian KOM302: Bicara 3 Menit", challenge: "Ide inti, pembuka mengait, cerita, ajakan. Pendengar bisa menyebut pesanmu.", topic: "Ujian KOM302 — bicara 3 menit", minSeconds: 180 },
+  { chapter: 7, week: 7, title: "Ujian KOM401: Presentasi", challenge: "Presentasi 5 menit tepat waktu plus tanya-jawab.", topic: "Ujian KOM401 — presentasi 5 menit", minSeconds: 300 },
+  { chapter: 8, week: 8, title: "Ujian KOM501: Wawancara", challenge: "Simulasi wawancara penuh: perkenalan, STAR, gaji, pertanyaan balik.", topic: "Ujian KOM501 — simulasi wawancara", minSeconds: 300 },
+  { chapter: 9, week: 9, title: "Ujian KOM502: Negosiasi", challenge: "Gali kepentingan, tawar bertahap, tutup dengan kesepakatan jelas.", topic: "Ujian KOM502 — negosiasi", minSeconds: 300 },
+  { chapter: 10, week: 10, title: "Ujian KOM601: Jualan Utuh", challenge: "Gali kebutuhan, manfaat, demo, keberatan, closing.", topic: "Ujian KOM601 — jualan produk utuh", minSeconds: 300 },
+  { chapter: 11, week: 11, title: "Ujian KOM701: Jualan Mobil", challenge: "Kualifikasi, walkaround, test drive, kredit, keberatan, closing.", topic: "Ujian KOM701 — penjualan mobil utuh", minSeconds: 420 },
+  { chapter: 12, week: 12, title: "Ujian KOM801: Panggung Nyata", challenge: "Pidato/sambutan 5–7 menit di depan orang nyata, tepat waktu.", topic: "Ujian KOM801 — pidato panggung", minSeconds: 300 },
+  { chapter: 13, week: 13, title: "Wisuda: Master Komunikasi", challenge: "Tampil puncak 10–15 menit plus tanya-jawab sulit.", topic: "Wisuda — tampil puncak master", minSeconds: 600 },
 ];
 
 export const UNIT_COLORS = [
@@ -79,6 +82,9 @@ export const UNIT_COLORS = [
   { bg: "#d9480f", dark: "#b03a0c", soft: "#ffe8dd" },
   { bg: "#5f3dc4", dark: "#4a2fa0", soft: "#e9e4ff" },
   { bg: "#b8860b", dark: "#8f6808", soft: "#fff3d6" },
+  { bg: "#1971c2", dark: "#155a9c", soft: "#dbeafe" },
+  { bg: "#a61e4d", dark: "#84163d", soft: "#ffe0eb" },
+  { bg: "#2b8a3e", dark: "#206b2f", soft: "#d3f9d8" },
 ];
 
 export function levelForXp(xp: number): number {
@@ -518,7 +524,7 @@ export function computeGame(
     {
       id: "juara-28",
       title: "Fondasi Kuat",
-      desc: "Selesaikan 28 level fondasi (Bab 1–4)",
+      desc: "Selesaikan Semester 1–3 (pertemuan 1–33)",
       icon: "medal",
       unlocked: daysDone >= 28,
       progress: `${Math.min(28, daysDone)}/28 level`,

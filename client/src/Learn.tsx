@@ -26,7 +26,7 @@ const SECTION_TITLES: Record<LearnSection, { title: string; sub: string; charact
   rencana: { title: "Daftar 100 Level", sub: "Semua level dalam bentuk daftar, dari Level 1 sampai puncak Level 100. Peta gunungnya ada di menu Belajar.", character: "bibo", mood: "semangat", guideName: "Bibo" },
   tangga: { title: "Berani Bertahap", sub: "10 langkah kecil: mulai bicara sendiri, pelan-pelan sampai di depan banyak orang.", character: "raka", mood: "senang", guideName: "Raka · Teman latihanmu" },
   toolkit: { title: "Bantuan Saat Grogi", sub: "Buka halaman ini saat grogi datang. Napas pelan dulu, baru bicara.", character: "laras", mood: "senang", guideName: "Bu Laras · Gurumu" },
-  video: { title: "Video", sub: "Satu video untuk tiap bab, urut Bab 1–10. Ketuk gambarnya, langsung main di sini.", character: "sinta", mood: "bangga", guideName: "Sinta · Contoh presenter" },
+  video: { title: "Video", sub: "Video teknik yang benar untuk mata kuliahnya, dengan rangkuman Bibo Bahasa Indonesia. Ketuk gambarnya, langsung main di sini.", character: "sinta", mood: "bangga", guideName: "Sinta · Contoh presenter" },
   teori: { title: "Bacaan", sub: "Kenapa grogi itu normal, dan cara mengatasinya.", character: "laras", mood: "berpikir", guideName: "Bu Laras · Gurumu" },
 };
 
@@ -650,14 +650,14 @@ function Plan({
               type="button"
               onClick={() => setOpenChapter(open ? null : chapter.id)}
               aria-expanded={open}
-              aria-label={`Bab ${chapter.id}: ${chapter.title}, level ${chapter.from} sampai ${chapter.to}, ${chapterDone} dari ${levels.length} selesai. ${open ? "Tutup" : "Buka"} daftar bab ini`}
+              aria-label={`Bab ${chapter.id}: ${chapter.title}, level ${chapter.from} sampai ${chapter.to}, ${chapterDone} dari ${levels.length} selesai. ${open ? "Tutup" : "Buka"} daftar mata kuliah ini`}
               className="btn-3d flex w-full items-center gap-3 rounded-3xl p-4 text-left text-white"
               style={{ background: color.bg, borderColor: color.dark }}
             >
               <CharacterAvatar character={(["bibo", "laras", "raka", "tini", "sinta"] as CharacterId[])[ci % 5]!} mood="semangat" pose="bicara" size={48} decorative />
               <span className="min-w-0 flex-1">
                 <span className="block text-xs font-black tracking-widest text-white/85 uppercase">
-                  Bab {chapter.id} · Level {chapter.from}–{chapter.to} · {chapterDone}/{levels.length} selesai
+                  {chapter.title} · Level {chapter.from}–{chapter.to} · {chapterDone}/{levels.length} selesai
                   {currentChapter?.id === chapter.id ? " · kamu di sini" : ""}
                 </span>
                 <span className="font-display block text-xl leading-tight font-black">{chapter.title}</span>
@@ -730,7 +730,7 @@ function Plan({
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className={`block font-extrabold ${chapterDone < levels.length && !bossDone ? "text-[var(--dim)]" : "text-[var(--text)]"}`}>
-                        Tantangan Akhir Bab {chapter.id}
+                        Ujian {chapter.title}
                       </span>
                       <span className="block text-sm font-medium text-[var(--dim)]">{boss.challenge}</span>
                     </span>

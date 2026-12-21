@@ -22,21 +22,9 @@ Volume2,
 Wind,
 } from "lucide-react";
 import type { Badge } from "./game";
-import {
-  biboImg,
-  kamuImg,
-  larasImg,
-  rakaImg,
-  rakaTenangImg,
-  rakaGrogiImg,
-  rakaGrogiBangetImg,
-  tiniImg,
-  sintaImg,
-  nadiaImg,
-  dediImg,
-  qoriImg,
-  sakaImg,
-} from "./characters-data";
+// Website: gambar karakter sebagai data URI (characters-data.ts) supaya
+// snapshot GitHub tetap teks; di Space file .webp yang sama diimpor langsung.
+import { biboImg, dediImg, kamuImg, larasImg, nadiaImg, qoriImg, rakaGrogiBangetImg, rakaGrogiImg, rakaImg, rakaTenangImg, sakaImg, sintaImg, tiniImg } from "./characters-data";
 
 /* ============================================================
    JAJARAN KARAKTER BELAJAR PUBLIC SPEAKING — orisinal, tetap, dan konsisten.

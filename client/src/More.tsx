@@ -439,7 +439,7 @@ function AiSettings({ state }: { state: AppState }) {
     mutationFn: (args: { mode: "bawaan" | "key"; keyId?: string }) => api.setAiMode(args),
     onSuccess: (_res, args) => {
       setError("");
-      setNotice(args.mode === "bawaan" ? "Sekarang memakai mode bawaan tanpa API key. API key kamu tetap tersimpan." : "Key itu sekarang yang dipakai Guru AI.");
+      setNotice(args.mode === "bawaan" ? "Sekarang memakai AI bawaan server. API key kamu tetap tersimpan." : "Key itu sekarang yang dipakai Guru AI.");
     },
     onError: (e) => setError(e instanceof Error ? e.message : "Pengaturan gagal diubah. Coba lagi."),
     onSettled: invalidate,
@@ -449,7 +449,7 @@ function AiSettings({ state }: { state: AppState }) {
 
   return (
     <div>
-      <SectionTitle sub="Tidak wajib. Tanpa API key, Guru AI memakai mode bawaan: panduan langkah demi langkah dari materi aplikasi. Dengan API key sendiri, jawaban dibuat AI sungguhan — cukup tempel, provider dan model dideteksi otomatis.">
+      <SectionTitle sub="Tidak wajib. Tanpa key pun Guru AI jalan memakai AI bawaan server. Kalau kamu pasang key sendiri, key kamulah yang didahulukan. Kalau server sedang tidak bisa dihubungi, aplikasi memberi panduan lokal yang jelas berlabel bukan AI.">
         Guru AI &amp; API Key
       </SectionTitle>
       <Card>
@@ -461,7 +461,7 @@ function AiSettings({ state }: { state: AppState }) {
                 {activeKey.label} · {activeKey.model} (key {activeKey.keyHint})
               </span>
             ) : (
-              <span className="text-[var(--accent-text)]">mode bawaan (tanpa API key)</span>
+              <span className="text-[var(--accent-text)]">AI bawaan server (tanpa key, langsung bisa)</span>
             )}
           </span>
           {usingOwnKey && state.ai.keys.length > 1 && (
@@ -584,7 +584,7 @@ function AiSettings({ state }: { state: AppState }) {
             onClick={() => setMode.mutate({ mode: "bawaan" })}
             className="btn-3d mt-4 w-full rounded-2xl border-[var(--border)] bg-[var(--surface-2)] px-5 py-3 font-extrabold text-[var(--text)] uppercase tracking-wide disabled:opacity-50"
           >
-            Pakai Mode Bawaan Saja
+            Pakai AI Bawaan Server Saja
           </button>
         )}
 
