@@ -165,7 +165,10 @@ export function App() {
       firstLoadDone.current &&
       levelDay === null &&
       tab !== "latihan" &&
-      tab !== "ngobrol"
+      tab !== "ngobrol" &&
+      // Di Materi, selesai pelajaran beralur lewat tombol Lanjut
+      // Materi Berikutnya — dialog perayaan tidak menghalangi.
+      tab !== "materi"
     ) {
       setCelebration({
         gain: game.xp - prev,

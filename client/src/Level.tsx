@@ -3,7 +3,7 @@
 // Selesai). Satu layar, satu tugas, satu tombol utama.
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, ChevronRight, Mic, RotateCcw, Sparkles, Star, Wind, Zap } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Mic, RotateCcw, Sparkles, Star, Volume2, Wind, Zap } from "lucide-react";
 import { api } from "./api";
 import { TOTAL_LEVELS, VIDEOS, chapterOfLevel, levelDef } from "./curriculum";
 import { BOSSES, XP, computeGame, dayStars } from "./game";
@@ -12,6 +12,7 @@ import type { AppState } from "./types";
 import { playSound, type SoundKind } from "./sound";
 import { VideoChoice, biboSummary } from "./VideoBibo";
 import { randomTopic } from "./content";
+import { ReadAloud, stopAllNarration } from "./ReadAloud";
 
 export { levelTitle } from "./curriculum";
 
@@ -485,6 +486,7 @@ export function GuidedLevel({
   const [feeling, setFeeling] = useState<number | null>(null);
   const [quizPick, setQuizPick] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [showRead, setShowRead] = useState(false);
   const steps = levelSteps(day);
   const totalSteps = steps.length;
   const cur = Math.min(Math.max(step, 1), totalSteps);
@@ -500,6 +502,15 @@ export function GuidedLevel({
   // Pengulangan terjadwal: level selesai paling lama yang sudah lewat
   // 3 hari — diulang 1 menit supaya tekniknya tidak hilang. Opsional,
   // ditawarkan sesudah level selesai, tidak pernah menghalangi.
+  // Selesai level TIDAK membuang pengguna ke Beranda/peta: tombol utama
+  // melanjutkan alur ke level berikutnya yang belum selesai. Keluar
+  // hanya bila pengguna sendiri memilihnya.
+  const doneDays = new Set(state.days.filter((d) => d.done).map((d) => d.day));
+  doneDays.add(day);
+  const nextLevel =
+    Array.from({ length: TOTAL_LEVELS }, (_, i) => i + 1).find((d) => d > day && !doneDays.has(d)) ??
+    Array.from({ length: TOTAL_LEVELS }, (_, i) => i + 1).find((d) => !doneDays.has(d)) ??
+    null;
   const reviewDay = state.days
     .filter((d) => d.done && d.day !== day && d.done_at && Date.now() - new Date(d.done_at).getTime() >= 3 * 86400000)
     .sort((a, b) => (a.done_at ?? "").localeCompare(b.done_at ?? ""))[0];
@@ -523,6 +534,13 @@ export function GuidedLevel({
   useEffect(() => {
     document.getElementById("bicara-scroll")?.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
   }, [cur]);
+
+  // Aturan pengguna: soal pilihan jawaban TANPA suara. Narasi materi /
+  // Video Bibo berhenti begitu masuk soal, dan di soal tidak ada tombol
+  // suara maupun bunyi pilihan.
+  useEffect(() => {
+    if (stepName === "Cek Paham") stopAllNarration();
+  }, [stepName]);
 
   const prevStep = useRef(stepName);
   useEffect(() => {
@@ -592,6 +610,28 @@ export function GuidedLevel({
             <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={56} name="Bu Laras · Tekniknya, singkat saja" className="mt-1">
               {def.lesson}
             </SpeechBubble>
+            <button
+              type="button"
+              data-sound="none"
+              aria-expanded={showRead}
+              onClick={() => setShowRead((v) => !v)}
+              className="btn-3d mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface)] px-5 py-3 font-black text-[var(--text)]"
+            >
+              <Volume2 className="h-5 w-5 text-[var(--accent-text)]" aria-hidden="true" />
+              {showRead ? "Tutup Bacaan Suara" : "Dengarkan Materi Ini"}
+            </button>
+            {showRead && (
+              <div className="mt-3">
+                <ReadAloud
+                  hasGeminiKey={state.ai.keys.some((k) => k.provider === "gemini")}
+                  parts={[
+                    { label: "Tujuan", text: def.goal },
+                    { label: "Teknik", text: def.lesson },
+                    { label: "Contoh", text: def.example },
+                  ]}
+                />
+              </div>
+            )}
             {onAskTeacher && (
               <button
                 type="button"
@@ -693,10 +733,7 @@ export function GuidedLevel({
                     type="button"
                     aria-pressed={picked}
                     data-sound="none"
-                    onClick={() => {
-                      setQuizPick(i);
-                      playSound(i === quiz.correct ? "correct" : "retry");
-                    }}
+                    onClick={() => setQuizPick(i)}
                     className={`btn-3d flex w-full items-center justify-between gap-2 rounded-2xl px-4 py-3 text-left font-bold ${
                       showRight
                         ? "border-[var(--accent-strong)] bg-[var(--accent-soft)] text-[var(--text)]"
@@ -717,7 +754,7 @@ export function GuidedLevel({
               </SpeechBubble>
             )}
             <div className="mt-4">
-              <BigButton disabled={quizPick === null} onClick={() => setStep(cur + 1)}>
+              <BigButton sound="none" disabled={quizPick === null} onClick={() => setStep(cur + 1)}>
                 {quizPick === null ? "Pilih Jawaban Dulu" : "Lanjut"}
               </BigButton>
             </div>
@@ -804,20 +841,29 @@ export function GuidedLevel({
               </SpeechBubble>
             )}
             <div className="mt-5 space-y-2">
-              {isChapterEnd && !bossDone ? (
-                <BigButton onClick={() => onPractice(boss.topic, boss.minSeconds)}>
-                  Mulai Tantangan Akhir Bab
-                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                </BigButton>
-              ) : day < TOTAL_LEVELS ? (
-                <BigButton onClick={() => onNextDay(day + 1)}>
-                  Naik ke Level {day + 1}
+              {nextLevel !== null ? (
+                <BigButton onClick={() => onNextDay(nextLevel)}>
+                  Lanjut ke Level {nextLevel}
                   <ChevronRight className="h-5 w-5" aria-hidden="true" />
                 </BigButton>
               ) : (
                 <BigButton onClick={onBack}>
-                  <Star className="h-5 w-5" aria-hidden="true" /> Lihat Puncak Gunung
+                  <Star className="h-5 w-5" aria-hidden="true" /> Semua Level Selesai — Lihat Puncak
                 </BigButton>
+              )}
+              {nextLevel !== null && (
+                <p className="text-[13px] font-bold text-[var(--dim)]">
+                  Berikutnya: {levelDef(nextLevel).title} · langsung lanjut, tanpa kembali ke peta
+                </p>
+              )}
+              {isChapterEnd && !bossDone && (
+                <button
+                  type="button"
+                  onClick={() => onPractice(boss.topic, boss.minSeconds)}
+                  className="btn-3d flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface)] px-5 py-3 font-black text-[var(--text)]"
+                >
+                  <Star className="h-5 w-5 shrink-0" aria-hidden="true" /> Tantangan Akhir Bab Dulu
+                </button>
               )}
               {reviewDay && (
                 <button
@@ -836,7 +882,7 @@ export function GuidedLevel({
                 <Zap className="h-5 w-5 shrink-0" aria-hidden="true" /> Masih Semangat? Dadakan 1 Menit
               </button>
               <button type="button" onClick={onBack} className="w-full py-2 font-bold text-[var(--dim)] underline">
-                Cukup hari ini — kembali ke Gunung
+                Keluar — cukup hari ini, kembali ke Gunung
               </button>
             </div>
           </div>

@@ -5,7 +5,7 @@
 // antar pengguna. Bentuk data & nama action sama persis dengan server Space
 // (server/src/actions.ts) supaya file UI tidak perlu diubah sama sekali.
 import {
-  askTeacher, detectProvider, loadKeys, maskKey, PROVIDER_LABEL, saveKeys,
+  askTeacher, detectProvider, loadKeys, maskKey, PROVIDER_LABEL, saveKeys, synthesizeGeminiSpeech,
   testKey, type Provider, type SavedKey,
 } from "./provider";
 
@@ -574,6 +574,14 @@ export const api = {
     fresh.aiMode = s.aiMode; fresh.activeKey = s.activeKey;
     fresh.dailyTargetMinutes = s.dailyTargetMinutes || 15;
     saveStore(fresh); return ok;
+  },
+  async speakText(args: { text: string }) {
+    const blob = await synthesizeGeminiSpeech(args.text);
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 8192)
+      binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    return { audioBase64: btoa(binary), mimeType: "audio/wav" };
   },
   async clearChat(_args: Record<string, never>) {
     const s = loadStore(); s.chat = []; saveStore(s); return ok;

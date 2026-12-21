@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BookOpen, Check, ChevronDown, Clapperboard, Lock, Mic, Play, Search, Sparkles } from "lucide-react";
+import { BookOpen, Check, ChevronDown, ChevronRight, Clapperboard, Lock, Mic, Play, Search, Sparkles, Volume2 } from "lucide-react";
 import { api } from "./api";
 import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
 import type { Actions } from "../../server/src/actions";
@@ -14,6 +14,7 @@ import { levelTitle } from "./Level";
 import { youtubeId } from "./VideoPlayer";
 import { VideoChoice } from "./VideoBibo";
 import type { AppState } from "./types";
+import { ReadAloud } from "./ReadAloud";
 
 const FIELDS = actionFields<typeof Actions>();
 
@@ -298,7 +299,19 @@ function Lessons({ state, onPractice, initialLessonId, onAskTeacher }: { state: 
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["state"] }),
   });
 
-  const nextLesson = STAGES.flatMap((st) => st.lessons).find((l) => !done.has(l.id));
+  const ordered = STAGES.flatMap((st) => st.lessons);
+  const nextLesson = ordered.find((l) => !done.has(l.id));
+  // Selesai satu materi langsung beralur ke materi berikutnya yang belum
+  // selesai — pengguna tidak dibuang kembali mengubek daftar.
+  const openLesson = (id: string) => {
+    setQuery("");
+    setOpenId(id);
+    window.setTimeout(() => document.getElementById(`materi-${id}`)?.scrollIntoView({ block: "start", behavior: "smooth" }), 80);
+  };
+  const nextAfter = (id: string) => {
+    const i = ordered.findIndex((l) => l.id === id);
+    return ordered.slice(i + 1).find((l) => !done.has(l.id)) ?? ordered.find((l) => l.id !== id && !done.has(l.id)) ?? null;
+  };
   return (
     <div>
       {nextLesson ? (
@@ -389,6 +402,9 @@ function Lessons({ state, onPractice, initialLessonId, onAskTeacher }: { state: 
                 onToggleDone={(d) => toggle.mutate({ lessonId: lesson.id, done: d })}
                 onPractice={onPractice}
                 onAskTeacher={onAskTeacher}
+                hasGeminiKey={state.ai.keys.some((k) => k.provider === "gemini")}
+                next={nextAfter(lesson.id)}
+                onOpenLesson={openLesson}
               />
             ))}
           </div>
@@ -412,6 +428,9 @@ function LessonCard({
   onToggleDone,
   onPractice,
   onAskTeacher,
+  hasGeminiKey,
+  next,
+  onOpenLesson,
 }: {
   lesson: Lesson;
   done: boolean;
@@ -420,8 +439,13 @@ function LessonCard({
   onToggleDone: (d: boolean) => void;
   onPractice: (topic?: string, targetSeconds?: number) => void;
   onAskTeacher?: (prompt: string) => void;
+  hasGeminiKey: boolean;
+  next: Lesson | null;
+  onOpenLesson: (id: string) => void;
 }) {
+  const [showRead, setShowRead] = useState(false);
   return (
+    <div id={`materi-${lesson.id}`} className="scroll-mt-3">
     <Card className={done ? "border-[var(--accent)]" : ""}>
       <button type="button" onClick={onToggleOpen} aria-expanded={open} className="flex w-full items-start justify-between gap-3 text-left">
         <CharacterAvatar character={done ? "bibo" : "laras"} mood={done ? "bangga" : "senang"} pose={done ? "tepuk" : "bicara"} size={44} decorative />
@@ -462,6 +486,40 @@ function LessonCard({
           <SpeechBubble character="bibo" mood="semangat" pose="bicara" avatarSize={44} name="Bibo · Latihan kecilmu">
             {lesson.practice}
           </SpeechBubble>
+          <button
+            type="button"
+            data-sound="none"
+            aria-expanded={showRead}
+            onClick={() => setShowRead((v) => !v)}
+            className="btn-3d flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface)] px-5 py-3 font-black text-[var(--text)]"
+          >
+            <Volume2 className="h-5 w-5 text-[var(--accent-text)]" aria-hidden="true" />
+            {showRead ? "Tutup Bacaan Suara" : "Dengarkan Materi Ini"}
+          </button>
+          {showRead && (
+            <ReadAloud
+              hasGeminiKey={hasGeminiKey}
+              parts={[
+                { label: lesson.title, text: lesson.intro },
+                { label: "Poin penting", text: lesson.points.join(" ") },
+                { label: "Kurang tepat", text: lesson.wrong },
+                { label: "Lebih baik", text: lesson.better },
+                { label: "Latihan kecilmu", text: lesson.practice },
+              ]}
+            />
+          )}
+          {done && next && (
+            <button
+              type="button"
+              onClick={() => onOpenLesson(next.id)}
+              className="btn-3d flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 text-base font-black tracking-wide text-white uppercase"
+            >
+              Lanjut Materi Berikutnya
+              <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
+            </button>
+          )}
+          {done && next && <p className="text-center text-[13px] font-bold text-[var(--dim)]">Berikutnya: {next.title}</p>}
+          {done && !next && <p className="text-center text-[13px] font-bold text-[var(--dim)]">Semua materi sudah selesai. Hebat!</p>}
           <div className="flex flex-wrap gap-2 pt-1">
             <button
               type="button"
@@ -495,6 +553,7 @@ function LessonCard({
         </div>
       )}
     </Card>
+    </div>
   );
 }
 

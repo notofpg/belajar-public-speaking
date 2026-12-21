@@ -81,18 +81,51 @@ export function maskKey(key: string): string {
 }
 
 export class ProviderError extends Error {
-  constructor(message: string, public status: number) {
+  constructor(message: string, public status: number, public reason = "") {
     super(message);
   }
 }
 
+/** Key jelas-jelas tidak dikenali provider: tidak ada gunanya coba model lain. */
+function isInvalidKeyError(err: unknown): boolean {
+  return (
+    err instanceof ProviderError &&
+    (err.status === 401 ||
+      err.reason === "API_KEY_INVALID" ||
+      err.reason === "ACCESS_TOKEN_TYPE_UNSUPPORTED")
+  );
+}
+
+/** Pilih error paling berguna untuk ditampilkan bila semua model/key gagal. */
+function bestError(errors: Error[]): Error {
+  const priority = (e: Error): number => {
+    if (!(e instanceof ProviderError)) return 1;
+    if (isInvalidKeyError(e)) return 100;
+    if (e.status === 429) return 90;
+    if (e.status === 403) return 80;
+    if (e.status === 0) return 70;
+    if (e.status === 404) return 60;
+    if (e.status === 400) return 50;
+    return 40;
+  };
+  return [...errors].sort((a, b) => priority(b) - priority(a))[0] ?? new Error("Guru AI gagal menjawab. Coba lagi.");
+}
+
 /** Diagnosis error bahasa Indonesia: penyebab + cara memperbaiki. */
-export function providerDiagnostic(provider: Provider, status: number): string {
+export function providerDiagnostic(provider: Provider, status: number, reason = ""): string {
   const name = PROVIDER_LABEL[provider];
+  if (reason === "API_KEY_INVALID" || reason === "ACCESS_TOKEN_TYPE_UNSUPPORTED")
+    return `Google tidak mengenali API key ini (${status}). Key salah, terpotong saat disalin, sudah dihapus, atau key AQ. ini rusak di sisi Google. Salin ulang key utuh dari Google AI Studio lalu tempel dan tes lagi. Kalau tetap gagal, buat API key BARU di proyek baru di Google AI Studio — itu cara yang disarankan Google untuk key AQ. yang ditolak seperti ini. Jangan kirim key-mu ke chat mana pun.`;
+  if (reason === "API_KEY_SERVICE_BLOCKED")
+    return `Google memblokir key ini untuk layanan Gemini (${status}). Buka Google AI Studio → API Keys, periksa key ini masih aktif dan untuk Gemini API. Kalau ragu, buat key baru di proyek baru lalu tempel di sini.`;
+  if (reason === "PERMISSION_DENIED" || reason === "SERVICE_DISABLED")
+    return `Izin ditolak Google (${status}). Gemini API mungkin belum aktif di proyek key ini, atau key dibatasi. Buka Google AI Studio, buat key dari proyek yang mengaktifkan Gemini API, lalu tempel di sini.`;
+  if (reason === "RESOURCE_EXHAUSTED")
+    return `Kuota ${name} habis untuk saat ini (429). Key-mu mungkin benar. Tunggu beberapa menit lalu coba lagi, atau pakai key cadangan. Belajar tanpa AI tetap jalan.`;
   if (status === 0)
-    return `Tidak bisa menghubungi ${name}. Internet terputus, provider lambat menjawab (lebih dari 30 detik), atau browser memblokir permintaan. Periksa internetmu lalu coba lagi — belajar tanpa AI tetap bisa jalan.`;
+    return `Tidak bisa menghubungi ${name}. Internet terputus, provider lambat menjawab, atau browser memblokir permintaan. Periksa internetmu lalu coba lagi — belajar tanpa AI tetap bisa jalan.`;
   if (status === 400)
-    return `Permintaan ditolak ${name} (400). Key mungkin terpotong saat ditempel. Salin ulang seluruh key dari halaman resmi ${name}, lalu tempel dan tes lagi.`;
+    return `Permintaan ditolak ${name} (400). Aplikasi sudah mencoba model lain yang tersedia untuk key ini. Salin ulang seluruh key dari halaman resmi ${name} untuk memastikan tidak terpotong, lalu tempel dan tes lagi.`;
   if (status === 401)
     return provider === "openai"
       ? `API key OpenAI tidak dikenali (401). Key salah/kedaluwarsa, atau ini key provider lain yang juga berawalan sk-. Periksa key di akun OpenAI kamu, atau buat key baru lalu tempel di sini.`
@@ -136,26 +169,48 @@ function headersFor(provider: Provider, key: string): Record<string, string> {
   return { "Content-Type": "application/json", Authorization: `Bearer ${key}` };
 }
 
-async function providerFetch(provider: Provider, url: string, init: RequestInit): Promise<Response> {
+async function providerFetch(
+  provider: Provider,
+  url: string,
+  init: RequestInit,
+  timeoutMs = 25000,
+): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(url, {
       ...init,
-      signal: AbortSignal.timeout(30000),
+      signal: AbortSignal.timeout(timeoutMs),
       credentials: "omit",
       referrerPolicy: "no-referrer",
     });
   } catch {
     throw new ProviderError(providerDiagnostic(provider, 0), 0);
   }
-  if (!res.ok) throw new ProviderError(providerDiagnostic(provider, res.status), res.status);
+  if (!res.ok) {
+    // Baca alasan resmi provider (mis. API_KEY_INVALID dari Google) supaya
+    // pesan ke pengguna tepat. Isi error tidak pernah memuat key.
+    let reason = "";
+    try {
+      const data = (await res.clone().json()) as {
+        error?: { status?: string; details?: { reason?: string }[] };
+      };
+      reason =
+        data.error?.details?.find((d) => d.reason)?.reason ?? data.error?.status ?? "";
+    } catch {
+      /* badan error bukan JSON: pakai status HTTP saja */
+    }
+    throw new ProviderError(providerDiagnostic(provider, res.status, reason), res.status, reason);
+  }
   return res;
 }
 
 /** Urutkan model chat: utamakan kecil/cepat/hemat, hindari bukan-chat. */
 export function rankChatModels(ids: string[]): string[] {
   const usable = ids.filter(
-    (id) => !/embedding|whisper|tts|audio|dall-e|image|moderation|rerank|guard|imagen|veo|lyria/i.test(id),
+    (id) =>
+      !/embedding|whisper|tts|audio|dall-e|image|moderation|rerank|guard|imagen|veo|lyria|live|robotics|deep-research|computer-use|nano-banana|aqa/i.test(
+        id,
+      ),
   );
   const score = (id: string): number => {
     const s = id.toLowerCase();
@@ -179,6 +234,7 @@ export async function listModels(provider: Provider, key: string): Promise<strin
       provider,
       "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100",
       { headers: headersFor(provider, key) },
+      15000,
     );
     const data = (await res.json().catch(() => ({}))) as {
       models?: { name?: string; supportedGenerationMethods?: string[] }[];
@@ -193,7 +249,7 @@ export async function listModels(provider: Provider, key: string): Promise<strin
     provider === "claude"
       ? "https://api.anthropic.com/v1/models?limit=100"
       : `${OPENAI_COMPATIBLE[provider]}/models`;
-  const res = await providerFetch(provider, url, { headers: headersFor(provider, key) });
+  const res = await providerFetch(provider, url, { headers: headersFor(provider, key) }, 15000);
   const data = (await res.json().catch(() => ({}))) as { data?: { id?: string }[] };
   return rankChatModels((data.data ?? []).map((m) => m.id ?? "").filter(Boolean));
 }
@@ -204,6 +260,7 @@ async function callOnce(
   system: string,
   user: string,
   model: string,
+  timeoutMs = 25000,
 ): Promise<string> {
   if (provider === "gemini") {
     const res = await providerFetch(
@@ -215,8 +272,16 @@ async function callOnce(
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: "user", parts: [{ text: user }] }],
+          generationConfig: {
+            maxOutputTokens: 1024,
+            temperature: 0.7,
+            ...(/2\.5.*flash/i.test(model)
+              ? { thinkingConfig: { thinkingBudget: 0 } }
+              : {}),
+          },
         }),
       },
+      timeoutMs,
     );
     const data = (await res.json().catch(() => ({}))) as {
       candidates?: { content?: { parts?: { text?: string }[] } }[];
@@ -235,7 +300,7 @@ async function callOnce(
         system,
         messages: [{ role: "user", content: user }],
       }),
-    });
+    }, timeoutMs);
     const data = (await res.json().catch(() => ({}))) as { content?: { text?: string }[] };
     const text = (data.content ?? []).map((c) => c.text ?? "").join("").trim();
     if (!text) throw new ProviderError("Claude menjawab kosong. Coba kirim lagi.", 503);
@@ -246,12 +311,13 @@ async function callOnce(
     headers: headersFor(provider, key),
     body: JSON.stringify({
       model,
+      max_tokens: 1024,
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },
       ],
     }),
-  });
+  }, timeoutMs);
   const data = (await res.json().catch(() => ({}))) as {
     choices?: { message?: { content?: string } }[];
   };
@@ -260,25 +326,31 @@ async function callOnce(
   return text;
 }
 
-/** Panggil provider dengan urutan model; 404/5xx turun ke model berikut. */
+/**
+ * Panggil provider dengan urutan model sampai ada yang jalan.
+ * Kuota Gemini dihitung per model dan izin bisa beda per model, jadi
+ * 400/403/404/429/5xx turun ke model berikut — hanya key yang jelas
+ * tidak dikenali (401/API_KEY_INVALID) yang langsung berhenti.
+ */
 async function callWithModels(
   provider: Provider,
   key: string,
   system: string,
   user: string,
   models: string[],
+  timeoutMs = 25000,
 ): Promise<{ text: string; model: string }> {
-  let last: Error = new Error(providerDiagnostic(provider, 404));
-  for (const model of models.slice(0, 4)) {
+  const errors: Error[] = [];
+  for (const model of [...new Set(models)].slice(0, 5)) {
     try {
-      return { text: await callOnce(provider, key, system, user, model), model };
+      return { text: await callOnce(provider, key, system, user, model, timeoutMs), model };
     } catch (err) {
-      last = err instanceof Error ? err : new Error(String(err));
-      const status = err instanceof ProviderError ? err.status : -1;
-      if ([400, 401, 403, 429].includes(status)) throw last;
+      const error = err instanceof Error ? err : new Error(String(err));
+      if (isInvalidKeyError(error)) throw error;
+      errors.push(error);
     }
   }
-  throw last;
+  throw errors.length ? bestError(errors) : new Error(providerDiagnostic(provider, 404));
 }
 
 /**
@@ -310,8 +382,21 @@ export async function testKey(
     "Kamu asisten tes koneksi. Jawab sangat singkat dalam Bahasa Indonesia.",
     "Balas persis: Siap, Guru AI Belajar Public Speaking terhubung.",
     models,
+    15000,
   );
   return { provider, key, model, models: models.slice(0, 40), reply: text };
+}
+
+/** Ingat model yang terbukti jalan untuk key ini, biar berikutnya cepat. */
+function rememberWorkingModel(saved: SavedKey, model: string, models?: string[]): void {
+  try {
+    const keys = loadKeys().map((k) =>
+      k.key === saved.key ? { ...k, model, models: models?.slice(0, 40) ?? k.models } : k,
+    );
+    saveKeys(keys);
+  } catch {
+    /* penyimpanan lokal gagal: jawaban AI tetap dikembalikan */
+  }
 }
 
 /**
@@ -327,7 +412,7 @@ export async function askTeacher(
     .slice(-10)
     .map((m) => `${m.role === "user" ? "Murid" : "Guru"}: ${m.text}`)
     .join("\n");
-  let lastError: Error | null = null;
+  const errors: Error[] = [];
   for (const saved of keys) {
     try {
       let models = [...new Set([saved.model, ...(saved.models ?? [])].filter(Boolean) as string[])];
@@ -337,20 +422,123 @@ export async function askTeacher(
           ...models,
           ...FALLBACK_MODELS[saved.provider],
         ]);
+        rememberWorkingModel(saved, r.model);
         return { ...r, provider: saved.provider };
       } catch (err) {
         if (err instanceof ProviderError && err.status === 404) {
           const fresh = await listModels(saved.provider, saved.key);
           const r = await callWithModels(saved.provider, saved.key, system, transcript, fresh);
+          rememberWorkingModel(saved, r.model, fresh);
           return { ...r, provider: saved.provider };
         }
         throw err;
       }
     } catch (err) {
-      lastError = err instanceof Error ? err : new Error(String(err));
-      const status = err instanceof ProviderError ? err.status : -1;
-      if (!(status === 0 || status === 429 || status >= 500)) throw lastError;
+      // Key aktif gagal (kuota, izin, key rusak, jaringan): coba key
+      // cadangan berikutnya sebelum menyerah.
+      errors.push(err instanceof Error ? err : new Error(String(err)));
     }
   }
-  throw lastError ?? new Error("Belum ada API key tersimpan.");
+  throw errors.length ? bestError(errors) : new Error("Belum ada API key tersimpan.");
+}
+
+/** Ada key Gemini tersimpan? Untuk menawarkan suara AI manusiawi. */
+export function hasGeminiKey(): boolean {
+  return loadKeys().some((k) => k.provider === "gemini");
+}
+
+function pcm16ToWav(pcm: Uint8Array, sampleRate: number): Blob {
+  const header = new ArrayBuffer(44);
+  const view = new DataView(header);
+  const writeStr = (off: number, s: string) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + pcm.length, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, pcm.length, true);
+  return new Blob([header, pcm.buffer as ArrayBuffer], { type: "audio/wav" });
+}
+
+/**
+ * Suara AI manusiawi lewat key Gemini milik pengguna sendiri.
+ * Model TTS ditemukan dari daftar model key itu (tidak di-hardcode
+ * sebagai satu-satunya jalur), memakai kuota key pengguna.
+ */
+export async function synthesizeGeminiSpeech(text: string): Promise<Blob> {
+  const keys = loadKeys().filter((k) => k.provider === "gemini");
+  if (keys.length === 0)
+    throw new Error("Belum ada API key Gemini tersimpan. Tempel key di Profil → Pengaturan, atau pakai suara perangkat yang gratis.");
+  const errors: Error[] = [];
+  for (const saved of keys) {
+    try {
+      const listRes = await providerFetch(
+        "gemini",
+        "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100",
+        { headers: headersFor("gemini", saved.key) },
+        15000,
+      );
+      const list = (await listRes.json().catch(() => ({}))) as {
+        models?: { name?: string; supportedGenerationMethods?: string[] }[];
+      };
+      const ttsModels = (list.models ?? [])
+        .filter((m) => (m.supportedGenerationMethods ?? []).includes("generateContent"))
+        .map((m) => (m.name ?? "").replace(/^models\//, ""))
+        .filter((id) => /tts/i.test(id))
+        .sort((a, b) => Number(/flash/i.test(b)) - Number(/flash/i.test(a)));
+      if (ttsModels.length === 0)
+        throw new ProviderError(
+          "Key Gemini ini tidak punya model suara (TTS). Pakai suara perangkat yang gratis, atau buat key baru di Google AI Studio.",
+          404,
+        );
+      for (const model of ttsModels.slice(0, 3)) {
+        try {
+          const res = await providerFetch(
+            "gemini",
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+            {
+              method: "POST",
+              headers: headersFor("gemini", saved.key),
+              body: JSON.stringify({
+                contents: [{ role: "user", parts: [{ text: `Bacakan teks Bahasa Indonesia berikut dengan suara guru yang hangat, jelas, dan pelan:\n\n${text.slice(0, 2500)}` }] }],
+                generationConfig: {
+                  responseModalities: ["AUDIO"],
+                  speechConfig: {
+                    voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } },
+                  },
+                },
+              }),
+            },
+            45000,
+          );
+          const data = (await res.json().catch(() => ({}))) as {
+            candidates?: { content?: { parts?: { inlineData?: { data?: string; mimeType?: string } }[] } }[];
+          };
+          const inline = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
+          if (!inline?.data) throw new ProviderError("Suara AI kosong. Coba lagi, atau pakai suara perangkat.", 503);
+          const bytes = Uint8Array.from(atob(inline.data), (c) => c.charCodeAt(0));
+          const rate = Number(inline.mimeType?.match(/rate=(\d+)/)?.[1] ?? 24000);
+          return pcm16ToWav(bytes, rate);
+        } catch (err) {
+          const error = err instanceof Error ? err : new Error(String(err));
+          if (isInvalidKeyError(error)) throw error;
+          errors.push(error);
+        }
+      }
+    } catch (err) {
+      const error = err instanceof Error ? err : new Error(String(err));
+      if (isInvalidKeyError(error)) throw error;
+      errors.push(error);
+    }
+  }
+  throw errors.length ? bestError(errors) : new Error("Suara AI gagal dibuat. Pakai suara perangkat yang gratis.");
 }
