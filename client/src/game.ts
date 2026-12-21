@@ -162,11 +162,9 @@ export interface GameState {
 }
 
 export function dayStars(rec: { done: boolean; anxietyBefore: number; anxietyAfter: number } | undefined): number {
-  if (!rec?.done) return 0;
-  let stars = 1;
-  if (rec.anxietyBefore >= 0 && rec.anxietyAfter >= 0) stars += 1;
-  if (rec.anxietyAfter >= 0 && (rec.anxietyAfter <= 3 || (rec.anxietyBefore >= 0 && rec.anxietyAfter < rec.anxietyBefore))) stars += 1;
-  return stars;
+  // Selesai adalah selesai: bintang penuh tanpa isian tegang atau
+  // cek satu-satu. Gamifikasi tidak pernah menahan belajar.
+  return rec?.done ? 3 : 0;
 }
 
 export function computeGame(

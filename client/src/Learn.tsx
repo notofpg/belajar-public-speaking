@@ -534,7 +534,7 @@ function LessonCard({
               onClick={() => onPractice(`Latihan materi: ${lesson.title}`, 120)}
               className="btn-3d border-[var(--border)] rounded-2xl bg-[var(--surface-2)] px-4 py-2 text-sm font-extrabold text-[var(--text)]"
             >
-              Rekam Latihannya
+              Ruang Latihan (Opsional)
             </button>
             {onAskTeacher && (
               <button
@@ -1000,9 +1000,9 @@ function Videos({ onPractice }: { onPractice: (topic?: string, targetSeconds?: n
               {v.learned}
             </SpeechBubble>
             <button type="button" onClick={() => onPractice(`Tugas video: ${v.title}`)} className="btn-3d mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface-2)] px-5 py-2.5 font-extrabold text-[var(--text)]">
-              <Mic className="h-5 w-5" aria-hidden="true" /> Kerjakan Tugasnya
+              <Mic className="h-5 w-5" aria-hidden="true" /> Coba di Ruang Latihan (Opsional)
             </button>
-            <p className="mt-1.5 text-[13px] leading-snug font-semibold text-[var(--dim)]">Tugasnya: {v.task}</p>
+            <p className="mt-1.5 text-[13px] leading-snug font-semibold text-[var(--dim)]">Kalau mau mencoba: {v.task}</p>
             {v.articleUrl && <a href={v.articleUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex py-2 font-bold text-[var(--accent-text)] underline">Baca artikelnya</a>}
           </Card>
         ))}

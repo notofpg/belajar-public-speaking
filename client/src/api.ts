@@ -477,12 +477,20 @@ export const api = {
     const prompt = `Topik: ${args.topic}\nDurasi: ${args.seconds} detik (target ${args.targetSeconds ?? 60})\nKata: ${args.words ?? 0}, kata pengisi: ${args.fillers ?? 0}\nGrogi sebelum/sesudah: ${args.anxietyBefore ?? -1}/${args.anxietyAfter ?? -1}\nTranskrip:\n${args.transcript || "(tidak ada transkrip)"}`;
     // Key pengguna didahulukan; tanpa key pakai AI bawaan server;
     // bila server belum dipasang, penilaian lokal jujur berlabel tanpa-ai.
-    let text: string;
-    let source: string;
+    let text = "";
+    let source = "";
+    let keyFailure = "";
     if (s.aiMode === "key" && keys.length > 0) {
-      const r = await askTeacher(keys, EVAL_SYSTEM, [{ role: "user", text: prompt }]);
-      text = r.text; source = SPACE_PROVIDER[r.provider];
-    } else {
+      try {
+        const r = await askTeacher(keys, EVAL_SYSTEM, [{ role: "user", text: prompt }]);
+        text = r.text; source = SPACE_PROVIDER[r.provider];
+      } catch (e) {
+        // Key gagal (kuota/model/jaringan) bukan error total: lanjut ke
+        // AI bawaan server, lalu penilaian lokal. Rekaman sudah tersimpan.
+        keyFailure = e instanceof Error ? e.message : "API key gagal dipakai.";
+      }
+    }
+    if (!text) {
       try {
         const r = await askServerTeacher(EVAL_SYSTEM, [{ role: "user", text: prompt }]);
         text = r.text; source = "bawaan-server";
@@ -492,6 +500,7 @@ export const api = {
           id: s.nextId++, sessionId: args.sessionId ?? null, source: "tanpa-ai",
           ...local, created_at: nowIso(),
         };
+        if (keyFailure) evaluation.advice = `${evaluation.advice} (Catatan: API key kamu sedang tidak bisa dipakai — ${keyFailure} Rekamanmu tetap tersimpan.)`;
         s.aiLastPath = "lokal";
         s.evaluations.push(evaluation); saveStore(s);
         return { evaluation };
@@ -500,10 +509,16 @@ export const api = {
     s.aiLastPath = source === "bawaan-server" ? "server" : "key";
     let parsed: { overall: number; structure: number; clarity: number; delivery: number; strengths: string[]; improvements: string[]; advice: string };
     try {
-      parsed = JSON.parse(text.replace(/```json|```/g, "").trim());
+      const cleaned = text.replace(/```json|```/g, "").trim();
+      const a = cleaned.indexOf("{"), b = cleaned.lastIndexOf("}");
+      parsed = JSON.parse(a >= 0 && b > a ? cleaned.slice(a, b + 1) : cleaned);
     } catch {
-      throw new Error("Guru AI menjawab dengan format yang tidak bisa dibaca. Coba lagi sebentar lagi.");
+      throw new Error("Guru AI menjawab dengan format yang tidak bisa dibaca. Rekamanmu sudah tersimpan — coba minta penilaian lagi sebentar lagi.");
     }
+    const jepit = (v: number) => Math.min(100, Math.max(0, Math.round(Number(v) || 0)));
+    parsed = { ...parsed, overall: jepit(parsed.overall), structure: jepit(parsed.structure), clarity: jepit(parsed.clarity), delivery: jepit(parsed.delivery),
+      strengths: (parsed.strengths ?? []).slice(0, 6), improvements: (parsed.improvements ?? []).slice(0, 6),
+      advice: keyFailure ? `${parsed.advice ?? ""} (Catatan: API key kamu sedang tidak bisa dipakai — ${keyFailure} Penilaian ini dari AI bawaan server.)` : (parsed.advice ?? "") };
     const evaluation: EvalRow = {
       id: s.nextId++, sessionId: args.sessionId ?? null,
       source,
@@ -530,12 +545,19 @@ export const api = {
     }));
     // Key pengguna didahulukan; tanpa key pakai AI bawaan server;
     // bila server belum dipasang, panduan lokal jujur berlabel tanpa-ai.
-    let reply: string;
-    let source: string;
+    let reply = "";
+    let source = "";
+    let keyFailure = "";
     if (s.aiMode === "key" && keys.length > 0) {
-      const r = await askTeacher(keys, `${CHAT_SYSTEM}\n${profileLine}`, [...history, { role: "user", text: args.text }]);
-      reply = r.text; source = SPACE_PROVIDER[r.provider];
-    } else {
+      try {
+        const r = await askTeacher(keys, `${CHAT_SYSTEM}\n${profileLine}`, [...history, { role: "user", text: args.text }]);
+        reply = r.text; source = SPACE_PROVIDER[r.provider];
+      } catch (e) {
+        // Key gagal bukan error total: AI bawaan server, lalu panduan lokal.
+        keyFailure = e instanceof Error ? e.message : "API key gagal dipakai.";
+      }
+    }
+    if (!reply) {
       try {
         const r = await askServerTeacher(`${CHAT_SYSTEM}\n${profileLine}`, [...history, { role: "user", text: args.text }]);
         reply = r.text; source = "bawaan-server";
@@ -544,6 +566,7 @@ export const api = {
         source = "tanpa-ai";
       }
     }
+    if (keyFailure && reply.trim()) reply = `${reply}\n\n(Catatan: API key kamu sedang tidak bisa dipakai — ${keyFailure} Jawaban ini dari ${source === "tanpa-ai" ? "panduan lokal aplikasi" : "AI bawaan server"} supaya belajarmu tidak berhenti. Periksa key di Profil → Pengaturan.)`;
     if (!reply.trim()) throw new Error("Guru AI tidak mengembalikan jawaban. Coba kirim lagi.");
     s.aiLastPath = source === "bawaan-server" ? "server" : source === "tanpa-ai" ? "lokal" : "key";
     s.chatTotalUser = Math.max(s.chatTotalUser, s.chat.filter((m) => m.role === "user").length) + 1;

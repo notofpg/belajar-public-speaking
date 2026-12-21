@@ -3,15 +3,15 @@
 // Selesai). Satu layar, satu tugas, satu tombol utama.
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, ChevronRight, Mic, RotateCcw, Sparkles, Star, Volume2, Wind, Zap } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, Mic, Sparkles, Star, Volume2, Wind } from "lucide-react";
 import { api } from "./api";
 import { TOTAL_LEVELS, VIDEOS, chapterOfLevel, levelDef } from "./curriculum";
-import { BOSSES, XP, computeGame, dayStars } from "./game";
+import { XP } from "./game";
+import { latihanRekamOf } from "./kuliah";
 import { AudienceRow, CharacterAvatar, Mascot, SpeechBubble, Stars, type AvatarMood, type CharacterId } from "./game-ui";
 import type { AppState } from "./types";
 import { playSound, type SoundKind } from "./sound";
 import { VideoChoice, biboSummary } from "./VideoBibo";
-import { randomTopic } from "./content";
 import { ReadAloud, stopAllNarration } from "./ReadAloud";
 
 export { levelTitle } from "./curriculum";
@@ -426,34 +426,53 @@ function intiTeknik(lesson: string): string {
   if (out.length < 45 && parts[1]) out = `${out} ${parts[1]}`;
   return out;
 }
+/* Kesalahpahaman yang wajar per mata kuliah — pilihan salah kuis
+   selalu nyambung dengan yang sedang dipelajari, tidak pernah
+   mengambil materi mata kuliah lain yang jauh. */
+const QUIZ_SALAH: Record<number, string[]> = {
+  1: ["Grogi harus hilang dulu, baru boleh mulai bicara.", "Bicara cepat terdengar lebih pintar dan percaya diri.", "Diam sebentar di tengah kalimat itu tanda tidak siap."],
+  2: ["Bertanya harga itu memalukan, lebih baik langsung bayar saja.", "Kalimat pesanan diarang saja di depan etalase, tidak perlu disiapkan.", "Kalau stok kosong, lebih baik langsung pergi tanpa bilang apa-apa."],
+  3: ["Minta tolong harus pakai alasan panjang supaya tidak terasa membebani.", "Menolak ajakan harus selalu pakai alasan yang panjang dan lengkap.", "Komplain yang marah-marah lebih cepat didengar petugas."],
+  4: ["Orang yang paling banyak bicara adalah teman ngobrol terbaik.", "Pertanyaan ya/tidak membuat obrolan berjalan paling panjang.", "Perkenalan yang baik harus menceritakan seluruh riwayat hidup."],
+  5: ["Pesan suara harus sempurna, jadi rekam ulang sampai tidak ada salah.", "Janji temu cukup bilang \u201ckapan-kapan saja\u201d, nanti juga jadi.", "Follow-up yang baik cukup bertanya \u201cgimana, Kak?\u201d berulang-ulang."],
+  6: ["Makin banyak poin, makin banyak yang diingat pendengar.", "Pembuka terbaik adalah permintaan maaf dan biodata lengkap.", "Cerita yang bagus tidak butuh masalah, yang penting panjang."],
+  7: ["Kesimpulan disimpan di akhir supaya atasan penasaran.", "Slide yang baik berisi semua kalimat yang akan diucapkan.", "Kalau kelebihan waktu, bicaranya yang dipercepat."],
+  8: ["Wawancara dimenangkan dengan banyak kata sifat: rajin, jujur, disiplin.", "Kelemahan terbaik untuk dijawab adalah \u201csaya terlalu perfeksionis\u201d.", "Bertanya balik ke pewawancara itu tidak sopan."],
+  9: ["Negosiasi yang baik adalah mengalah besar sekali jalan supaya cepat selesai.", "Sesudah menyebut angka, segera jelaskan panjang lebar supaya meyakinkan.", "Didesak tenggat berarti harus memutuskan saat itu juga."],
+  10: ["Sales yang baik bicara paling banyak dan paling cepat soal fitur.", "Keberatan \u201cmahal\u201d berarti orangnya tidak tertarik sama sekali.", "Closing yang sopan adalah menunggu pembeli memutuskan sendiri."],
+  11: ["Sepuluh mobil sebulan datang dari bakat bicara, bukan dari sistem prospek.", "Kualifikasi pembeli itu membuang waktu, langsung tawarkan saja.", "Test drive hanya untuk yang sudah pasti membeli."],
+  12: ["Pidato dihafalkan kata per kata supaya tidak ada yang salah.", "Penonton besar butuh kalimat yang lebih panjang dan tempo lebih cepat.", "Mikrofon mati berarti acara harus berhenti sampai alat beres."],
+  13: ["Pertanyaan sulit harus dijawab seketika, mengarang pun tidak apa-apa.", "Lupa di tengah pidato adalah kegagalan yang dilihat semua penonton.", "Master adalah orang yang sudah tidak pernah grogi sama sekali."],
+};
+
 function quizFor(day: number): { q: string; options: string[]; correct: number; why: string } {
   const def = levelDef(day);
-  const other = (n: number) => levelDef(((day + n - 1) % TOTAL_LEVELS) + 1);
+  const chapter = chapterOfLevel(day);
   const correctText = intiTeknik(def.lesson);
-  const pool = [correctText, intiTeknik(other(23).lesson), intiTeknik(other(57).lesson)];
+  const wrongs = QUIZ_SALAH[chapter.id] ?? QUIZ_SALAH[1]!;
+  const pool = [correctText, wrongs[day % wrongs.length]!, wrongs[(day + 1) % wrongs.length]!];
   const shift = day % 3;
   const options = pool.map((_, i) => pool[(i + shift) % 3]!);
   return {
-    q: `Mana inti materi Pertemuan ${day} yang barusan kamu praktikkan?`,
+    q: `Mana yang benar dari pertemuan ini?`,
     options,
     correct: options.indexOf(correctText),
-    why: `Inti level ini: ${correctText} Contohnya tadi: ${def.example}`,
+    why: `Inti pertemuan ini: ${correctText}`,
   };
 }
 
 /** Langkah level ini, urut. Video hanya bila bab ini memang punya
  *  video teknik dan ini level pertamanya — tidak ada langkah kosong. */
 export function levelSteps(day: number): string[] {
-  const chapter = chapterOfLevel(day);
   const hasVideo = VIDEOS.some((v) => v.level === day);
   return [
     "Tujuan",
     "Materi Kuliah",
     ...(hasVideo ? ["Video"] : []),
     "Contoh Siap Ucap",
-    "Praktik",
+    "Coba Ucapkan",
     "Kuis",
-    "Umpan Balik & Evaluasi",
+    "Umpan Balik",
     "Selesai",
   ];
 }
@@ -466,7 +485,6 @@ export function GuidedLevel({
   onBack,
   onNextDay,
   onPractice,
-  onToolkit,
   onAskTeacher,
 }: {
   state: AppState;
@@ -486,7 +504,6 @@ export function GuidedLevel({
   const [wasDone] = useState(() => rec?.done ?? false);
   const [completedThisVisit, setCompletedThisVisit] = useState(false);
   const [repeatMessage, setRepeatMessage] = useState(wasDone);
-  const [feeling, setFeeling] = useState<number | null>(null);
   const [quizPick, setQuizPick] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [showRead, setShowRead] = useState(false);
@@ -496,11 +513,10 @@ export function GuidedLevel({
   const stepName = steps[cur - 1]!;
   const goStep = (name: string) => setStep(steps.indexOf(name) + 1);
   const video = VIDEOS.find((v) => v.level === day);
-  const levelSession = state.sessions.find((x) => (x.topic === `Pertemuan ${day}: ${def.title}` || x.topic === `Level ${day}: ${def.title}`));
-  const boss = BOSSES[chapter.id - 1]!;
   const isChapterEnd = day === chapter.to;
-  const bossDone = computeGame(state).bossDone[chapter.id - 1] ?? false;
-  const effectiveBefore = rec && rec.anxietyBefore >= 0 ? rec.anxietyBefore : (state.profile?.baselineAnxiety ?? 5);
+  // Jeda rekam: satu latihan rekam per mata kuliah, di Ruang Latihan.
+  const jedaRekam = latihanRekamOf(chapter.id);
+  const jedaSudah = state.sessions.some((x) => x.topic === jedaRekam.topic);
   const quiz = quizFor(day);
   // Pengulangan terjadwal: level selesai paling lama yang sudah lewat
   // 3 hari — diulang 1 menit supaya tekniknya tidak hilang. Opsional,
@@ -514,13 +530,12 @@ export function GuidedLevel({
     Array.from({ length: TOTAL_LEVELS }, (_, i) => i + 1).find((d) => d > day && !doneDays.has(d)) ??
     Array.from({ length: TOTAL_LEVELS }, (_, i) => i + 1).find((d) => !doneDays.has(d)) ??
     null;
-  const reviewDay = state.days
-    .filter((d) => d.done && d.day !== day && d.done_at && Date.now() - new Date(d.done_at).getTime() >= 3 * 86400000)
-    .sort((a, b) => (a.done_at ?? "").localeCompare(b.done_at ?? ""))[0];
-
   const save = useMutation({
-    mutationFn: (after: number) =>
-      api.setDayProgress({ day, done: true, anxietyBefore: effectiveBefore, anxietyAfter: after }),
+    // Selesai pelajaran tidak minta isian apa pun: tidak ada bintang
+    // yang dicek, tidak ada skala tegang, tidak ada kirim rekaman.
+    // Nilai lama (kalau pernah diisi) dipertahankan apa adanya.
+    mutationFn: () =>
+      api.setDayProgress({ day, done: true, anxietyBefore: rec?.anxietyBefore ?? -1, anxietyAfter: rec?.anxietyAfter ?? -1 }),
     onSuccess: () => {
       setError("");
       setRepeatMessage(wasDone || completedThisVisit);
@@ -551,26 +566,14 @@ export function GuidedLevel({
     prevStep.current = stepName;
   }, [stepName]);
 
-  const practiceTopic = `Pertemuan ${day}: ${def.title}`;
-  // Umpan balik guru: SATU yang sudah bagus dan SATU fokus, dipilih
-  // dari rekaman sungguhan level ini (durasi, tempo, kata pengisi) —
-  // bukan pujian umum yang sama untuk semua orang.
-  const wpm = levelSession && levelSession.seconds > 0 && levelSession.words > 0
-    ? Math.round((levelSession.words / levelSession.seconds) * 60)
-    : 0;
-  const feedbackGood = !levelSession
-    ? "Kamu benar-benar melakukan latihannya, bukan cuma membacanya. Di public speaking, itu bedanya tahu dan bisa."
-    : levelSession.seconds >= def.targetSeconds * 0.9
-      ? `Rekamanmu ${formatDurasi(levelSession.seconds)} — target ${formatDurasi(def.targetSeconds)} tercapai. Kamu mulai, dan kamu menyelesaikannya.${wpm && wpm <= 165 ? ` Tempomu sekitar ${wpm} kata per menit, enak diikuti.` : ""}`
-      : `Suaramu terekam ${formatDurasi(levelSession.seconds)}. Belum penuh dari target ${formatDurasi(def.targetSeconds)}, dan itu tidak apa-apa — yang sudah bagus: kamu berani mulai.`;
-  const feedbackFocus =
-    levelSession && levelSession.fillers >= 6
-      ? `Kata pengisi (“eee/anu”) keluar ${levelSession.fillers} kali. Ulangan 1 menitmu: ganti setiap “eee” dengan diam 2 detik. Jangan targetkan nol, cukup berkurang.`
-      : wpm > 165
-        ? `Tempomu sekitar ${wpm} kata per menit — itu ngebut, tanda grogi. Ulangan 1 menitmu: bicara lebih pelan dan beri jeda di setiap titik.`
-        : levelSession && levelSession.seconds < def.targetSeconds * 0.6
-          ? `Tambah durasinya sedikit saja menuju ${formatDurasi(def.targetSeconds)}: tambah satu contoh atau cerita pendek, jangan mempercepat tempo.`
-          : (CHAPTER_FOCUS[chapter.id] ?? CHAPTER_FOCUS[1]!);
+  // Umpan balik RINGAN: satu hal yang sudah bagus dari pelajaran ini
+  // sendiri, satu fokus mata kuliah. Penilaian rekaman yang sungguhan
+  // tempatnya di Ruang Latihan, bukan di tiap pelajaran.
+  const feedbackGood =
+    quizPick === quiz.correct
+      ? "Kuisnya betul dan kamu sudah mengucapkan latihannya keras-keras. Itu bedanya tahu dan bisa."
+      : "Kamu menyelesaikan pertemuan ini dan mengucapkan latihannya. Inti yang tadi terlewat akan makin nempel di pertemuan berikutnya.";
+  const feedbackFocus = CHAPTER_FOCUS[chapter.id] ?? CHAPTER_FOCUS[1]!;
 
   return (
     <div className="w-full">
@@ -595,15 +598,11 @@ export function GuidedLevel({
               <span className="text-[17px] leading-relaxed">{def.goal}</span>
             </SpeechBubble>
             <p className="mt-3 rounded-2xl bg-[var(--surface-2)] px-3.5 py-2.5 text-[13.5px] leading-snug font-bold text-[var(--text)]">
-              Hari ini kamu bicara sekitar {formatDurasi(def.targetSeconds)}
-              {def.kind === "Misi Nyata" ? " di dunia nyata, langkah kecil saja" : def.kind === "Ujian Bab" ? " memakai semua teknik mata kuliah ini" : chapter.id === 1 ? ", sendirian, tidak ada yang menilai" : ""}.
-              Membacanya cuma sebentar — sebagian besar waktumu untuk bicara.
+              Urutannya: materi singkat{video ? ", video" : ""}, contoh, coba ucapkan sekitar {formatDurasi(def.targetSeconds)}, satu soal, selesai.
+              Pelajaran ini tanpa rekam dan tanpa kirim apa pun — rekam sungguhan ada di Ruang Latihan, sekali per mata kuliah.
             </p>
             <div className="mt-4 space-y-2">
               <BigButton onClick={() => setStep(cur + 1)}>Mulai</BigButton>
-              <button type="button" onClick={() => goStep("Praktik")} className="flex w-full items-center justify-center gap-1.5 py-2 font-bold text-[var(--accent-text)] underline">
-                <Mic className="h-4 w-4" aria-hidden="true" /> Sudah paham tekniknya — langsung bicara
-              </button>
             </div>
           </div>
         )}
@@ -664,7 +663,7 @@ export function GuidedLevel({
             </div>
             <div className="mt-4 space-y-2">
               <BigButton onClick={() => setStep(cur + 1)}>Lanjut ke Contoh</BigButton>
-              <button type="button" onClick={() => goStep("Praktik")} className="w-full py-2 font-bold text-[var(--dim)] underline">Lewati video, langsung bicara</button>
+              <button type="button" onClick={() => setStep(cur + 1)} className="w-full py-2 font-bold text-[var(--dim)] underline">Lewati video</button>
             </div>
           </div>
         )}
@@ -686,9 +685,9 @@ export function GuidedLevel({
           </div>
         )}
 
-        {stepName === "Praktik" && (
+        {stepName === "Coba Ucapkan" && (
           <div>
-            {chapter.id === 1 && <NapasSingkat />}
+            {(day === 1 || day === 3) && <NapasSingkat />}
             {chapter.id >= 6 && def.kind !== "Misi Nyata" && (
               <AudienceRow size={46} caption="Bayangkan Tini, Nadia, Pak Dedi & Raka mendengarkanmu." className="mt-1" />
             )}
@@ -696,7 +695,7 @@ export function GuidedLevel({
               <span className="text-[17px] leading-relaxed font-bold">{def.task}</span>
               {video && biboSummary(video.id) && (
                 <span className="mt-1.5 block text-[13.5px] leading-snug font-semibold text-[var(--dim)]">
-                  Pakai teknik Video Bibo tadi — {biboSummary(video.id)!.teknik}. Mulai dari kalimat contohnya: {biboSummary(video.id)!.contoh}
+                  Pakai teknik Video Bibo tadi — {biboSummary(video.id)!.teknik}.
                 </span>
               )}
             </SpeechBubble>
@@ -704,23 +703,18 @@ export function GuidedLevel({
               <span className="block text-[11.5px] font-black tracking-wide text-[var(--dim)] uppercase">Kalimat siap ucap — boleh persis ini dulu</span>
               {def.example}
             </p>
-            <div className="mt-4 space-y-2">
-              <BigButton
-                onClick={() => {
-                  goStep("Kuis");
-                  onPractice(practiceTopic, def.targetSeconds);
-                }}
-              >
-                <Mic className="h-5 w-5" aria-hidden="true" /> Rekam &amp; Dengarkan Diriku
+            <p className="mt-2.5 text-center text-[12.5px] font-bold text-[var(--dim)]">
+              {def.kind === "Misi Nyata"
+                ? "Misi nyata ini boleh kamu lakukan hari ini atau nanti — pelajaran tetap bisa selesai sekarang."
+                : "Ucapkan keras-keras saja. Tidak direkam, tidak dikirim, tidak dinilai."}
+            </p>
+            <div className="mt-3 space-y-2">
+              <BigButton onClick={() => goStep("Kuis")}>
+                <Check className="h-5 w-5" aria-hidden="true" /> Sudah Kucoba — Lanjut
               </BigButton>
-              <button type="button" onClick={() => goStep("Kuis")} className="btn-3d flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface)] px-6 py-3.5 font-black tracking-wide text-[var(--text)] uppercase">
-                <Check className="h-5 w-5" aria-hidden="true" /> Sudah Kulakukan
+              <button type="button" onClick={() => goStep("Kuis")} className="w-full py-2 font-bold text-[var(--dim)] underline">
+                Lewati, lanjut ke kuis
               </button>
-              {chapter.id > 1 && (
-                <button type="button" onClick={onToolkit} className="flex w-full items-center justify-center gap-1.5 py-1 font-bold text-[var(--accent-text)] underline">
-                  <Wind className="h-4 w-4" aria-hidden="true" /> Grogi? Tenangkan napas dulu
-                </button>
-              )}
             </div>
           </div>
         )}
@@ -768,54 +762,18 @@ export function GuidedLevel({
           </div>
         )}
 
-        {stepName === "Umpan Balik & Evaluasi" && (
+        {stepName === "Umpan Balik" && (
           <div>
             <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={52} name="Bu Laras · Umpan balik untukmu" className="mt-1">
               <span className="block"><strong>Yang sudah bagus:</strong> {feedbackGood}</span>
               <span className="mt-1.5 block"><strong>Satu fokus berikutnya:</strong> {feedbackFocus}</span>
             </SpeechBubble>
-            <button
-              type="button"
-              onClick={() => onPractice(`Ulangan Level ${day}: ${def.title}`, 60)}
-              className="btn-3d mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface)] px-5 py-3 font-black text-[var(--text)]"
-            >
-              <RotateCcw className="h-5 w-5" aria-hidden="true" /> Ulangi 1 Menit dengan Fokus Itu
-            </button>
-            <p className="mt-1.5 text-center text-[12.5px] font-bold text-[var(--dim)]">
-              Ulangan singkat sesudah umpan balik adalah cara tercepat naik kelas. Boleh dilewati kalau sudah cukup.
-            </p>
-            <p className="mt-4 text-[15px] font-extrabold text-[var(--text)]">Gimana rasanya sekarang?</p>
-            <div className="mt-2 grid grid-cols-4 gap-2">
-              {(
-                [
-                  ["senang", "Tenang", 2],
-                  ["netral", "Lumayan", 4],
-                  ["grogi", "Masih grogi", 6],
-                  ["grogi-banget", "Grogi banget", 8],
-                ] as [AvatarMood, string, number][]
-              ).map(([mood, label, value]) => (
-                <button
-                  key={label}
-                  type="button"
-                  aria-pressed={feeling === value}
-                  onClick={() => setFeeling(value)}
-                  className={`btn-3d flex min-w-0 flex-col items-center gap-1 rounded-2xl px-1 py-2.5 text-[11.5px] leading-tight font-extrabold ${
-                    feeling === value
-                      ? "border-[var(--accent-strong)] bg-[var(--accent)] text-white"
-                      : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
-                  }`}
-                >
-                  <CharacterAvatar character="raka" mood={mood} size={52} decorative />
-                  {label}
-                </button>
-              ))}
-            </div>
             {error && (
               <p role="alert" className="mt-3 rounded-xl bg-[var(--amber-soft)] p-3 font-semibold text-[var(--text)]">{error}</p>
             )}
             <div className="mt-4">
-              <BigButton sound="none" disabled={feeling === null || save.isPending} onClick={() => feeling !== null && save.mutate(feeling)}>
-                {save.isPending ? "Menyimpan…" : feeling === null ? "Pilih Rasamu Dulu" : "Selesai"}
+              <BigButton sound="none" disabled={save.isPending} onClick={() => save.mutate()}>
+                {save.isPending ? "Menyimpan…" : "Selesai"}
               </BigButton>
             </div>
           </div>
@@ -829,7 +787,7 @@ export function GuidedLevel({
               <CharacterAvatar character="raka" mood="bangga" pose="tepuk" size={52} decorative />
             </div>
             <div className="mt-1 flex justify-center">
-              <Stars value={Math.max(1, dayStars({ done: true, anxietyBefore: effectiveBefore, anxietyAfter: feeling ?? rec?.anxietyAfter ?? -1 }))} size="h-9 w-9" />
+              <Stars value={3} size="h-9 w-9" />
             </div>
             <h2 className="font-display mt-2 text-3xl font-black text-[var(--text)]">Pertemuan {day} Selesai!</h2>
             <SpeechBubble character="laras" mood="bangga" pose="tepuk" avatarSize={48} name="Bu Laras · Gurumu" className="mx-auto mt-3 max-w-sm text-left">
@@ -837,9 +795,11 @@ export function GuidedLevel({
                 ? "Kamu mengulang level ini. Pengulangan membuatmu makin berani."
                 : `Kerja bagus! Kamu dapat +${XP.day} XP. Besok satu level lagi — kecil, tapi jalan terus.`}
             </SpeechBubble>
-            {isChapterEnd && !bossDone && (
-              <SpeechBubble character="tini" mood="semangat" pose="tepuk" avatarSize={44} name="Tini · Penontonmu" className="mx-auto mt-3 max-w-sm text-left">
-                Mata kuliah {chapter.title} selesai! Berikutnya: <strong>{boss.title}</strong> — {boss.challenge}
+            {isChapterEnd && (
+              <SpeechBubble character="tini" mood="semangat" pose="tepuk" avatarSize={44} name="Tini · Mata kuliah selesai" className="mx-auto mt-3 max-w-sm text-left">
+                Mata kuliah {chapter.title} selesai! {jedaSudah
+                  ? "Rekaman mata kuliah ini juga sudah ada di Ruang Latihan."
+                  : `Kalau mau, ini jeda rekamnya: ${jedaRekam.title} di Ruang Latihan, sekali saja. Boleh juga dilewati dan langsung lanjut kuliah.`}
               </SpeechBubble>
             )}
             {day === TOTAL_LEVELS && (
@@ -863,31 +823,15 @@ export function GuidedLevel({
                   Berikutnya: {levelDef(nextLevel).title} · langsung lanjut, tanpa kembali ke peta
                 </p>
               )}
-              {isChapterEnd && !bossDone && (
+              {isChapterEnd && !jedaSudah && (
                 <button
                   type="button"
-                  onClick={() => onPractice(boss.topic, boss.minSeconds)}
+                  onClick={() => onPractice(jedaRekam.topic, jedaRekam.seconds)}
                   className="btn-3d flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface)] px-5 py-3 font-black text-[var(--text)]"
                 >
-                  <Star className="h-5 w-5 shrink-0" aria-hidden="true" /> Ujian Mata Kuliah Dulu
+                  <Mic className="h-5 w-5 shrink-0" aria-hidden="true" /> Jeda Rekam di Ruang Latihan (Boleh Dilewati)
                 </button>
               )}
-              {reviewDay && (
-                <button
-                  type="button"
-                  onClick={() => onPractice(`Pengulangan Level ${reviewDay.day}: ${levelDef(reviewDay.day).title}`, 60)}
-                  className="btn-3d flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface)] px-5 py-3 font-black text-[var(--text)]"
-                >
-                  <RotateCcw className="h-5 w-5 shrink-0" aria-hidden="true" /> Pengulangan 1 Menit: Level {reviewDay.day}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onPractice(`Dadakan: ${randomTopic()}`, 60)}
-                className="btn-3d flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface)] px-5 py-3 font-black text-[var(--text)]"
-              >
-                <Zap className="h-5 w-5 shrink-0" aria-hidden="true" /> Masih Semangat? Dadakan 1 Menit
-              </button>
               <button type="button" onClick={onBack} className="w-full py-2 font-bold text-[var(--dim)] underline">
                 Keluar — cukup hari ini, kembali ke Beranda
               </button>
@@ -902,7 +846,7 @@ export function GuidedLevel({
 /* Satu pintu: langkah yang belum selesai di tengah level disimpan di
    perangkat ini, supaya tombol utama Beranda meneruskan persis di
    langkah itu — bukan mengulang dari awal dan bukan menebak-nebak. */
-export const RESUME_KEY = "bicara-resume-v2";
+export const RESUME_KEY = "bicara-resume-v3";
 export function readResume(): { day: number; step: number } | null {
   try {
     const raw = window.localStorage.getItem(RESUME_KEY);

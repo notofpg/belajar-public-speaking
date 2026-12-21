@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Dices, Mic, NotebookPen, Presentation, Sparkles, Square, Video, Zap } from "lucide-react";
 import { api } from "./api";
 import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
 import type { Actions } from "../../server/src/actions";
 import { TOTAL_TOPICS, TWISTERS, randomTopic } from "./content";
-import { countFillers, levelDef } from "./curriculum";
+import { chapterOfLevel, countFillers, levelDef } from "./curriculum";
+import { LATIHAN_REKAM, latihanRekamOf } from "./kuliah";
 import { sessionXp } from "./game";
-import { AnxietySlider, Card, EvaluationCard, PageHeader, StarRating, fmtDuration, teacherFeedback } from "./components";
+import { Card, EvaluationCard, PageHeader, fmtDuration, teacherFeedback } from "./components";
 import { BreathingTool } from "./Breathing";
 import { AudienceRow, CharacterAvatar, SpeechBubble, type CharacterId } from "./game-ui";
 import type { EvaluationItem } from "./types";
@@ -91,13 +92,20 @@ export function Studio({
 }) {
   const queryClient = useQueryClient();
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["state"] });
+  const appState = useQuery({ queryKey: ["state"], queryFn: () => api.getState({}) }).data;
+  // Jeda rekam mata kuliah yang sedang berjalan: satu rekaman asli per
+  // mata kuliah, bukan tiap pelajaran.
+  const doneDays = new Set((appState?.days ?? []).filter((d) => d.done).map((d) => d.day));
+  const currentDay = Array.from({ length: 100 }, (_, i) => i + 1).find((d) => !doneDays.has(d)) ?? 100;
+  const currentChapter = chapterOfLevel(currentDay);
+  const jeda = latihanRekamOf(currentChapter.id);
+  const jedaSudah = (appState?.sessions ?? []).some((x) => x.topic === jeda.topic);
 
   const [phase, setPhase] = useState<Phase>("setup");
   const [sessionType, setSessionType] = useState<string>(initialTopic ? "level" : "video");
   const [mode, setMode] = useState<RecMode>(initialMode ?? "audio");
   const [topic, setTopic] = useState(() => initialTopic ?? randomTopic());
   const [target, setTarget] = useState(initialTarget ?? 60);
-  const [anxietyBefore, setAnxietyBefore] = useState(-1);
   const [error, setError] = useState("");
   const [showWarmup, setShowWarmup] = useState(false);
   const [showOptions, setShowOptions] = useState(false);
@@ -127,12 +135,6 @@ export function Studio({
   const [transcript, setTranscript] = useState("");
 
   // Penilaian mandiri
-  const [anxietyAfter, setAnxietyAfter] = useState(-1);
-  const [ratingVoice, setRatingVoice] = useState(0);
-  const [ratingTempo, setRatingTempo] = useState(0);
-  const [ratingConfidence, setRatingConfidence] = useState(0);
-  const [strength, setStrength] = useState("");
-  const [improvement, setImprovement] = useState("");
   const [savedId, setSavedId] = useState<number | null>(null);
   const [evaluation, setEvaluation] = useState<EvaluationItem | null>(null);
   const [saveError, setSaveError] = useState("");
@@ -140,18 +142,16 @@ export function Studio({
   // Catat sesi manual (tanpa rekaman)
   const [showManual, setShowManual] = useState(false);
   const [manMinutes, setManMinutes] = useState("");
-  const [manAfter, setManAfter] = useState(-1);
-  const [manVoice, setManVoice] = useState(0);
-  const [manTempo, setManTempo] = useState(0);
-  const [manConf, setManConf] = useState(0);
-  const [manStrength, setManStrength] = useState("");
-  const [manImprovement, setManImprovement] = useState("");
   const [manTranscript, setManTranscript] = useState("");
   const [manError, setManError] = useState("");
   const [manNotice, setManNotice] = useState("");
 
   useEffect(() => {
-    if (initialTopic) setTopic(initialTopic);
+    if (initialTopic) {
+      setTopic(initialTopic);
+      const mission = LATIHAN_REKAM.find((l) => l.topic === initialTopic);
+      if (mission) setMode(mission.mode);
+    }
   }, [initialTopic]);
   useEffect(() => {
     if (initialTarget) setTarget(initialTarget);
@@ -345,13 +345,8 @@ export function Studio({
         targetSeconds: target,
         words: m.words,
         fillers: m.total,
-        anxietyBefore,
-        anxietyAfter,
-        ratingVoice,
-        ratingTempo,
-        ratingConfidence,
-        strength: strength.trim(),
-        improvement: improvement.trim(),
+        anxietyBefore: -1,
+        anxietyAfter: -1,
         transcript: transcript.trim(),
         ...(media ? { media } : {}),
       });
@@ -381,8 +376,8 @@ export function Studio({
         targetSeconds: target,
         words: m.words,
         fillers: m.total,
-        anxietyBefore,
-        anxietyAfter,
+        anxietyBefore: -1,
+        anxietyAfter: -1,
       });
     },
     onSuccess: (res) => {
@@ -413,13 +408,8 @@ export function Studio({
         targetSeconds: target,
         words: m.words,
         fillers: m.total,
-        anxietyBefore,
-        anxietyAfter: manAfter,
-        ratingVoice: manVoice,
-        ratingTempo: manTempo,
-        ratingConfidence: manConf,
-        strength: manStrength.trim(),
-        improvement: manImprovement.trim(),
+        anxietyBefore: -1,
+        anxietyAfter: -1,
         transcript: manTranscript.trim(),
       });
     },
@@ -428,12 +418,6 @@ export function Studio({
       setManError("");
       setManNotice("Sesi manual tersimpan. Kamu bisa melihatnya di menu Profil → Piala & Progres Saya, bagian jurnal.");
       setManMinutes("");
-      setManAfter(-1);
-      setManVoice(0);
-      setManTempo(0);
-      setManConf(0);
-      setManStrength("");
-      setManImprovement("");
       setManTranscript("");
     },
     onError: (e) => {
@@ -453,12 +437,6 @@ export function Studio({
     setLiveTranscript("");
     setElapsed(0);
     setDuration(0);
-    setAnxietyAfter(-1);
-    setRatingVoice(0);
-    setRatingTempo(0);
-    setRatingConfidence(0);
-    setStrength("");
-    setImprovement("");
     setSavedId(null);
     setEvaluation(null);
     setSaveError("");
@@ -470,12 +448,37 @@ export function Studio({
   return (
     <div>
       {!initialTopic && <PageHeader
-        title="Latihan"
-        sub="Satu tugas, satu tombol rekam. Itu saja."
+        title="Ruang Latihan"
+        sub="Tempat rekam sungguhan — sekali per mata kuliah, bukan tiap pelajaran. Tanpa bintang, tanpa isian tegang."
         character="raka"
         mood="semangat"
         guideName="Raka · Teman latihanmu"
       />}
+      {phase === "setup" && !initialTopic && (
+        <section aria-label="Latihan rekam mata kuliah ini" className="mb-4 rounded-[20px] border-2 border-[var(--accent)] bg-[var(--accent-soft)] p-4">
+          <p className="text-[11.5px] font-black tracking-wide text-[var(--accent-text)] uppercase">
+            Jeda rekam · {currentChapter.title}{jedaSudah ? " · sudah pernah" : ""}
+          </p>
+          <h2 className="font-display mt-1 text-[18px] leading-tight font-black text-[var(--text)]">{jeda.title}</h2>
+          <p className="mt-1 text-[13.5px] leading-relaxed font-semibold text-[var(--text)]">{jeda.desc}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setTopic(jeda.topic);
+              setTarget(jeda.seconds);
+              setMode(jeda.mode);
+              setSessionType("jeda");
+              window.setTimeout(() => document.getElementById("mulai-rekam")?.scrollIntoView({ block: "center", behavior: "smooth" }), 60);
+            }}
+            className="btn-3d mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 font-black text-white"
+          >
+            <Mic className="h-5 w-5" aria-hidden="true" /> Pakai Latihan Ini · {jeda.mode === "video" ? "Video" : "Suara"} {Math.max(1, Math.round(jeda.seconds / 60))} Menit
+          </button>
+          <p className="mt-2 text-center text-[12.5px] font-bold text-[var(--dim)]">
+            Boleh kapan saja, boleh dilewati. Pelajaranmu jalan terus tanpa ini.
+          </p>
+        </section>
+      )}
       {phase === "setup" && showTypes && (
         <section aria-label="Pilih jenis sesi latihan" className="mb-4">
           <h2 className="font-display section-title text-[var(--text)]">Pilih jenis sesi latihan</h2>
@@ -545,7 +548,7 @@ export function Studio({
         <>
           <Card>
             {initialTopic ? (
-              <p className="text-[13px] font-extrabold text-[var(--dim)]">{topic} · suara saja, wajah tidak terlihat</p>
+              <p className="text-[13px] font-extrabold text-[var(--dim)]">{topic} · {mode === "video" ? "video, HP setinggi mata" : "suara saja, wajah tidak terlihat"}</p>
             ) : (<>
             <label htmlFor="topik-latihan" className="block text-sm font-semibold text-[var(--text)]">
               Topik latihan
@@ -597,7 +600,7 @@ export function Studio({
               aria-expanded={showOptions}
               className="mt-3 flex w-full items-center justify-center gap-1.5 py-2 font-bold text-[var(--dim)] underline"
             >
-              Pengaturan lain (video, durasi, grogi) — boleh dilewati
+              Pengaturan lain (video atau suara, durasi) — boleh dilewati
               <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${showOptions ? "rotate-180" : ""}`} />
             </button>
             {showOptions && (
@@ -643,9 +646,6 @@ export function Studio({
               ))}
             </div>
 
-            <div className="mt-5">
-              <AnxietySlider id="cemas-sebelum" label="Seberapa grogi sebelum latihan?" value={anxietyBefore} onChange={setAnxietyBefore} />
-            </div>
 
               </div>
             )}
@@ -734,36 +734,6 @@ export function Studio({
                   onChange={(e) => setManMinutes(e.target.value)}
                   placeholder="Mis. 2"
                   className="mt-1.5 w-full rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]"
-                />
-                <div className="mt-4 space-y-3">
-                  <StarRating label="Kejelasan suara" value={manVoice} onChange={setManVoice} />
-                  <StarRating label="Tempo & jeda" value={manTempo} onChange={setManTempo} />
-                  <StarRating label="Rasa percaya diri" value={manConf} onChange={setManConf} />
-                </div>
-                <div className="mt-4">
-                  <AnxietySlider id="cemas-manual-sesudah" label="Seberapa grogi sesudah latihan?" value={manAfter} onChange={setManAfter} />
-                </div>
-                <label htmlFor="kekuatan-manual" className="mt-4 block text-sm font-semibold text-[var(--text)]">
-                  1 kekuatan sesi ini
-                </label>
-                <input
-                  {...FIELDS.logSession.strength}
-                  id="kekuatan-manual"
-                  value={manStrength}
-                  onChange={(e) => setManStrength(e.target.value)}
-                  placeholder="Mis. Berani bicara di depan 1 orang"
-                  className="mt-1.5 w-full rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]"
-                />
-                <label htmlFor="perbaikan-manual" className="mt-4 block text-sm font-semibold text-[var(--text)]">
-                  1 perbaikan untuk besok
-                </label>
-                <input
-                  {...FIELDS.logSession.improvement}
-                  id="perbaikan-manual"
-                  value={manImprovement}
-                  onChange={(e) => setManImprovement(e.target.value)}
-                  placeholder="Mis. Pelankan tempo di pembuka"
-                  className="mt-1.5 w-full rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]"
                 />
                 <label htmlFor="transkrip-manual" className="mt-4 block text-sm font-semibold text-[var(--text)]">
                   Isi bicaramu (opsional — untuk menghitung kata &amp; kata pengisi)
@@ -915,82 +885,42 @@ export function Studio({
                 <p className="text-xs text-[var(--dim)]">kata/menit (nyaman 120–150)</p>
               </div>
             </div>
-            <label htmlFor="transkrip" className="mt-4 block text-sm font-semibold text-[var(--text)]">
-              Transkrip bicaramu
-            </label>
-            <textarea
-              {...FIELDS.logSession.transcript}
-              id="transkrip"
-              value={transcript}
-              onChange={(e) => setTranscript(e.target.value)}
-              rows={5}
-              disabled={phase === "saved"}
-              placeholder="Transkrip otomatis muncul di sini bila perangkatmu mendukung. Bila kosong, ketik ringkasan / isi bicaramu supaya AI bisa menilai struktur dan kejelasanmu."
-              className="mt-1.5 w-full rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)] disabled:opacity-60"
-            />
-            <SpeechBubble character="laras" mood="berpikir" pose="mendengar" avatarSize={44} name="Bu Laras · Cara menonton" className="mt-3">
-              Tonton/putar rekaman dua kali: pertama untuk isi (apakah pesan jelas?), kedua untuk penyampaian (tempo, jeda, kata pengisi, kontak mata).
-            </SpeechBubble>
-          </Card>
-
-          {phase === "review" && (
-            <Card className="mt-4">
-              <SpeechBubble character="bibo" mood="senang" pose="mendengar" avatarSize={48} name="Bibo">
-                <span className="font-display block text-lg font-black">Nilai dirimu</span>
-                <span className="block text-sm font-semibold text-[var(--dim)]">Jujur saja, jangan keras pada diri sendiri.</span>
-              </SpeechBubble>
-              <div className="mt-3 space-y-3">
-                <StarRating label="Kejelasan suara" value={ratingVoice} onChange={setRatingVoice} />
-                <StarRating label="Tempo & jeda" value={ratingTempo} onChange={setRatingTempo} />
-                <StarRating label="Rasa percaya diri" value={ratingConfidence} onChange={setRatingConfidence} />
-              </div>
-              <div className="mt-4">
-                <AnxietySlider id="cemas-sesudah" label="Seberapa grogi sesudah latihan?" value={anxietyAfter} onChange={setAnxietyAfter} />
-              </div>
-              <label htmlFor="kekuatan" className="mt-4 block text-sm font-semibold text-[var(--text)]">
-                1 kekuatan sesi ini
-              </label>
-              <input
-                {...FIELDS.logSession.strength}
-                id="kekuatan"
-                value={strength}
-                onChange={(e) => setStrength(e.target.value)}
-                placeholder="Mis. Pembuka lancar tanpa melihat catatan"
-                className="mt-1.5 w-full rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]"
-              />
-              <label htmlFor="perbaikan" className="mt-4 block text-sm font-semibold text-[var(--text)]">
-                1 perbaikan untuk besok (cukup satu)
-              </label>
-              <input
-                {...FIELDS.logSession.improvement}
-                id="perbaikan"
-                value={improvement}
-                onChange={(e) => setImprovement(e.target.value)}
-                placeholder="Mis. Kurangi 'eee' dengan jeda diam"
-                className="mt-1.5 w-full rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]"
-              />
-              {saveError && (
-                <p role="alert" className="mt-3 rounded-xl bg-[var(--amber-soft)] p-3 text-sm text-[var(--text)]">
-                  {saveError}
+            {phase === "review" && (
+              <>
+                {saveError && (
+                  <p role="alert" className="mt-3 rounded-xl bg-[var(--amber-soft)] p-3 text-sm text-[var(--text)]">
+                    {saveError}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => saveSession.mutate()}
+                  disabled={saveSession.isPending}
+                  className="btn-3d border-[var(--accent-strong)] mt-4 w-full rounded-2xl bg-[var(--accent)] px-6 py-4 text-base font-extrabold text-[var(--on-accent)] disabled:opacity-60 uppercase tracking-wide"
+                >
+                  {saveSession.isPending ? "Menyimpan…" : `Simpan Rekaman · +${sessionXp(duration)} XP`}
+                </button>
+                <p className="mt-2 text-center text-[12.5px] font-bold text-[var(--dim)]">
+                  Itu saja. Tidak ada bintang, tidak ada isian tegang, tidak ada yang harus dikirim ke mana-mana.
                 </p>
-              )}
-              <button
-                type="button"
-                onClick={() => saveSession.mutate()}
-                disabled={saveSession.isPending}
-                className="btn-3d border-[var(--accent-strong)] mt-4 w-full rounded-2xl bg-[var(--accent)] px-6 py-3.5 text-base font-extrabold text-[var(--on-accent)] disabled:opacity-60 uppercase tracking-wide"
-              >
-                {saveSession.isPending ? "Menyimpan…" : `Simpan Sesi Latihan · +${sessionXp(duration)} XP`}
-              </button>
-            </Card>
-          )}
+                <button type="button" onClick={resetAll} className="mt-1 w-full py-2 font-bold text-[var(--dim)] underline">
+                  Buang, rekam ulang
+                </button>
+              </>
+            )}
+            {phase === "saved" && (
+              <p role="status" className="mt-3 rounded-2xl bg-[var(--accent-soft)] px-3.5 py-2.5 text-center text-[14px] font-extrabold text-[var(--accent-text)]">
+                Rekaman tersimpan. Selesai — boleh kembali kuliah kapan saja.
+              </p>
+            )}
+          </Card>
 
           {phase === "saved" && (
             <>
               <Card className="mt-4">
                 <SpeechBubble
                   character="laras"
-                  mood={ratingConfidence >= 4 ? "bangga" : "semangat"}
+                  mood="bangga"
                   pose="bicara"
                   avatarSize={52}
                   name="Bu Laras · Kata gurumu"
@@ -999,9 +929,9 @@ export function Studio({
                 </SpeechBubble>
                 <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-[var(--text)]">
                   {teacherFeedback({
-                    ratingVoice,
-                    ratingTempo,
-                    ratingConfidence,
+                    ratingVoice: 0,
+                    ratingTempo: 0,
+                    ratingConfidence: 0,
                     fillers: metrics.total,
                     seconds: duration,
                     words: metrics.words,
@@ -1020,8 +950,20 @@ export function Studio({
                 <Card className="mt-4">
                   <SpeechBubble character="laras" mood="semangat" pose="bicara" avatarSize={52} name="Bu Laras · Gurumu">
                     <span className="font-display section-title block">Mau dinilai?</span>
-                    <span className="block text-sm font-semibold text-[var(--dim)]">Aku akan menilai struktur, kejelasan, dan penyampaian dari transkrip &amp; metrik sesimu, lalu memberi satu saran latihan konkret.</span>
+                    <span className="block text-sm font-semibold text-[var(--dim)]">Opsional. Aku menilai dari transkrip dan metrik sesimu. Rekamanmu sudah tersimpan apa pun hasilnya — kalau AI sedang tidak bisa, tidak ada yang hilang.</span>
                   </SpeechBubble>
+                  <label htmlFor="transkrip" className="mt-3 block text-sm font-semibold text-[var(--text)]">
+                    Transkrip bicaramu (opsional)
+                  </label>
+                  <textarea
+                    {...FIELDS.logSession.transcript}
+                    id="transkrip"
+                    value={transcript}
+                    onChange={(e) => setTranscript(e.target.value)}
+                    rows={4}
+                    placeholder="Transkrip otomatis muncul di sini bila perangkatmu mendukung. Bila kosong, boleh diketik ringkasannya — atau kosongkan saja, AI menilai dari durasi dan tempomu."
+                    className="mt-1.5 w-full rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]"
+                  />
                   <button
                     type="button"
                     onClick={() => evaluate.mutate()}

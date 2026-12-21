@@ -117,7 +117,9 @@ async function chat(keys, system, user) {
   for (const key of keys) {
   try {
   const { chat: models } = await discoverModels(key);
-  const candidates = [...new Set([...models.slice(0, 4), "gemini-2.5-flash-lite", "gemini-2.5-flash"])];
+  // Maks 3 model per key x 12 detik: 3 key tetap selesai jauh di bawah
+  // batas waktu function Vercel, bukan menggantung bermenit-menit.
+  const candidates = [...new Set([...models.slice(0, 2), "gemini-2.5-flash"])].slice(0, 3);
   const errors = [];
   for (const model of candidates) {
     try {
@@ -125,11 +127,11 @@ async function chat(keys, system, user) {
         systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: "user", parts: [{ text: user }] }],
         generationConfig: {
-          maxOutputTokens: 1024,
+          maxOutputTokens: 4096, // 1024 memotong evaluasi JSON; model thinking bisa kosong
           temperature: 0.7,
           ...(/2\.5.*flash/i.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
         },
-      }, 20000);
+      }, 12000);
       const text = (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
       if (!text) throw Object.assign(new Error(diagnostic(503, "")), { status: 503 });
       return { text, model };
@@ -224,7 +226,7 @@ export default async function handler(req, res) {
       if (!text) return res.status(400).json({ error: "Teks kosong." });
       return res.status(200).json(await tts(keys, text));
     }
-    const system = String(body.system ?? "").slice(0, 4000);
+    const system = String(body.system ?? "").slice(0, 8000);
     const user = String(body.user ?? "").slice(0, 8000);
     if (!user.trim()) return res.status(400).json({ error: "Pesan kosong." });
     return res.status(200).json(await chat(keys, system, user));

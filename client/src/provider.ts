@@ -273,7 +273,7 @@ async function callOnce(
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: "user", parts: [{ text: user }] }],
           generationConfig: {
-            maxOutputTokens: 1024,
+            maxOutputTokens: 4096, // 1024 memotong evaluasi JSON di tengah; model thinking bisa kosong
             temperature: 0.7,
             ...(/2\.5.*flash/i.test(model)
               ? { thinkingConfig: { thinkingBudget: 0 } }
@@ -296,7 +296,7 @@ async function callOnce(
       headers: headersFor(provider, key),
       body: JSON.stringify({
         model,
-        max_tokens: 1024,
+        max_tokens: 4096,
         system,
         messages: [{ role: "user", content: user }],
       }),
@@ -311,7 +311,7 @@ async function callOnce(
     headers: headersFor(provider, key),
     body: JSON.stringify({
       model,
-      max_tokens: 1024,
+      max_tokens: 4096,
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },

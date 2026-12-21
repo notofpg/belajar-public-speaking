@@ -12,7 +12,7 @@
  * bukan di cache service worker ini.
  */
 
-const CACHE_NAME = "bicara-shell-v15";
+const CACHE_NAME = "bicara-shell-v16";
 const SCOPE = self.registration.scope;
 
 function scopeUrl(path) {
