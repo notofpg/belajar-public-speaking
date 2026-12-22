@@ -116,8 +116,10 @@ export interface VideoSource {
 }
 
 export const VIDEOS: VideoSource[] = [
-  // --- Video YouTube: SATU video yang benar untuk tiap bab, urut Bab 1-10.
-  // Judul dan kanal persis dari oEmbed YouTube, dicek ulang 2026-12-21.
+  // --- Video YouTube teknik per mata kuliah.
+  // Judul dan kanal persis dari oEmbed YouTube: 10 video awal dicek
+  // 2026-12-21; 6 video penutup celah (KOM102/201/301/501/502/701)
+  // dicek oEmbed 2026-12-22, judul+kanal persis hasil oEmbed.
   // Video bab hanya tampil di level PERTAMA bab itu (langkah Contoh) dan
   // di menu Materi > Video; level lain tidak mengulang video yang sama.
   {
@@ -240,6 +242,79 @@ export const VIDEOS: VideoSource[] = [
     weekNums: [10],
     learned: "Contoh keynote kelas master: satu gagasan besar, cerita, humor yang tenang, dan jeda yang berani. Tonton sebagai teladan gaya, bukan untuk ditiru kata per kata — bahan keynote mastermu.",
     task: "Catat 3 hal yang dia lakukan (pembuka, jeda, humor), lalu pakai satu di gladi puncakmu.",
+  },
+
+  {
+    id: "heidi-grant",
+    chapter: 2,
+    level: 8,
+    title: 'How to ask for help -- and get a "yes" | Heidi Grant',
+    creator: "TED",
+    url: "https://www.youtube.com/watch?v=h-TIRIxhq6E",
+    weeks: "KOM102 · Kalimat Lengkap",
+    weekNums: [2],
+    learned: "Permintaan yang spesifik dan tanpa minta maaf berlebihan jauh lebih sering dikabulkan. Persis kalimat beli kuota yang lengkap: apa, berapa, untuk nomor mana.",
+    task: "Ucapkan kalimat transaksimu 3 kali: spesifik, tanpa “maaf, anu…” di depan.",
+  },
+  {
+    id: "moulthrop",
+    chapter: 3,
+    level: 14,
+    title: "The Art Of Asking Questions | Dan Moulthrop | TEDxSHHS",
+    creator: "TEDx Talks",
+    url: "https://www.youtube.com/watch?v=hZSY0PssqH0",
+    weeks: "KOM201 · Bertanya",
+    weekNums: [3],
+    learned: "Seni bertanya: jangan takut bertanya, rasa ingin tahu, pertanyaan sederhana dan tulus, dan kata-kata yang dipilih dengan empati. Orang sebenarnya senang ditanya.",
+    task: "Siapkan 3 pertanyaan sederhana dan tulus untuk 3 situasi, ucapkan keras-keras.",
+  },
+  {
+    id: "telepon-etiket",
+    chapter: 5,
+    level: 29,
+    title: "10 Telephone Customer Service Tips | Telephone Etiquette",
+    creator: "Business Training Media",
+    url: "https://www.youtube.com/watch?v=MGKhCFIUwq8",
+    weeks: "KOM301 · Telepon Resmi",
+    weekNums: [5],
+    learned: "Etiket telepon profesional: bicara tepat dan jelas, jangan berteriak, sebut nama lawan bicara, dengarkan penuh, dan perkenalkan diri dengan benar di awal.",
+    task: "Simulasi telepon resmi 2 menit: perkenalkan diri, keperluan jelas, catat nama petugasnya.",
+  },
+  {
+    id: "anna-post",
+    chapter: 8,
+    level: 52,
+    title: "Put those smartphones away: Great tips for making your job interview count - Anna Post",
+    creator: "TED-Ed",
+    url: "https://www.youtube.com/watch?v=NKBlWanXzGE",
+    weeks: "KOM501 · Wawancara",
+    weekNums: [8],
+    learned: "Etiket wawancara yang menentukan kesan: riset dan persiapan, datang lebih awal, kontak mata dan sebut nama, HP mati dan tidak terlihat, dan siapkan pertanyaan balik.",
+    task: "Latih perkenalan wawancara 1 menit, HP disingkirkan, seolah pewawancara di depanmu.",
+  },
+  {
+    id: "ury",
+    chapter: 9,
+    level: 58,
+    title: 'The walk from "no" to "yes" | William Ury',
+    creator: "TED",
+    url: "https://www.youtube.com/watch?v=Hc6yi_FtoNo",
+    weeks: "KOM502 · Negosiasi",
+    weekNums: [9],
+    learned: "Dari penulis Getting to Yes: negosiasi sulit diselesaikan dengan mundur selangkah (“ke balkon”), melihat kepentingan di balik posisi, dan menemukan “unta ke-18” — jalan keluar yang tidak terlihat saat emosi.",
+    task: "Untuk satu negosiasi yang kamu hadapi, tulis posisi lawan dan kepentingan di baliknya.",
+  },
+  {
+    id: "andy-elliott",
+    chapter: 11,
+    level: 74,
+    title: "3 Simple Steps to Close Every Deal - Andy Elliott",
+    creator: "Andy Elliott",
+    url: "https://www.youtube.com/watch?v=I1qCquAm6UU",
+    weeks: "KOM701 · Kualifikasi Pembeli",
+    weekNums: [11],
+    learned: "Pelatih sales mobil: sambutan yang hangat dan memimpin, lalu fact-finding untuk menemukan motif beli dominan pembeli. Ambil kualifikasinya; tinggalkan tekanan dan janji “pasti closing” — di jurusan ini kita jujur soal hasil.",
+    task: "Latih kualifikasi 3 menit: temukan motif beli dominan lawan bicaramu dengan pertanyaan, bukan ceramah.",
   },
   // --- Bacaan & reels: dibuka di luar aplikasi, BUKAN video di dalam
   // aplikasi. Tidak pernah dilabeli video bantuan.

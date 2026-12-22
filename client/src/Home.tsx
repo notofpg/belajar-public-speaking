@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { Check, ChevronDown, Crown, Play } from "lucide-react";
 import { LEVELS, TOTAL_LEVELS, levelDef } from "./curriculum";
 import { MATA_KULIAH, SEMESTER_JUDUL, mataKuliahOf } from "./kuliah";
+import { pendalamanOf } from "./pendalaman";
 import { BOSSES, UNIT_COLORS, computeGame } from "./game";
 import { StartFlow, levelSteps, readResume } from "./Level";
 import { DailyTargetBar } from "./DailyTarget";
@@ -169,6 +170,21 @@ export function Home({
                   {open && (
                     <div className="border-t-2 border-[var(--border)] px-3 py-2.5">
                       <p className="text-[13px] leading-snug font-semibold text-[var(--dim)]">{c.focus} Tujuan: {c.target}</p>
+                      <details className="mt-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2">
+                        <summary className="min-h-[44px] cursor-pointer py-2 text-[14px] font-black text-[var(--text)]" aria-label={`Pendalaman ${c.kode} ${c.title}`}>Pendalaman {c.kode} — konsep, kesalahan umum, latihan mingguan</summary>
+                        <div className="space-y-2.5 pb-2">
+                          {pendalamanOf(c.id).konsep.map((k) => (
+                            <p key={k.nama} className="text-[13.5px] leading-relaxed font-semibold text-[var(--text)]"><span className="font-black">{k.nama}.</span> {k.isi}</p>
+                          ))}
+                          <div>
+                            <p className="text-[12px] font-black tracking-wide text-[var(--dim)] uppercase">Kesalahan umum</p>
+                            <ul className="mt-0.5 list-disc space-y-0.5 pl-5 text-[13.5px] leading-snug font-semibold text-[var(--text)]">
+                              {pendalamanOf(c.id).kesalahan.map((k) => <li key={k}>{k}</li>)}
+                            </ul>
+                          </div>
+                          <p className="rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-[13.5px] leading-relaxed font-bold text-[var(--text)]"><span className="font-black">Target latihan mingguan:</span> {pendalamanOf(c.id).latihanMingguan}</p>
+                        </div>
+                      </details>
                       <ol className="mt-2 space-y-1">
                         {levels.map((l) => {
                           const isDone = dayMap.get(l.level)?.done ?? false;

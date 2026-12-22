@@ -8,6 +8,7 @@ import { api } from "./api";
 import { TOTAL_LEVELS, VIDEOS, chapterOfLevel, levelDef } from "./curriculum";
 import { XP } from "./game";
 import { latihanRekamOf } from "./kuliah";
+import { RUBRIK_UJIAN, kuisSkenario } from "./pendalaman";
 import { AudienceRow, CharacterAvatar, Mascot, SpeechBubble, Stars, type AvatarMood, type CharacterId } from "./game-ui";
 import type { AppState } from "./types";
 import { playSound, type SoundKind } from "./sound";
@@ -415,50 +416,12 @@ function NapasSingkat() {
   );
 }
 
-/* ---------- Kuis cek paham PER LEVEL ----------
-   Satu soal tentang teknik level INI yang baru saja dipraktikkan:
-   inti tekniknya melawan inti teknik level lain yang jauh. Tidak
-   pernah berulang antarlevel, jawaban langsung dibahas dengan
-   contoh level ini, dan salah pun tidak menghalangi lanjut. */
-function intiTeknik(lesson: string): string {
-  const parts = lesson.split(/(?<=\.)\s+/);
-  let out = parts[0] ?? lesson;
-  if (out.length < 45 && parts[1]) out = `${out} ${parts[1]}`;
-  return out;
-}
-/* Kesalahpahaman yang wajar per mata kuliah — pilihan salah kuis
-   selalu nyambung dengan yang sedang dipelajari, tidak pernah
-   mengambil materi mata kuliah lain yang jauh. */
-const QUIZ_SALAH: Record<number, string[]> = {
-  1: ["Grogi harus hilang dulu, baru boleh mulai bicara.", "Bicara cepat terdengar lebih pintar dan percaya diri.", "Diam sebentar di tengah kalimat itu tanda tidak siap."],
-  2: ["Bertanya harga itu memalukan, lebih baik langsung bayar saja.", "Kalimat pesanan diarang saja di depan etalase, tidak perlu disiapkan.", "Kalau stok kosong, lebih baik langsung pergi tanpa bilang apa-apa."],
-  3: ["Minta tolong harus pakai alasan panjang supaya tidak terasa membebani.", "Menolak ajakan harus selalu pakai alasan yang panjang dan lengkap.", "Komplain yang marah-marah lebih cepat didengar petugas."],
-  4: ["Orang yang paling banyak bicara adalah teman ngobrol terbaik.", "Pertanyaan ya/tidak membuat obrolan berjalan paling panjang.", "Perkenalan yang baik harus menceritakan seluruh riwayat hidup."],
-  5: ["Pesan suara harus sempurna, jadi rekam ulang sampai tidak ada salah.", "Janji temu cukup bilang \u201ckapan-kapan saja\u201d, nanti juga jadi.", "Follow-up yang baik cukup bertanya \u201cgimana, Kak?\u201d berulang-ulang."],
-  6: ["Makin banyak poin, makin banyak yang diingat pendengar.", "Pembuka terbaik adalah permintaan maaf dan biodata lengkap.", "Cerita yang bagus tidak butuh masalah, yang penting panjang."],
-  7: ["Kesimpulan disimpan di akhir supaya atasan penasaran.", "Slide yang baik berisi semua kalimat yang akan diucapkan.", "Kalau kelebihan waktu, bicaranya yang dipercepat."],
-  8: ["Wawancara dimenangkan dengan banyak kata sifat: rajin, jujur, disiplin.", "Kelemahan terbaik untuk dijawab adalah \u201csaya terlalu perfeksionis\u201d.", "Bertanya balik ke pewawancara itu tidak sopan."],
-  9: ["Negosiasi yang baik adalah mengalah besar sekali jalan supaya cepat selesai.", "Sesudah menyebut angka, segera jelaskan panjang lebar supaya meyakinkan.", "Didesak tenggat berarti harus memutuskan saat itu juga."],
-  10: ["Sales yang baik bicara paling banyak dan paling cepat soal fitur.", "Keberatan \u201cmahal\u201d berarti orangnya tidak tertarik sama sekali.", "Closing yang sopan adalah menunggu pembeli memutuskan sendiri."],
-  11: ["Sepuluh mobil sebulan datang dari bakat bicara, bukan dari sistem prospek.", "Kualifikasi pembeli itu membuang waktu, langsung tawarkan saja.", "Test drive hanya untuk yang sudah pasti membeli."],
-  12: ["Pidato dihafalkan kata per kata supaya tidak ada yang salah.", "Penonton besar butuh kalimat yang lebih panjang dan tempo lebih cepat.", "Mikrofon mati berarti acara harus berhenti sampai alat beres."],
-  13: ["Pertanyaan sulit harus dijawab seketika, mengarang pun tidak apa-apa.", "Lupa di tengah pidato adalah kegagalan yang dilihat semua penonton.", "Master adalah orang yang sudah tidak pernah grogi sama sekali."],
-};
-
+/* Kuis skenario per mata kuliah (pendalaman.ts): situasi nyata,
+   jawaban benar = tindakan tekniknya, bukan kalimat materi.
+   Bergilir antarpertemuan, pembahasan inti teknik, TANPA suara. */
 function quizFor(day: number): { q: string; options: string[]; correct: number; why: string } {
-  const def = levelDef(day);
   const chapter = chapterOfLevel(day);
-  const correctText = intiTeknik(def.lesson);
-  const wrongs = QUIZ_SALAH[chapter.id] ?? QUIZ_SALAH[1]!;
-  const pool = [correctText, wrongs[day % wrongs.length]!, wrongs[(day + 1) % wrongs.length]!];
-  const shift = day % 3;
-  const options = pool.map((_, i) => pool[(i + shift) % 3]!);
-  return {
-    q: `Mana yang benar dari pertemuan ini?`,
-    options,
-    correct: options.indexOf(correctText),
-    why: `Inti pertemuan ini: ${correctText}`,
-  };
+  return kuisSkenario(chapter.id, day, chapter.from);
 }
 
 /** Langkah level ini, urut. Video hanya bila bab ini memang punya
@@ -600,6 +563,17 @@ export function GuidedLevel({
             <p className="mt-3 rounded-2xl bg-[var(--surface-2)] px-3.5 py-2.5 text-[13.5px] leading-snug font-bold text-[var(--text)]">
               Materi singkat{video ? ", video" : ""}, contoh, coba ucapkan, satu soal. Tanpa rekam, tanpa kirim apa pun.
             </p>
+            {isChapterEnd && RUBRIK_UJIAN[chapter.id] && (
+              <div className="mt-3 rounded-2xl border-2 border-[var(--amber)] bg-[var(--amber-soft)] px-3.5 py-3" aria-label={`Rubrik ujian ${chapter.title}`}>
+                <p className="font-display text-[15px] font-black text-[var(--text)]">Rubrik Ujian {chapter.title} — baca sebelum praktik</p>
+                <p className="mt-1 text-[12px] font-black tracking-wide text-[var(--dim)] uppercase">Yang dinilai</p>
+                <ul className="mt-0.5 list-disc space-y-0.5 pl-5 text-[13.5px] leading-snug font-semibold text-[var(--text)]">
+                  {RUBRIK_UJIAN[chapter.id]!.kriteria.map((k) => <li key={k}>{k}</li>)}
+                </ul>
+                <p className="mt-2 text-[13.5px] leading-snug font-bold text-[var(--text)]"><span className="font-black">Standar lulus:</span> {RUBRIK_UJIAN[chapter.id]!.standar}</p>
+                <p className="mt-1 text-[12.5px] leading-snug font-semibold text-[var(--dim)]">{RUBRIK_UJIAN[chapter.id]!.catatan}</p>
+              </div>
+            )}
             <div className="mt-4 space-y-2">
               <BigButton onClick={() => setStep(cur + 1)}>Mulai</BigButton>
             </div>

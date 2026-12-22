@@ -7,6 +7,7 @@ import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
 import type { Actions } from "../../server/src/actions";
 import { TOTAL_LESSONS } from "./content";
 import { MISSIONS } from "./curriculum";
+import { LATIHAN_REKAM, MATA_KULIAH } from "./kuliah";
 import { Card, EvaluationCard, PageHeader, ProgressBar, SectionTitle, fmtDate, fmtDuration, teacherFeedback } from "./components";
 import { XP, computeGame } from "./game";
 import { DailyTargetBar } from "./DailyTarget";
@@ -67,6 +68,8 @@ export function Progress({ state }: { state: AppState }) {
         guideName="Tini · Penontonmu"
       />
       <GamePanel state={state} />
+
+      <Transkrip state={state} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard big={`${state.doneLessons.length}/${TOTAL_LESSONS}`} label="pelajaran selesai" />
@@ -153,6 +156,64 @@ export function Progress({ state }: { state: AppState }) {
         </>
       )}
     </div>
+  );
+}
+
+/* ---------- Transkrip Nilai Jurusan ----------
+   Dari state yang ada, tanpa mengubah skema progres: pertemuan
+   selesai dari days, jeda rekam dari sesi Ruang Latihan (topik
+   persis LATIHAN_REKAM). Nilai huruf jujur: A = semua pertemuan
+   + jeda rekam, B = semua pertemuan, C = lebih dari separuh,
+   selain itu belum bernilai. IPK hanya dari MK yang sudah
+   bernilai, ditimbang SKS. */
+function Transkrip({ state }: { state: AppState }) {
+  const doneDays = new Set(state.days.filter((d) => d.done).map((d) => d.day));
+  const rows = MATA_KULIAH.map((mk) => {
+    const total = mk.to - mk.from + 1;
+    let done = 0;
+    for (let d = mk.from; d <= mk.to; d++) if (doneDays.has(d)) done++;
+    const rekam = LATIHAN_REKAM.find((l) => l.chapterId === mk.id);
+    const jeda = rekam ? state.sessions.some((x) => x.topic === rekam.topic) : false;
+    const sks = Math.max(2, Math.round(total / 3));
+    const huruf = done === total && jeda ? "A" : done === total ? "B" : done > total / 2 ? "C" : "—";
+    const poin = huruf === "A" ? 4 : huruf === "B" ? 3 : huruf === "C" ? 2 : null;
+    return { mk, total, done, jeda, sks, huruf, poin };
+  });
+  const totalDone = rows.reduce((a, r) => a + r.done, 0);
+  const totalSks = rows.reduce((a, r) => a + r.sks, 0);
+  const sksLulus = rows.filter((r) => r.poin !== null).reduce((a, r) => a + r.sks, 0);
+  const ipk = sksLulus > 0 ? rows.reduce((a, r) => a + (r.poin ?? 0) * r.sks, 0) / sksLulus : null;
+  const wisuda = totalDone >= 100;
+  return (
+    <section aria-label="Transkrip Nilai Jurusan" className="mb-4">
+      <SectionTitle sub="Nilai huruf jujur: A = semua pertemuan + jeda rekam Ruang Latihan, B = semua pertemuan, C = lebih dari separuh pertemuan. IPK dihitung dari mata kuliah yang sudah bernilai saja.">
+        Transkrip Nilai Jurusan
+      </SectionTitle>
+      <div className="game-card p-3.5">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px] font-extrabold text-[var(--text)]">
+          <span>IPK sementara: {ipk !== null ? ipk.toFixed(2) : "belum ada nilai"}</span>
+          <span>SKS lulus: {sksLulus}/{totalSks}</span>
+          <span>Pertemuan: {totalDone}/100</span>
+          <span className={wisuda ? "text-[var(--accent-text)]" : "text-[var(--dim)]"}>{wisuda ? "Status: Wisuda — Master Komunikasi" : "Status: Mahasiswa aktif"}</span>
+        </div>
+        <ul className="mt-3 divide-y divide-[var(--border)]">
+          {rows.map(({ mk, total, done, jeda, sks, huruf }) => (
+            <li key={mk.id} className="flex items-center gap-2.5 py-2">
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[15px] font-black ${huruf === "A" ? "bg-[var(--accent)] text-white" : huruf === "B" ? "bg-[#ddf4ff] text-[#0b6fa3]" : huruf === "C" ? "bg-[var(--amber-soft)] text-[var(--text)]" : "bg-[var(--surface-2)] text-[var(--dim)]"}`} aria-label={`Nilai ${huruf === "—" ? "belum bernilai" : huruf}`}>{huruf}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] leading-tight font-extrabold text-[var(--text)]">{mk.kode} · {mk.title}</span>
+                <span className="block text-[12px] leading-snug font-semibold text-[var(--dim)]">
+                  Semester {mk.semester} · {sks} SKS · {done}/{total} pertemuan · jeda rekam {jeda ? "sudah" : "belum"}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-[12px] leading-snug font-semibold text-[var(--dim)]">
+          Transkrip ini cermin latihanmu di aplikasi, bukan ijazah resmi. Nilai naik karena pertemuan dan rekaman nyata, bukan karena membuka halaman ini.
+        </p>
+      </div>
+    </section>
   );
 }
 
