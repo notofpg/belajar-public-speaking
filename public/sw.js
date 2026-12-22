@@ -12,7 +12,7 @@
  * bukan di cache service worker ini.
  */
 
-const CACHE_NAME = "bicara-shell-v17";
+const CACHE_NAME = "bicara-shell-v18";
 const SCOPE = self.registration.scope;
 
 function scopeUrl(path) {
@@ -29,6 +29,7 @@ async function precacheAppShell() {
     scopeUrl("icons/icon-512.png"),
     scopeUrl("icons/icon-maskable-512.png"),
     scopeUrl("icons/apple-touch-icon.png"),
+    scopeUrl("icons/favicon.png"),
   ];
   // Aset JS/CSS hasil build namanya ber-hash dan hanya diketahui dari
   // index.html, jadi baca index.html lalu simpan aset yang dirujuknya.
