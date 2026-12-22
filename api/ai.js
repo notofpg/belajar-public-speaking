@@ -142,7 +142,7 @@ async function chat(keys, system, user) {
       try { models = (await discoverModels(key)).chat; }
       catch (err) { errorsAll.push(err); markKeyBad(key, err); continue; }
     }
-    const candidates = [...new Set([goodChatModel, "gemini-2.5-flash", ...models].filter(Boolean))].slice(0, 2);
+    const candidates = [...new Set([goodChatModel, ...models].filter(Boolean))].slice(0, 3);
     for (const model of candidates) {
       const left = deadline - Date.now();
       if (left < 4000) break;
@@ -162,6 +162,11 @@ async function chat(keys, system, user) {
         return { text, model };
       } catch (err) {
         errorsAll.push(err);
+        if (err.status === 404) { // model tidak tersedia untuk key ini
+          modelCache.chat = modelCache.chat.filter((m) => m !== model);
+          if (goodChatModel === model) goodChatModel = null;
+          continue;
+        }
         if ([400, 401, 403, 429].includes(err.status)) { markKeyBad(key, err); break; }
       }
     }
