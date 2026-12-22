@@ -153,7 +153,7 @@ async function chat(keys, system, user) {
           generationConfig: {
             maxOutputTokens: 2048,
             temperature: 0.7,
-            ...(/flash/i.test(model) && !/pro/i.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+            ...(/2\.5.*flash/i.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
           },
         }, Math.min(12000, left));
         const text = (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
@@ -227,6 +227,18 @@ async function tts(keys, text) {
   throw errorsAll.find((e) => e.status === 429) ?? errorsAll[0] ?? new Error(diagnostic(503, ""));
 }
 
+/** Batas keras: server selalu menjawab, tidak pernah menggantung klien. */
+function withDeadline(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => {
+      const err = new Error(diagnostic(0, ""));
+      err.status = 504;
+      reject(err);
+    }, ms)),
+  ]);
+}
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "GET") {
@@ -256,12 +268,12 @@ export default async function handler(req, res) {
     if (kind === "tts") {
       const text = String(body.text ?? "").trim();
       if (!text) return res.status(400).json({ error: "Teks kosong." });
-      return res.status(200).json(await tts(keys, text));
+      return res.status(200).json(await withDeadline(tts(keys, text), 50000));
     }
     const system = String(body.system ?? "").slice(0, 8000);
     const user = String(body.user ?? "").slice(0, 8000);
     if (!user.trim()) return res.status(400).json({ error: "Pesan kosong." });
-    return res.status(200).json(await chat(keys, system, user));
+    return res.status(200).json(await withDeadline(chat(keys, system, user), 35000));
   } catch (err) {
     return res.status(err.status && err.status >= 400 ? err.status : 502).json({ error: err.message });
   }
