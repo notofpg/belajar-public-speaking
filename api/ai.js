@@ -81,18 +81,38 @@ function serverKeys() {
 }
 
 let rotation = 0;
-/** Urutan key mulai dari giliran berikutnya, supaya kuota terbagi rata. */
+// Ingat key+model terakhir yang berhasil dan key yang sedang bermasalah,
+// supaya permintaan berikutnya tidak menggantung mencoba key lambat/ditolak
+// berulang-ulang (timeout bertumpuk membuat Guru AI terasa macet >60 detik).
+let goodKey = null;
+let goodChatModel = null;
+let goodTtsModel = null;
+const keyCooldown = new Map(); // key -> waktu boleh dicoba lagi
+function markKeyBad(key, err) {
+  const ms = err?.status === 429 ? 2 * 60 * 1000
+    : [400, 401, 403].includes(err?.status) ? 10 * 60 * 1000
+    : 60 * 1000;
+  keyCooldown.set(key, Date.now() + ms);
+  if (goodKey === key) goodKey = null;
+}
+/** Key yang terakhir berhasil didahulukan, sisanya bergiliran; key dalam
+ *  masa cooldown dilewati kecuali semua key sedang cooldown. */
 function rotatedKeys() {
   const keys = serverKeys();
   if (!keys.length) return keys;
   const start = rotation++ % keys.length;
-  return [...keys.slice(start), ...keys.slice(0, start)];
+  const rotated = [...keys.slice(start), ...keys.slice(0, start)];
+  const ordered = goodKey && rotated.includes(goodKey)
+    ? [goodKey, ...rotated.filter((k) => k !== goodKey)] : rotated;
+  const now = Date.now();
+  const ready = ordered.filter((k) => (keyCooldown.get(k) ?? 0) <= now);
+  return ready.length ? ready : ordered;
 }
 
 let modelCache = { at: 0, chat: [], tts: [] };
 async function discoverModels(key, force = false) {
-  if (!force && Date.now() - modelCache.at < 10 * 60 * 1000 && modelCache.chat.length) return modelCache;
-  const data = await geminiFetch(key, "/models?pageSize=100", null, 10000);
+  if (!force && Date.now() - modelCache.at < 30 * 60 * 1000 && modelCache.chat.length) return modelCache;
+  const data = await geminiFetch(key, "/models?pageSize=100", null, 6000);
   const ids = (data.models ?? [])
     .filter((m) => (m.supportedGenerationMethods ?? []).includes("generateContent"))
     .map((m) => String(m.name ?? "").replace(/^models\//, ""))
@@ -113,37 +133,38 @@ async function discoverModels(key, force = false) {
 }
 
 async function chat(keys, system, user) {
+  const deadline = Date.now() + 30000; // klien menunggu maks 45 detik
   const errorsAll = [];
   for (const key of keys) {
-  try {
-  const { chat: models } = await discoverModels(key);
-  // Maks 3 model per key x 12 detik: 3 key tetap selesai jauh di bawah
-  // batas waktu function Vercel, bukan menggantung bermenit-menit.
-  const candidates = [...new Set([...models.slice(0, 2), "gemini-2.5-flash"])].slice(0, 3);
-  const errors = [];
-  for (const model of candidates) {
-    try {
-      const data = await geminiFetch(key, `/models/${encodeURIComponent(model)}:generateContent`, {
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts: [{ text: user }] }],
-        generationConfig: {
-          maxOutputTokens: 4096, // 1024 memotong evaluasi JSON; model thinking bisa kosong
-          temperature: 0.7,
-          ...(/2\.5.*flash/i.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-        },
-      }, 12000);
-      const text = (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
-      if (!text) throw Object.assign(new Error(diagnostic(503, "")), { status: 503 });
-      return { text, model };
-    } catch (err) {
-      errors.push(err);
+    if (Date.now() > deadline - 4000) break;
+    let models = modelCache.chat;
+    if (!models.length) {
+      try { models = (await discoverModels(key)).chat; }
+      catch (err) { errorsAll.push(err); markKeyBad(key, err); continue; }
     }
-  }
-  errorsAll.push(...errors);
-  } catch (err) {
-    errorsAll.push(err);
-  }
-  // Key ini kuota habis/ditolak: lanjut ke key server berikutnya.
+    const candidates = [...new Set([goodChatModel, "gemini-2.5-flash", ...models].filter(Boolean))].slice(0, 2);
+    for (const model of candidates) {
+      const left = deadline - Date.now();
+      if (left < 4000) break;
+      try {
+        const data = await geminiFetch(key, `/models/${encodeURIComponent(model)}:generateContent`, {
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: "user", parts: [{ text: user }] }],
+          generationConfig: {
+            maxOutputTokens: 2048,
+            temperature: 0.7,
+            ...(/flash/i.test(model) && !/pro/i.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+          },
+        }, Math.min(12000, left));
+        const text = (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
+        if (!text) throw Object.assign(new Error(diagnostic(503, "")), { status: 503 });
+        goodKey = key; goodChatModel = model; keyCooldown.delete(key);
+        return { text, model };
+      } catch (err) {
+        errorsAll.push(err);
+        if ([400, 401, 403, 429].includes(err.status)) { markKeyBad(key, err); break; }
+      }
+    }
   }
   throw errorsAll.find((e) => e.status === 429) ?? errorsAll[0] ?? new Error(diagnostic(503, ""));
 }
@@ -160,37 +181,43 @@ function pcm16ToWavBase64(pcm, sampleRate) {
 }
 
 async function tts(keys, text) {
+  const deadline = Date.now() + 45000; // klien menunggu maks 60 detik
   const errorsAll = [];
   for (const key of keys) {
-  try {
-  const { tts: models } = await discoverModels(key);
-  if (!models.length) {
-    const err = new Error("Suara AI bawaan server belum tersedia untuk key server ini. Pakai suara perangkat yang gratis.");
-    err.status = 404;
-    throw err;
-  }
-  const errors = [];
-  for (const model of models.slice(0, 3)) {
-    try {
-      const data = await geminiFetch(key, `/models/${encodeURIComponent(model)}:generateContent`, {
-        contents: [{ role: "user", parts: [{ text: `Bacakan teks Bahasa Indonesia berikut dengan suara guru yang hangat, jelas, dan pelan:\n\n${text.slice(0, 1200)}` }] }],
-        generationConfig: {
-          responseModalities: ["AUDIO"],
-          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } },
-        },
-      }, 30000);
-      const inline = (data.candidates?.[0]?.content?.parts ?? []).find((p) => p.inlineData?.data)?.inlineData;
-      if (!inline?.data) throw Object.assign(new Error(diagnostic(503, "")), { status: 503 });
-      const rate = Number(String(inline.mimeType ?? "").match(/rate=(\d+)/)?.[1] ?? 24000);
-      return { audioBase64: pcm16ToWavBase64(Buffer.from(inline.data, "base64"), rate), mimeType: "audio/wav", model };
-    } catch (err) {
-      errors.push(err);
+    if (Date.now() > deadline - 8000) break;
+    let models = modelCache.tts;
+    if (!models.length) {
+      try { models = (await discoverModels(key)).tts; }
+      catch (err) { errorsAll.push(err); markKeyBad(key, err); continue; }
     }
-  }
-  errorsAll.push(...errors);
-  } catch (err) {
-    errorsAll.push(err);
-  }
+    if (!models.length) {
+      const err = new Error("Suara AI bawaan server belum tersedia untuk key server ini. Pakai suara perangkat yang gratis.");
+      err.status = 404;
+      errorsAll.push(err);
+      continue;
+    }
+    const candidates = [...new Set([goodTtsModel, ...models].filter(Boolean))].slice(0, 2);
+    for (const model of candidates) {
+      const left = deadline - Date.now();
+      if (left < 8000) break;
+      try {
+        const data = await geminiFetch(key, `/models/${encodeURIComponent(model)}:generateContent`, {
+          contents: [{ role: "user", parts: [{ text: `Bacakan teks Bahasa Indonesia berikut dengan suara guru yang hangat, jelas, dan pelan:\n\n${text.slice(0, 1200)}` }] }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } },
+          },
+        }, Math.min(30000, left));
+        const inline = (data.candidates?.[0]?.content?.parts ?? []).find((p) => p.inlineData?.data)?.inlineData;
+        if (!inline?.data) throw Object.assign(new Error(diagnostic(503, "")), { status: 503 });
+        const rate = Number(String(inline.mimeType ?? "").match(/rate=(\d+)/)?.[1] ?? 24000);
+        goodKey = key; goodTtsModel = model; keyCooldown.delete(key);
+        return { audioBase64: pcm16ToWavBase64(Buffer.from(inline.data, "base64"), rate), mimeType: "audio/wav", model };
+      } catch (err) {
+        errorsAll.push(err);
+        if ([400, 401, 403, 429].includes(err.status)) { markKeyBad(key, err); break; }
+      }
+    }
   }
   throw errorsAll.find((e) => e.status === 429) ?? errorsAll[0] ?? new Error(diagnostic(503, ""));
 }
