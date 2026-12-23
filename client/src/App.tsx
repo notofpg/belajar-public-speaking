@@ -92,6 +92,7 @@ export function App() {
   const [chatPrompt, setChatPrompt] = useState<string | undefined>(undefined);
   const [levelDay, setLevelDay] = useState<number | null>(null);
   const [levelStep, setLevelStep] = useState(1);
+  const [examSem, setExamSem] = useState<number | null>(null);
   const [navNonce, setNavNonce] = useState(0);
   const [celebration, setCelebration] = useState<Celebration | null>(null);
   const [studioRecording, setStudioRecording] = useState(false);
@@ -361,9 +362,19 @@ export function App() {
                       onPractice={onPractice}
                       onToolkit={() => go("rencana", { rencanaView: "toolkit" })}
                       onAskTeacher={askTeacher}
+                      onExam={(semester) => {
+                        setLevelDay(null);
+                        setExamSem(semester);
+                      }}
                     />
                   ) : (
-                    <Home state={state.data} go={go} onStartLevel={startLevel} />
+                    <Home
+                      state={state.data}
+                      go={go}
+                      onStartLevel={startLevel}
+                      examSem={examSem}
+                      onExamConsumed={() => setExamSem(null)}
+                    />
                   ))}
                 {tab === "materi" && (
                   <MateriHub
@@ -494,7 +505,11 @@ export function App() {
                 autoFocus
                 onClick={() => {
                   setCelebration(null);
-                  if (next?.day) startLevel(next.day);
+                  if (next?.exam) {
+                    setLevelDay(null);
+                    setExamSem(next.exam);
+                    go("main");
+                  } else if (next?.day) startLevel(next.day);
                   else if (next) go(next.tab, { studioTopic: next.studioTopic, sayaView: next.learn === "penilaian" ? "penilaian" : undefined });
                 }}
                 className="btn-3d mt-4 w-full rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-6 py-4 text-base font-black tracking-widest text-white uppercase"

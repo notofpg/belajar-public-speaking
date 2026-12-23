@@ -5,6 +5,7 @@
 
 import { STAGES, TOTAL_LESSONS } from "./content";
 import { CHAPTERS, LEVELS, MISSIONS, TOTAL_LEVELS } from "./curriculum";
+import { langkahBerikutnya } from "./ujian";
 import type { AppState, TabId } from "./types";
 
 export const XP = {
@@ -583,6 +584,7 @@ export interface NextStep {
   tab: TabId;
   learn?: "penilaian" | "materi" | "rencana";
   day?: number;
+  exam?: number;
   studioTopic?: string;
 }
 
@@ -597,6 +599,17 @@ export function nextStep(state: AppState, game: GameState): NextStep {
       detail: "Supaya level pertamamu pas untukmu.",
       tab: "saya",
       learn: "penilaian",
+    };
+  }
+  // Gerbang ujian semester didahulukan: langkah berikutnya tidak
+  // pernah menunjuk pertemuan yang masih terkunci ujian.
+  const langkah = langkahBerikutnya(state);
+  if (langkah.kind === "ujian") {
+    return {
+      label: `Ujian Semester ${langkah.semester}`,
+      detail: "Lulus membuka semester berikutnya. Belum lulus boleh coba lagi, tanpa hukuman.",
+      tab: "main",
+      exam: langkah.semester,
     };
   }
   const dayMap = new Map(state.days.map((d) => [d.day, d]));

@@ -62,13 +62,16 @@ interface Store {
   // sama persis dengan tabel daily_activity di Muse.
   dailyTargetMinutes: number;
   dailyDays: Record<string, { seconds: number; targetMinutes: number }>;
+  // Skor terbaik ujian tiap semester (kunci "1".."8"), sama seperti
+  // pengaturan semester_exams di Muse.
+  exams: Record<string, number>;
   nextId: number;
 }
 const emptyStore = (): Store => ({
   profile: null, lessons: {}, days: {}, ladder: {}, checklist: {},
   missions: {}, sessions: [], evaluations: [], drafts: [], chat: [],
   chatTotalUser: 0, aiMode: "bawaan", activeKey: "", nextId: 1,
-  dailyTargetMinutes: 15, dailyDays: {},
+  dailyTargetMinutes: 15, dailyDays: {}, exams: {},
 });
 
 function loadStore(): Store {
@@ -280,6 +283,7 @@ export const api = {
       checkedItems: Object.entries(s.checklist).filter(([, v]) => v.done).map(([k]) => k),
       missions: Object.entries(s.missions).filter(([, v]) => v.done)
         .map(([key, v]) => ({ key, note: v.note })),
+      exams: s.exams ?? {},
       chat: s.chat.slice(-60),
       activity: {
         lessons: doneTimes(s.lessons), days: doneTimes(s.days),
@@ -343,6 +347,13 @@ export const api = {
       anxietyBefore: args.anxietyBefore ?? -1, anxietyAfter: args.anxietyAfter ?? -1,
     };
     saveStore(s); return ok;
+  },
+  async saveSemesterExam(args: { semester: number; score: number }) {
+    const s = loadStore();
+    s.exams = s.exams ?? {};
+    const best = Math.max(s.exams[String(args.semester)] ?? 0, args.score);
+    s.exams[String(args.semester)] = best;
+    saveStore(s); return { best };
   },
   async setLadderRung(args: { rung: number; done: boolean; anxiety?: number }) {
     const s = loadStore(); const k = String(args.rung);

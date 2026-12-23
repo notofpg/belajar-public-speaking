@@ -334,6 +334,13 @@ button {
 
 .node-pop { -webkit-tap-highlight-color: transparent; }
 
+/* Baris node Peta Kuliah di luar layar tidak dirender browser,
+   supaya 100 node + 8 ujian tetap ringan di HP kelas bawah. */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 88px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page-enter, .pop-in, .msg-in, .mascot-bob, .node-pulse, .bubble-bob,
   .star-pop, .confetti-dot, .breath-circle, .typing-dot, .recording-dot {

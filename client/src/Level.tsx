@@ -3,12 +3,13 @@
 // Selesai). Satu layar, satu tugas, satu tombol utama.
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, ChevronRight, Mic, Sparkles, Star, Volume2, Wind } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, GraduationCap, Mic, Sparkles, Star, Volume2, Wind } from "lucide-react";
 import { api } from "./api";
 import { TOTAL_LEVELS, VIDEOS, chapterOfLevel, levelDef } from "./curriculum";
 import { XP } from "./game";
 import { latihanRekamOf } from "./kuliah";
 import { RUBRIK_UJIAN, kuisSkenario } from "./pendalaman";
+import { semesterInfo, semesterOfDay, ujianLulus } from "./ujian";
 import { AudienceRow, CharacterAvatar, Mascot, SpeechBubble, Stars, type AvatarMood, type CharacterId } from "./game-ui";
 import type { AppState } from "./types";
 import { playSound, type SoundKind } from "./sound";
@@ -449,6 +450,7 @@ export function GuidedLevel({
   onNextDay,
   onPractice,
   onAskTeacher,
+  onExam,
 }: {
   state: AppState;
   day: number;
@@ -459,6 +461,8 @@ export function GuidedLevel({
   onPractice: (topic: string, targetSeconds?: number) => void;
   onToolkit: () => void;
   onAskTeacher?: (prompt: string) => void;
+  /** Selesai pertemuan terakhir semester: langsung ke ujiannya. */
+  onExam?: (semester: number) => void;
 }) {
   const queryClient = useQueryClient();
   const def = levelDef(day);
@@ -493,6 +497,16 @@ export function GuidedLevel({
     Array.from({ length: TOTAL_LEVELS }, (_, i) => i + 1).find((d) => d > day && !doneDays.has(d)) ??
     Array.from({ length: TOTAL_LEVELS }, (_, i) => i + 1).find((d) => !doneDays.has(d)) ??
     null;
+  // Ganti semester ada ujiannya dulu: pertemuan terakhir semester
+  // selesai dan ujiannya belum lulus -> tombol utama ke ujian,
+  // bukan langsung pertemuan semester berikutnya. Progres lama yang
+  // sudah lewat tidak ditagih (ujianLulus jalan aman di ujian.ts).
+  const semester = semesterOfDay(day);
+  const semInfo = semesterInfo(semester);
+  const examPending =
+    day === semInfo.to &&
+    Array.from({ length: semInfo.to - semInfo.from + 1 }, (_, i) => semInfo.from + i).every((d) => doneDays.has(d)) &&
+    !ujianLulus(state, semester);
   const save = useMutation({
     // Selesai pelajaran tidak minta isian apa pun: tidak ada bintang
     // yang dicek, tidak ada skala tegang, tidak ada kirim rekaman.
@@ -582,7 +596,14 @@ export function GuidedLevel({
 
         {stepName === "Materi Kuliah" && (
           <div>
-            <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={56} name="Bu Laras · Tekniknya, singkat saja" className="mt-1">
+            <SpeechBubble
+              character="laras"
+              mood="senang"
+              pose="bicara"
+              avatarSize={56}
+              name={wasDone ? "Bu Laras · Pengulangan materi" : "Bu Laras · Materi baru, diajarkan dulu"}
+              className="mt-1"
+            >
               {def.lesson}
             </SpeechBubble>
             <button
@@ -693,11 +714,16 @@ export function GuidedLevel({
         )}
 
         {stepName === "Kuis" && (
+          // Layar soal pendek: pas satu layar HP tanpa scroll, judul
+          // soal utuh tidak kepotong. Label ingatan hanya untuk
+          // pengulangan; materi baru labelnya teknik yang barusan
+          // diajarkan dan dipakai.
           <div>
-            <SpeechBubble character="laras" mood="berpikir" pose="mendengar" avatarSize={52} name="Bu Laras · Satu soal, teknik yang barusan kamu pakai" className="mt-1">
-              <span className="text-[16px] leading-relaxed font-bold">{quiz.q}</span>
-            </SpeechBubble>
-            <div className="mt-3 space-y-2">
+            <p className="text-[12px] font-black tracking-wide text-[var(--accent-text)] uppercase">
+              {wasDone ? "Pengulangan · dari ingatanmu" : "Satu soal · teknik yang barusan diajarkan"}
+            </p>
+            <h2 className="font-display mt-1 text-[17px] leading-snug font-black text-[var(--text)]">{quiz.q}</h2>
+            <div className="mt-2.5 space-y-2">
               {quiz.options.map((o, i) => {
                 const picked = quizPick === i;
                 const showRight = quizPick !== null && i === quiz.correct;
@@ -708,7 +734,7 @@ export function GuidedLevel({
                     aria-pressed={picked}
                     data-sound="none"
                     onClick={() => setQuizPick(i)}
-                    className={`btn-3d flex w-full items-center justify-between gap-2 rounded-2xl px-4 py-3 text-left font-bold ${
+                    className={`btn-3d flex w-full items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-left text-[14.5px] leading-snug font-bold ${
                       showRight
                         ? "border-[var(--accent-strong)] bg-[var(--accent-soft)] text-[var(--text)]"
                         : picked
@@ -723,11 +749,17 @@ export function GuidedLevel({
               })}
             </div>
             {quizPick !== null && (
-              <SpeechBubble character="raka" mood={quizPick === quiz.correct ? "senang" : "netral"} pose="bicara" avatarSize={44} name={quizPick === quiz.correct ? "Raka · Betul!" : "Raka · Belum, dan itu wajar"} className="mt-3">
-                {quiz.why}
-              </SpeechBubble>
+              <p
+                role="status"
+                className={`mt-2.5 rounded-2xl px-3.5 py-2.5 text-[13.5px] leading-snug font-bold text-[var(--text)] ${
+                  quizPick === quiz.correct ? "bg-[var(--accent-soft)]" : "bg-[var(--amber-soft)]"
+                }`}
+              >
+                <span className="font-black">{quizPick === quiz.correct ? "Betul! " : "Belum, dan itu wajar. "}</span>
+                {quiz.why.replace(/^Pembahasan:\s*/, "")}
+              </p>
             )}
-            <div className="mt-4">
+            <div className="mt-3">
               <BigButton sound="none" disabled={quizPick === null} onClick={() => setStep(cur + 1)}>
                 {quizPick === null ? "Pilih Jawaban Dulu" : "Lanjut"}
               </BigButton>
@@ -781,7 +813,17 @@ export function GuidedLevel({
               </SpeechBubble>
             )}
             <div className="mt-5 space-y-2">
-              {nextLevel !== null ? (
+              {examPending && onExam ? (
+                <button
+                  type="button"
+                  onClick={() => onExam(semester)}
+                  className="btn-3d sticky-action-safe flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border-[#5b21b6] bg-[#7c3aed] px-5 py-3 text-base font-black tracking-wide text-white uppercase shadow-[0_6px_16px_rgba(43,51,80,0.18)]"
+                >
+                  <GraduationCap className="h-5 w-5" aria-hidden="true" />
+                  Ujian Semester {semester}
+                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                </button>
+              ) : nextLevel !== null ? (
                 <BigButton onClick={() => onNextDay(nextLevel)}>
                   Lanjut Pertemuan {nextLevel}
                   <ChevronRight className="h-5 w-5" aria-hidden="true" />
@@ -791,11 +833,16 @@ export function GuidedLevel({
                   <Star className="h-5 w-5" aria-hidden="true" /> Semua Selesai — Wisuda
                 </BigButton>
               )}
-              {nextLevel !== null && (
+              {examPending ? (
+                <p className="text-[13px] font-bold text-[var(--dim)]">
+                  Semester {semester} selesai. Lulus ujiannya untuk membuka{" "}
+                  {semester < 8 ? `Semester ${semester + 1}` : "Wisuda"} — belum lulus boleh coba lagi, tanpa hukuman.
+                </p>
+              ) : nextLevel !== null ? (
                 <p className="text-[13px] font-bold text-[var(--dim)]">
                   Berikutnya: {levelDef(nextLevel).title} · langsung lanjut, tanpa kembali ke peta
                 </p>
-              )}
+              ) : null}
               {isChapterEnd && !jedaSudah && (
                 <button
                   type="button"
