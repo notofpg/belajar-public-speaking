@@ -4,6 +4,9 @@
 // refleksi bukan transfer.
 import assert from "node:assert/strict";
 import { hitungBukti, xpSesi } from "../client/src/bukti.ts";
+import { antreanPengulangan, adaPengulanganJatuhTempo } from "../client/src/pengulangan.ts";
+import { SOAL_TRANSFER, soalTransferUjian } from "../client/src/soal-transfer.ts";
+import { KUIS_SKENARIO } from "../client/src/pendalaman.ts";
 
 const MK = [
   [1, 1, "KOM101", 1, 6], [2, 1, "KOM102", 7, 13], [3, 2, "KOM201", 14, 19],
@@ -121,7 +124,8 @@ const skipDay = (day) => ({
   console.log("ok 6 progres lama tanpa bukti = Dipelajari saja, 0 bintang");
 }
 
-// 7. Wisuda + transkrip hanya bila semua bukti lengkap.
+// 7. Bukti global kecil (1 paham global lama) TIDAK cukup Wisuda:
+//    labelnya selesai kurikulum. Transkrip MK tanpa jeda belum bernilai.
 {
   const exams = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((s) => [s, 90]));
   const days = Array.from({ length: 100 }, (_, i) => ({
@@ -134,13 +138,80 @@ const skipDay = (day) => ({
     evaluations: [{ sessionId: 1, source: "bawaan-server" }],
     missions: [{ key: "misi-suara", note: "Refleksi nyata." }],
   });
-  assert.equal(r.wisuda, true);
+  assert.equal(r.wisuda, false, "1 rekaman + 1 transfer + 1 AI global tidak cukup Wisuda");
+  assert.equal(r.selesaiKurikulum, true);
   assert.ok(r.ipk !== null && r.ipk > 0);
-  const kom101 = r.transkrip[0];
-  assert.ok(kom101.nilai !== null, "KOM101 harus bernilai");
-  // Mata kuliah tanpa jeda rekam tetap belum bernilai meski ujian 90.
+  assert.ok(r.transkrip[0].nilai !== null, "KOM101 harus bernilai");
   assert.equal(r.transkrip[1].nilai, null);
-  console.log(`ok 7 bukti lengkap = wisuda true, IPK ${r.ipk}, MK tanpa jeda belum bernilai`);
+  console.log(`ok 7 bukti global kecil = selesai kurikulum, bukan Wisuda; IPK ${r.ipk}`);
+}
+
+// 8. Wisuda hanya bukti lintas MK + portofolio/proyek/keynote/
+//    tanya-jawab/mengajar.
+{
+  const exams = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((s) => [s, 90]));
+  const days = Array.from({ length: 100 }, (_, i) => ({
+    day: i + 1, done: true,
+    bukti: {
+      studied: true, quiz: "correct", spoke: "tried", video: "done",
+      transfer: i % 25 === 0 ? "done" : null,
+      transferNote: i % 25 === 0 ? "Situasi: warung | Kalimat: sapa | Respons: ramah | Hasil: dapat | Diubah: jeda" : "",
+    },
+  }));
+  const sessions = MK.slice(0, 10).map((mk, i) => ({
+    id: i + 1, topic: mk.jedaTopic, mode: "audio", seconds: 120, hasMedia: true,
+  }));
+  sessions.push(
+    { id: 101, topic: "Keynote proyek akhir", mode: "audio", seconds: 360, hasMedia: true },
+    { id: 102, topic: "Tanya-jawab sulit simulasi penonton", mode: "audio", seconds: 180, hasMedia: true },
+    { id: 103, topic: "Mengajar teman teknik jeda", mode: "audio", seconds: 240, hasMedia: true },
+  );
+  const r = hitungBukti({
+    ...dasar, days, exams, sessions,
+    evaluations: [
+      { sessionId: 1, source: "bawaan-server" },
+      { sessionId: 2, source: "gemini" },
+    ],
+    missions: [{ key: "misi-suara", note: "Refleksi nyata." }],
+    portofolio: { artefak: 4, proyekAkhir: true },
+  });
+  assert.equal(r.wisuda, true, JSON.stringify(r.wisudaSyarat.filter((x) => !x.done)));
+  assert.equal(r.selesaiKurikulum, false);
+  console.log("ok 8 bukti lintas MK + portofolio = Wisuda");
+}
+
+// 9. Pengulangan terjadwal: tidak sebelum 3 hari, muncul sesudah,
+//    hilang setelah kuis benar, maksimal 3.
+{
+  const now = new Date("2027-01-10T12:00:00Z");
+  const mkDay = (day, quiz, doneAt) => ({ day, done: true, bukti: { studied: true, quiz, spoke: "skipped", video: "skipped" }, done_at: doneAt });
+  const belum = [mkDay(1, "wrong", "2027-01-09T12:00:00Z")];
+  assert.equal(antreanPengulangan(belum, [], now).length, 0);
+  assert.equal(adaPengulanganJatuhTempo(belum, now), false);
+  const jatuh = [1, 2, 3, 4, 5].map((d) => mkDay(d, "wrong", "2027-01-05T12:00:00Z"));
+  const antre = antreanPengulangan(jatuh, [], now);
+  assert.equal(antre.length, 3);
+  const membaik = jatuh.map((d) => ({ ...d, bukti: { ...d.bukti, quiz: "correct" } }));
+  assert.equal(antreanPengulangan(membaik, [], now).length, 0);
+  const tesTunda = antreanPengulangan([mkDay(9, "correct", "2027-01-05T12:00:00Z")], [], now);
+  assert.equal(tesTunda.length, 1);
+  assert.equal(antreanPengulangan([mkDay(9, "correct", "2027-01-05T12:00:00Z")], ["Tes tunda irisan: x"], now).length, 0);
+  console.log("ok 9 pengulangan terjadwal jatuh tempo saja, maks 3, hilang setelah membaik");
+}
+
+// 10. Bank soal transfer: 4 per MK, tidak sama dengan kuis pelajaran.
+{
+  const mkIds = Object.keys(SOAL_TRANSFER).map(Number);
+  assert.equal(mkIds.length, 13);
+  for (const id of mkIds) assert.equal(SOAL_TRANSFER[id].length, 4, `MK ${id} harus 4 soal transfer`);
+  const soalPelajaran = new Set();
+  for (const list of Object.values(KUIS_SKENARIO)) for (const q of list) soalPelajaran.add(q[0].trim());
+  for (const list of Object.values(SOAL_TRANSFER)) {
+    for (const q of list) assert.ok(!soalPelajaran.has(q[0].trim()), `soal transfer duplikat pelajaran: ${q[0]}`);
+  }
+  const ujian = soalTransferUjian(MK.slice(0, 2).map((m) => ({ id: m.id, kode: m.kode, title: m.kode })));
+  assert.equal(ujian.length, 8);
+  console.log("ok 10 soal transfer 4/MK, tidak duplikat kuis pelajaran");
 }
 
 console.log("SEMUA UJI BUKTI LULUS");

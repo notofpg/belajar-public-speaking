@@ -512,6 +512,9 @@ export function levelSteps(day: number): string[] {
     "Tujuan",
     "Materi Kuliah",
     ...(hasVideo ? ["Video"] : []),
+    // Mendengar sejak pertemuan 1 (irisan 1-9), lalu pertemuan pertama
+    // tiap mata kuliah lanjutan. Kuis tetap tanpa suara.
+    ...([1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 20, 28, 34, 43, 52, 58, 64, 72, 82, 90].includes(day) ? ["Mendengar"] : []),
     "Contoh Siap Ucap",
     "Coba Ucapkan",
     "Kuis",

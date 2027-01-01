@@ -126,20 +126,13 @@ export function ScoreBadge({ score }: { score: number }) {
 }
 
 export function EvaluationCard({ ev, topic }: { ev: EvaluationItem; topic?: string }) {
+  // Label sumber untuk pemula: tanpa nama layanan/kunci teknis.
   const sourceLabel =
-    ev.source === "gemini"
-      ? "Guru AI Gemini (API key kamu)"
-      : ev.source === "openai"
-        ? "Guru AI OpenAI (API key kamu)"
-        : ev.source === "anthropic"
-          ? "Guru AI Claude (API key kamu)"
-          : ev.source === "groq"
-            ? "Guru AI Groq (API key kamu)"
-            : ev.source === "openrouter"
-              ? "Guru AI OpenRouter (API key kamu)"
-              : ev.source === "tanpa-ai"
-          ? "Penilaian tanpa AI (dari angka latihanmu)"
-          : "Guru AI bawaan";
+    ev.source === "tanpa-ai"
+      ? "Penilaian tanpa AI"
+      : ev.source === "bawaan" || ev.source === "bawaan-server"
+        ? "Dinilai Guru AI bawaan"
+        : "Dinilai Guru AI";
   return (
     <Card>
       <div className="flex items-center gap-3">

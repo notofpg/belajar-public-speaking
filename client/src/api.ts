@@ -134,6 +134,10 @@ function mergeBukti(
     video: lama?.video === "done" || baru.video === "done"
       ? "done"
       : baru.video ?? lama?.video ?? null,
+    transfer: lama?.transfer === "done" || baru.transfer === "done"
+      ? "done"
+      : baru.transfer ?? lama?.transfer ?? null,
+    transferNote: baru.transfer === "done" ? (baru.transferNote ?? "") : (lama?.transferNote ?? ""),
   };
 }
 
@@ -198,7 +202,7 @@ function orderedSavedKeys(store: Store): SavedKey[] {
   return active ? [active, ...keys.filter((k) => k !== active)] : keys;
 }
 const NO_KEY_MSG =
-  "Di website, Guru AI memakai API key milikmu sendiri (gratis dari Google AI Studio). Tempel key-nya di Profil → Pengaturan, cukup tempel saja, provider terdeteksi otomatis.";
+  "Guru AI bisa langsung dipakai. Kunci AI sendiri bisa dipasang di Profil → Pengaturan (opsional, untuk yang paham).";
 
 const CHAT_SYSTEM = `Kamu adalah Guru AI, guru public speaking pribadi di aplikasi Belajar Public Speaking. Muridmu belajar dari nol (banyak yang introvert dan grogi) menuju public speaker handal lewat kuliah 8 semester, 13 mata kuliah, 100 pertemuan. Jawab dalam Bahasa Indonesia yang hangat, sederhana, dan konkret seperti guru: beri contoh kalimat dan satu latihan kecil yang bisa langsung dicoba. Jangan terlalu panjang.`;
 const EVAL_SYSTEM = `Kamu adalah Guru AI Belajar Public Speaking, guru public speaking berbahasa Indonesia yang suportif dan jujur. Nilai latihan bicara dari transkrip dan metrik. Balas HANYA JSON valid tanpa markdown: {"overall":0-100,"structure":0-100,"clarity":0-100,"delivery":0-100,"strengths":["..."],"improvements":["..."],"advice":"..."}. strengths 2-4 kekuatan konkret, improvements 2-4 perbaikan dengan cara konkret, advice satu sesi latihan berikutnya yang spesifik.`;
@@ -258,9 +262,9 @@ function localTeacherReply(text: string, nextLevel: number): string {
     return "Bagus, berani menjawab itu kemajuannya. Pertanyaan 2 (lebih sulit): \u201cKenapa penonton harus peduli dengan topikmu?\u201d Jawab 45 detik: mulai dengan \u201cBuat Bapak/Ibu, manfaatnya adalah\u2026\u201d. Selesai? Tulis \u201csudah\u201d lagi, atau rekam jawabanmu di menu Latihan supaya dapat penilaian.";
   }
   return [
-    `Halo! Ini mode bawaan tanpa API key \u2014 panduanku dari materi aplikasi, bukan AI. Pertemuan berikutnya buatmu: Pertemuan ${nextLevel}.`,
+    `Halo! Ini panduan dari aplikasi (tanpa AI) \u2014 panduanku dari materi aplikasi, bukan jawaban AI. Pertemuan berikutnya buatmu: Pertemuan ${nextLevel}.`,
     "Yang bisa kulakukan di mode ini: pilih mode di atas (Belajar, Latihan Dadakan, Simulasi Penonton, Buatkan Naskah, Tenangkan Grogi, Kuis), atau tulis kebutuhanmu, mis. \u201caku grogi\u201d atau \u201cbantu kerangka pidato\u201d.",
-    "Mau jawaban AI sungguhan yang bebas bertanya apa saja? Tempel API key gratis (mis. Gemini dari Google AI Studio) di Profil \u2192 Pengaturan \u2014 cukup tempel, sisanya otomatis.",
+    "Mau jawaban AI sungguhan yang bebas bertanya apa saja? Coba tanya lagi beberapa menit lagi \u2014 kunci AI sendiri bisa dipasang di Profil \u2192 Pengaturan (opsional, untuk yang paham).",
     "Langkah terkecil sekarang: buka menu Belajar dan selesaikan satu pertemuan. Itu saja dulu.",
   ].join("\n");
 }
@@ -294,7 +298,7 @@ function localEvaluation(args: {
   if (improvements.length === 0) improvements.push("Naikkan target durasi sesi berikutnya 30 detik dan pakai topik yang belum pernah kamu bawakan.");
   return {
     overall, structure, clarity, delivery, strengths, improvements,
-    advice: "Penilaian ini mode tanpa AI, dihitung dari durasi, tempo, dan kata pengisi sesimu. Sesi berikutnya: ulangi topik yang sama sekali lagi dan perbaiki satu hal di atas saja. Mau penilaian AI dari isi transkrip? Tempel API key di Profil \u2192 Pengaturan.",
+    advice: "Penilaian tanpa AI, dihitung dari durasi, tempo, dan kata pengisi sesimu. Sesi berikutnya: ulangi topik yang sama sekali lagi dan perbaiki satu hal di atas saja. Mau penilaian AI dari isi transkrip? Coba minta penilaian lagi beberapa menit lagi.",
   };
 }
 
@@ -446,6 +450,7 @@ export const api = {
     anxietyBefore?: number; anxietyAfter?: number; ratingVoice?: number;
     ratingTempo?: number; ratingConfidence?: number; strength?: string;
     improvement?: string; transcript?: string;
+    listenerRung?: string; scriptMode?: "naskah" | "kata-kunci" | "bebas";
     media?: { dataBase64: string; mimeType: string };
   }) {
     const s = loadStore(); const id = s.nextId++;
@@ -462,6 +467,8 @@ export const api = {
       ratingTempo: args.ratingTempo ?? 0, ratingConfidence: args.ratingConfidence ?? 0,
       strength: args.strength ?? "", improvement: args.improvement ?? "",
       transcript: args.transcript ?? "", hasMedia: blob !== null,
+      listenerRung: args.listenerRung, scriptMode: args.scriptMode,
+      rubric: null, oneFocus: "", best: false,
       mediaMime: blob ? args.media!.mimeType : null, created_at: nowIso(),
     };
     // Riwayat Latihan hidup di IndexedDB sendiri; localStorage hanya
@@ -473,6 +480,32 @@ export const api = {
       s.sessions.push(row);
     }
     saveStore(s); return { id };
+  },
+  /** Perbarui metadata sesi yang sama (grogi sesudah, rubrik diri,
+   *  satu fokus, tanda terbaik) tanpa membuat sesi/XP ganda. */
+  async updateSessionMeta(args: {
+    id: number; anxietyAfter?: number;
+    rubric?: Record<string, number> | null; oneFocus?: string; best?: boolean;
+  }) {
+    const rows = await latihanAllSessions().catch(() => [] as SessionRow[]);
+    const row = rows.find((x) => x.id === args.id);
+    const s = loadStore();
+    const local = s.sessions.find((x) => x.id === args.id);
+    const apply = (r: SessionRow) => {
+      if (args.anxietyAfter !== undefined && args.anxietyAfter >= 0) r.anxietyAfter = args.anxietyAfter;
+      if (args.rubric !== undefined) r.rubric = args.rubric;
+      if (args.oneFocus !== undefined) r.oneFocus = args.oneFocus;
+      if (args.best !== undefined) r.best = args.best;
+    };
+    if (args.best) {
+      // Satu percobaan terbaik per topik.
+      const topic = (row ?? local)?.topic;
+      for (const r of rows) if (r.topic === topic && r.id !== args.id && r.best) { r.best = false; await latihanPutSession(r).catch(() => undefined); }
+      for (const r of s.sessions) if (r.topic === topic && r.id !== args.id) r.best = false;
+    }
+    if (row) { apply(row); await latihanPutSession(row).catch(() => undefined); }
+    if (local) { apply(local); saveStore(s); }
+    return { ok: true };
   },
   async getSessionMediaUrl(args: { sessionId: number }) {
     const blob = (await latihanGetMedia(args.sessionId)) ?? (await mediaGet(args.sessionId));
@@ -536,7 +569,7 @@ export const api = {
     const s = loadStore();
     if (args.mode === "key") {
       const keys = loadKeys();
-      if (keys.length === 0) throw new Error("Belum ada API key tersimpan. Tempel API key kamu dulu, atau tetap pakai AI bawaan.");
+      if (keys.length === 0) throw new Error("Belum ada kunci AI tersimpan. Pasang dulu di bagian ini, atau tetap pakai Guru AI bawaan.");
       const active = keys.find((k) => keyId(k) === args.keyId) ?? keys[0]!;
       s.activeKey = keyId(active);
     }
@@ -553,7 +586,7 @@ export const api = {
     } else if (!args.provider || args.provider === "bawaan") {
       const s = loadStore(); s.aiMode = "bawaan"; saveStore(s);
     } else {
-      if (loadKeys().length === 0) throw new Error("API key belum diisi. Tempel API key kamu dulu, atau pilih AI bawaan yang langsung bisa dipakai.");
+      if (loadKeys().length === 0) throw new Error("Kunci AI belum diisi. Pasang dulu di bagian ini, atau pilih Guru AI bawaan yang langsung bisa dipakai.");
       const s = loadStore(); s.aiMode = "key"; saveStore(s);
     }
     return ok;
@@ -579,7 +612,7 @@ export const api = {
       } catch (e) {
         // Key gagal (kuota/model/jaringan) bukan error total: lanjut ke
         // AI bawaan server, lalu penilaian lokal. Rekaman sudah tersimpan.
-        keyFailure = e instanceof Error ? e.message : "API key gagal dipakai.";
+        keyFailure = e instanceof Error ? e.message : "kunci AI gagal dipakai.";
       }
     }
     if (!text) {
@@ -593,7 +626,7 @@ export const api = {
           id: s.nextId++, sessionId: args.sessionId ?? null, source: "tanpa-ai",
           ...local, created_at: nowIso(),
         };
-        if (keyFailure) evaluation.advice = `${evaluation.advice} (Catatan: API key kamu sedang tidak bisa dipakai — ${keyFailure} Rekamanmu tetap tersimpan.)`;
+        if (keyFailure) evaluation.advice = `${evaluation.advice} (Catatan: kunci AI sendirimu sedang tidak bisa dipakai. Rekamanmu tetap tersimpan. Kalau mau memeriksanya, buka Profil → Pengaturan.)`;
         s.aiLastPath = "lokal";
         s.evaluations.push(evaluation); saveStore(s);
         return { evaluation };
@@ -623,7 +656,7 @@ export const api = {
     const jepit = (v: number) => Math.min(100, Math.max(0, Math.round(Number(v) || 0)));
     parsed = { ...parsed, overall: jepit(parsed.overall), structure: jepit(parsed.structure), clarity: jepit(parsed.clarity), delivery: jepit(parsed.delivery),
       strengths: (parsed.strengths ?? []).slice(0, 6), improvements: (parsed.improvements ?? []).slice(0, 6),
-      advice: keyFailure ? `${parsed.advice ?? ""} (Catatan: API key kamu sedang tidak bisa dipakai — ${keyFailure} Penilaian ini dari AI bawaan server.)` : (parsed.advice ?? "") };
+      advice: keyFailure ? `${parsed.advice ?? ""} (Catatan: kunci AI sendirimu sedang tidak bisa dipakai, jadi penilaian ini dari Guru AI bawaan. Kalau mau memeriksanya, buka Profil → Pengaturan.)` : (parsed.advice ?? "") };
     const evaluation: EvalRow = {
       id: s.nextId++, sessionId: args.sessionId ?? null,
       source,
@@ -660,7 +693,7 @@ export const api = {
         reply = r.text; source = SPACE_PROVIDER[r.provider];
       } catch (e) {
         // Key gagal bukan error total: AI bawaan server, lalu panduan lokal.
-        keyFailure = e instanceof Error ? e.message : "API key gagal dipakai.";
+        keyFailure = e instanceof Error ? e.message : "kunci AI gagal dipakai.";
       }
     }
     if (!reply) {
@@ -673,7 +706,7 @@ export const api = {
         source = "tanpa-ai";
       }
     }
-    if (keyFailure && reply.trim()) reply = `${reply}\n\n(Catatan: API key kamu sedang tidak bisa dipakai — ${keyFailure} Jawaban ini dari ${source === "tanpa-ai" ? "panduan lokal aplikasi" : "AI bawaan server"} supaya belajarmu tidak berhenti. Periksa key di Profil → Pengaturan.)`;
+    if (keyFailure && reply.trim()) reply = `${reply}\n\n(Catatan: kunci AI sendirimu sedang tidak bisa dipakai, jadi jawaban ini dari ${source === "tanpa-ai" ? "panduan aplikasi" : "Guru AI bawaan"} supaya belajarmu tidak berhenti. Kalau mau memeriksanya, buka Profil → Pengaturan.)`;
     if (!reply.trim()) throw new Error("Guru AI tidak mengembalikan jawaban. Coba kirim lagi.");
     s.aiLastPath = source === "bawaan-server" ? "server" : source === "tanpa-ai" ? "lokal" : "key";
     s.chatTotalUser = Math.max(s.chatTotalUser, s.chat.filter((m) => m.role === "user").length) + 1;

@@ -15,6 +15,7 @@ const RAK_SUARA_JELAS = ["2-1", "2-2", "2-3", "2-4"];
 import { CHAPTERS, LEVELS, MISSIONS, TOTAL_LEVELS } from "./curriculum";
 import { MATA_KULIAH, latihanRekamOf } from "./kuliah";
 import { XP_BUKTI, hitungBukti, xpSesi, type HasilBukti } from "./bukti";
+import { statusPortofolio } from "./akademik-store";
 import { langkahBerikutnya } from "./ujian";
 import type { AppState, TabId } from "./types";
 
@@ -205,6 +206,7 @@ export function computeGame(
     mataKuliah: MATA_KULIAH.map((mk) => ({ ...mk, jedaTopic: latihanRekamOf(mk.id).topic })),
     totalMisi: MISSIONS.length,
     ladderDone: rungsDone,
+    portofolio: statusPortofolio(),
   });
   const xp = bukti.xp;
   const sessionCount = bukti.rekamanTerbukti;

@@ -27,6 +27,16 @@ export interface LatihanRow {
   hasMedia: boolean;
   mediaMime: string | null;
   created_at: string;
+  /** Anak tangga pendengar saat latihan ini. */
+  listenerRung?: string;
+  /** Mode bantuan bicara: naskah penuh, kata kunci, atau bebas. */
+  scriptMode?: "naskah" | "kata-kunci" | "bebas";
+  /** Rubrik sederhana 0-2 per kriteria (penilaian diri/manusia). */
+  rubric?: Record<string, number> | null;
+  /** Satu hal fokus perbaikan dari percobaan ini. */
+  oneFocus?: string;
+  /** Ditandai pengguna sebagai percobaan terbaiknya untuk topik ini. */
+  best?: boolean;
 }
 
 const DB_NAME = "belajar-public-speaking-latihan";

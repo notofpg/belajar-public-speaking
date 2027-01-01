@@ -9,10 +9,9 @@
 // semester sebelumnya dianggap lulus. Yang selesai tetap terbuka
 // untuk pengulangan; yang belum gilirannya terkunci di atas peta.
 //
-// Soal ujian = soal skenario mata kuliah semester itu (soalUjian
-// di pendalaman.ts, dimuat malas bersama layar ujian),
-// situasi nyata yang tekniknya sudah diajarkan di pertemuan — bukan
-// materi baru yang belum diajarkan. Tanpa suara, seperti kuis biasa.
+// Soal ujian = bank transfer situasi BARU (soal-transfer.ts, dimuat
+// malas bersama layar ujian), bukan soal kuis pelajaran yang sama.
+// Tekniknya sudah diajarkan di pertemuan; situasinya baru.
 import { MATA_KULIAH, SEMESTER_JUDUL, type MataKuliah } from "./kuliah";
 import type { AppState } from "./types";
 

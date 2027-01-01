@@ -58,6 +58,15 @@ const FOLLOW_UPS = [
 
 const DRAFT_KEY = "bicara-chat-draft";
 
+/** Prompt mentah mode tidak pernah tampil sebagai pesan pengguna:
+ *  tampilkan label bersihnya. Pesan ketikan pengguna apa adanya. */
+function labelBersih(text: string): string {
+  const m = text.match(/^\[Mode: ([^\]]+)\]\s*/);
+  if (m) return `Mode ${m[1]}`;
+  if (/^\[Mode: Belajar\] Aku sedang di Pertemuan/.test(text)) return "Mode Belajar";
+  return text;
+}
+
 
 // Render teks guru: **tebal** jadi tebal sungguhan, tanpa tanda mentah.
 function renderRich(text: string) {
@@ -68,7 +77,7 @@ function renderRich(text: string) {
 
 export function Chat({
   state,
-  goSettings,
+  goSettings: _goSettings,
   initialPrompt,
   onPromptConsumed,
 }: {
@@ -155,29 +164,14 @@ export function Chat({
     });
   };
 
-  const activeKey = state.ai.keys.find((k) => k.active);
-  // Tiga status jujur terpisah, dari jalur yang benar-benar dipakai jawaban
-  // terakhir (dicatat server saat jawaban dibuat) — bukan label tetap.
-  // Belum ada bukti: bilang belum tercek, jangan mengklaim server tersedia.
   const lastPath = state.ai.lastPath;
   const aiStatus: { dot: string; label: string } = send.isPending
-    ? { dot: "var(--dim)", label: "Status: memeriksa jalur AI untuk jawaban ini…" }
-    : state.ai.mode === "key" && activeKey
-      ? {
-          dot: lastPath === "lokal" ? "#ff9600" : "#58cc02",
-          label:
-            `Status: key kamu aktif (${activeKey.label} · ${activeKey.model})` +
-            (lastPath === "server"
-              ? " — jawaban terakhir dari AI bawaan server"
-              : lastPath === "lokal"
-                ? " — jawaban terakhir panduan lokal tanpa AI"
-                : ""),
-        }
-      : lastPath === "server"
-        ? { dot: "#58cc02", label: "AI bawaan server · terhubung" }
-        : lastPath === "lokal"
-          ? { dot: "#ff9600", label: "Panduan lokal · AI tidak terhubung" }
-          : { dot: "var(--dim)", label: "Tanpa key · AI dicek saat pesan pertama" };
+    ? { dot: "var(--dim)", label: "Bu Laras sedang menyiapkan jawaban…" }
+    : lastPath === "lokal"
+      ? { dot: "#ff9600", label: "Mode panduan aplikasi (bukan AI)" }
+      : lastPath === "server" || lastPath === "key"
+        ? { dot: "#58cc02", label: "Bu Laras siap" }
+        : { dot: "var(--dim)", label: "Bu Laras dicek saat pesan pertama — ketuk satu mode atau tulis pertanyaanmu" };
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -185,12 +179,7 @@ export function Chat({
         <CharacterAvatar character="laras" mood="semangat" pose="bicara" size={44} decorative />
         <div className="min-w-0 flex-1">
           <h1 className="font-display page-title text-[var(--text)]">Guru AI</h1>
-          <p className="body-dim mt-0.5">
-            Bu Laras tahu posisi kuliahmu.{" "}
-            <button type="button" onClick={goSettings} className="min-h-0 py-0 font-semibold text-[var(--accent-text)] underline">
-              API key
-            </button>
-          </p>
+          <p className="body-dim mt-0.5">Bu Laras tahu posisi kuliahmu dan menemanimu langkah demi langkah.</p>
           <p className="mt-0.5 flex items-start gap-1.5 text-xs font-semibold text-[var(--dim)]" role="status">
             <span className="mt-[3px] h-2 w-2 shrink-0 rounded-full" style={{ background: aiStatus.dot }} aria-hidden="true" />
             {aiStatus.label}
@@ -227,6 +216,21 @@ export function Chat({
           ))}
       </div>
 
+      {messages.length > 0 && (
+        <details className="mt-3">
+          <summary className="min-h-[44px] cursor-pointer py-2 text-[14px] font-black text-[var(--accent-text)]" aria-label="Buka mode belajar lain">
+            Mode belajar lain
+          </summary>
+          <div className="grid grid-cols-2 gap-2" role="group" aria-label="Mode belajar Guru AI">
+            {MODES.map(({ id, label, Icon, prompt }) => (
+              <button key={id} type="button" disabled={send.isPending} onClick={() => submit(prompt)}
+                className="btn-3d flex min-h-[48px] items-center gap-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-left text-[13.5px] leading-tight font-black text-[var(--text)] disabled:opacity-50">
+                <Icon className="h-4 w-4 text-[var(--accent-text)]" aria-hidden="true" /> {label}
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
       {messages.length === 0 && (
       <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Mode belajar Guru AI">
         {MODES.map(({ id, label, Icon, prompt }) => (
@@ -260,7 +264,7 @@ export function Chat({
             <div key={m.id} className="flex items-start justify-end gap-2">
               <div data-speech-bubble="kamu" className="msg-in relative max-w-[calc(100%-56px)] min-w-0 rounded-2xl rounded-tr-md bg-[var(--accent)] px-3.5 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-white">
                 <p className="text-[11px] font-black tracking-wide text-white/85 uppercase">Kamu</p>
-                {m.text}
+                {labelBersih(m.text)}
               </div>
               <CharacterAvatar character="kamu" mood="senang" pose="bicara" size={44} decorative />
             </div>
@@ -279,7 +283,7 @@ export function Chat({
           <div className="flex items-start justify-end gap-2">
             <div data-speech-bubble="kamu" className="msg-in max-w-[calc(100%-56px)] min-w-0 rounded-2xl rounded-tr-md bg-[var(--accent)] px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-white opacity-75">
               <p className="text-[11px] font-black tracking-wide text-white/85 uppercase">Kamu</p>
-              {pendingText}
+              {labelBersih(pendingText)}
             </div>
             <CharacterAvatar character="kamu" mood="berpikir" pose="mendengar" size={44} decorative />
           </div>
@@ -307,7 +311,7 @@ export function Chat({
                 key={label}
                 type="button"
                 onClick={() => submit(text)}
-                className="rounded-full border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-bold text-[var(--text)]"
+                className="min-h-[44px] rounded-full border-2 border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-[13px] font-bold text-[var(--text)]"
               >
                 {label}
               </button>

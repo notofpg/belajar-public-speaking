@@ -26,8 +26,8 @@
   --text-3xl--line-height: 36px;
   --text-4xl: 36px;
   --text-4xl--line-height: 40px;
-  --font-display: "Baloo 2", "Nunito", system-ui, sans-serif;
-  --font-sans: "Nunito", system-ui, sans-serif;
+  --font-display: ui-rounded, "SF Pro Rounded", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-sans: ui-rounded, "SF Pro Rounded", system-ui, "Segoe UI", Roboto, sans-serif;
 }
 
 :root {
@@ -197,7 +197,6 @@ h1, h2, h3 { text-wrap: balance; }
   border-bottom-width: 4px;
   border-bottom-style: solid;
   transition: transform 0.08s var(--ease-out), filter 0.08s var(--ease-out);
-  will-change: transform;
 }
 .btn-3d:active {
   transform: translateY(2px);
@@ -250,7 +249,7 @@ button {
   50% { transform: translateY(-5px) rotate(1deg); }
 }
 .mascot-bob {
-  animation: mascot-float 3.2s ease-in-out infinite;
+  /* Animasi berdenyut dibatasi: maskot diam, hemat baterai HP lemah. */
 }
 
 /* Node level saat ini: cincin berdenyut pelan (box-shadow saja). */
@@ -269,7 +268,6 @@ button {
   50% { transform: translate(-50%, -4px); }
 }
 .bubble-bob {
-  animation: bubble-bob 1.8s ease-in-out infinite;
 }
 
 /* Bintang perayaan muncul satu-satu. */

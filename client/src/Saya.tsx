@@ -16,7 +16,7 @@ Wind,
 Trophy,
 } from "lucide-react";
 import { computeGame } from "./game";
-import { CHARACTERS, CharacterAvatar, MAIN_CAST, Mascot, type AvatarMood, type AvatarPose, type CharacterId } from "./game-ui";
+import { CHARACTERS, CharacterAvatar, MAIN_CAST, Mascot, QoriAvatar, SakaAvatar, type AvatarMood, type AvatarPose, type CharacterId } from "./game-ui";
 const Learn = lazy(() => import("./Learn").then((m) => ({ default: m.Learn })));
 const ResetProgressCard = lazy(() => import("./More").then((m) => ({ default: m.ResetProgressCard })));
 const Progress = lazy(() => import("./Progress").then((m) => ({ default: m.Progress })));
@@ -107,7 +107,7 @@ export function Saya({
       : []),
     {
       title: "Pengaturan",
-      desc: "Suara tombol, nama, target harian, API key Guru AI, dan reset progres.",
+      desc: "Suara tombol, nama, target harian, cadangan progres, dan reset progres.",
       Icon: Settings,
       chip: "bg-[var(--surface-2)] text-[var(--dim)]",
       onClick: onOpenSettings,
@@ -176,7 +176,7 @@ export function Saya({
         </div>
       </div>
 
-      <ul className="mt-3 space-y-2.5">
+      <ul className="mt-3 space-y-2.5 lg:grid lg:grid-cols-2 lg:gap-2.5 lg:space-y-0">
         {items.map(({ title, desc, Icon, chip, onClick }) => (
           <li key={title}>
             <button type="button" onClick={onClick} className="btn-3d game-card flex w-full items-center gap-3 p-3.5 text-left">
@@ -228,6 +228,24 @@ export function Saya({
           })}
         </ul>
       </details>
+
+      <h2 className="font-display mt-6 text-[16px] font-extrabold text-[var(--text)]">Jurusan lain</h2>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <a href="https://belajar-bahasa-inggris-app.vercel.app" target="_blank" rel="noreferrer" aria-label="Pindah ke aplikasi Belajar Bahasa Inggris bareng Qori" className="btn-3d flex min-h-[52px] items-center gap-2 rounded-2xl border-2 border-b-4 border-[#f3c48f] bg-[#fff7ec] px-2.5 py-1.5">
+          <QoriAvatar size={40} />
+          <span className="min-w-0">
+            <span className="font-display block text-[13.5px] leading-tight font-extrabold text-[#8a4b00]">Bahasa Inggris</span>
+            <span className="block text-[11px] font-bold text-[#a06a2c]">bareng Qori</span>
+          </span>
+        </a>
+        <a href="https://belajar-psikologi.vercel.app" target="_blank" rel="noreferrer" aria-label="Pindah ke aplikasi Belajar Psikologi bareng Saka" className="btn-3d flex min-h-[52px] items-center gap-2 rounded-2xl border-2 border-b-4 border-[#c9b8f2] bg-[#f3f0fc] px-2.5 py-1.5">
+          <SakaAvatar size={40} />
+          <span className="min-w-0">
+            <span className="font-display block text-[13.5px] leading-tight font-extrabold text-[#4a2f8f]">Psikologi</span>
+            <span className="block text-[11px] font-bold text-[#726a8f]">bareng Saka</span>
+          </span>
+        </a>
+      </div>
 
       <Suspense fallback={null}><ResetProgressCard onResetDone={onResetDone} /></Suspense>
 

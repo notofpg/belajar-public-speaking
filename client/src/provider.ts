@@ -413,7 +413,7 @@ function pcm16ToWav(pcm: Uint8Array, sampleRate: number): Blob {
 export async function synthesizeGeminiSpeech(text: string): Promise<Blob> {
   const keys = loadKeys().filter((k) => k.provider === "gemini");
   if (keys.length === 0)
-    throw new Error("Belum ada API key Gemini tersimpan. Tempel key di Profil → Pengaturan, atau pakai suara perangkat yang gratis.");
+    throw new Error("Suara AI belum tersedia. Pakai suara perangkat yang gratis.");
   const errors: Error[] = [];
   for (const saved of keys) {
     try {
@@ -433,7 +433,7 @@ export async function synthesizeGeminiSpeech(text: string): Promise<Blob> {
         .sort((a, b) => Number(/flash/i.test(b)) - Number(/flash/i.test(a)));
       if (ttsModels.length === 0)
         throw new ProviderError(
-          "Key Gemini ini tidak punya model suara (TTS). Pakai suara perangkat yang gratis, atau buat key baru di Google AI Studio.",
+          "Suara AI belum tersedia untuk kunci AI sendirimu. Pakai suara perangkat yang gratis.",
           404,
         );
       for (const model of ttsModels.slice(0, 3)) {
@@ -502,12 +502,12 @@ export async function askServerTeacher(
       credentials: "omit",
     });
   } catch {
-    throw new ProviderError("Tidak bisa menghubungi AI bawaan server. Periksa internetmu lalu coba lagi.", 0);
+    throw new ProviderError("Guru AI sedang tidak bisa dihubungi. Periksa internetmu lalu coba lagi.", 0);
   }
   const data = (await res.json().catch(() => ({}))) as { text?: string; model?: string; error?: string };
   if (!res.ok || !data.text)
-    throw new ProviderError(data.error || `AI bawaan server gagal menjawab (${res.status}).`, res.status);
-  return { text: data.text, model: data.model ?? "AI bawaan server" };
+    throw new ProviderError(data.error || "Guru AI sedang tidak bisa menjawab. Coba lagi beberapa menit lagi.", res.status);
+  return { text: data.text, model: data.model ?? "Guru AI bawaan" };
 }
 
 /** Suara AI manusiawi lewat server bila pengguna tidak punya key sendiri. */
@@ -522,11 +522,11 @@ export async function synthesizeServerSpeech(text: string): Promise<Blob> {
       credentials: "omit",
     });
   } catch {
-    throw new ProviderError("Tidak bisa menghubungi suara AI bawaan server. Pakai suara perangkat yang gratis.", 0);
+    throw new ProviderError("Suara AI sedang tidak bisa dihubungi. Pakai suara perangkat yang gratis.", 0);
   }
   const data = (await res.json().catch(() => ({}))) as { audioBase64?: string; mimeType?: string; error?: string };
   if (!res.ok || !data.audioBase64)
-    throw new ProviderError(data.error || "Suara AI bawaan server gagal dibuat. Pakai suara perangkat yang gratis.", res.status);
+    throw new ProviderError(data.error || "Suara AI gagal dibuat. Pakai suara perangkat yang gratis.", res.status);
   const bytes = Uint8Array.from(atob(data.audioBase64), (c) => c.charCodeAt(0));
   return new Blob([bytes.buffer as ArrayBuffer], { type: data.mimeType ?? "audio/wav" });
 }

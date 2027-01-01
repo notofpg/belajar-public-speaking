@@ -12,6 +12,8 @@ import { XP, computeGame } from "./game";
 import { bintangPertemuan, type BuktiPertemuan } from "./bukti";
 import { latihanRekamOf } from "./kuliah";
 import { RUBRIK_UJIAN, kuisSkenario } from "./pendalaman";
+import { capaianOf, checkpointSesudah, mendengarOf, teoriMikroOf } from "./kurikulum-akademik";
+import { tandaiMendengar } from "./akademik-store";
 import { semesterInfo, semesterOfDay, ujianLulus } from "./ujian";
 import { AudienceRow, CharacterAvatar, Mascot, SpeechBubble, type AvatarMood, type CharacterId } from "./game-ui";
 import type { AppState } from "./types";
@@ -428,6 +430,106 @@ function quizFor(day: number): { q: string; options: string[]; correct: number; 
   return kuisSkenario(chapter.id, day, chapter.from);
 }
 
+function LangkahMendengar({ day, chapterId, chapterFrom, onDone }: {
+  day: number; chapterId: number; chapterFrom: number; onDone: () => void;
+}) {
+  const latihan = mendengarOf(day, chapterId, chapterFrom);
+  const [pick, setPick] = useState<number | null>(null);
+  const [showText, setShowText] = useState(false);
+  const [voiceNote, setVoiceNote] = useState("");
+  if (!latihan) {
+    return (
+      <div className="space-y-2">
+        <p className="font-bold text-[var(--dim)]">Latihan mendengar pertemuan ini belum ada. Lanjut saja.</p>
+        <BigButton onClick={onDone}>Lanjut</BigButton>
+      </div>
+    );
+  }
+  const dengarkan = () => {
+    try {
+      const synth = window.speechSynthesis;
+      if (!synth) throw new Error("no-tts");
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(latihan.dengar);
+      u.lang = "id-ID";
+      u.rate = 0.92;
+      const idVoice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("id"));
+      if (idVoice) u.voice = idVoice;
+      else setVoiceNote("Suara Bahasa Indonesia tidak ditemukan di perangkat ini; suara bawaan yang membacakan, atau baca teksnya di bawah.");
+      synth.speak(u);
+    } catch {
+      setVoiceNote("Suara perangkat tidak tersedia di sini. Baca teks contohnya di bawah, lalu tutup dan jawab dari ingatan — itu tetap latihan menangkap inti.");
+      setShowText(true);
+    }
+  };
+  return (
+    <div>
+      <SpeechBubble character="nadia" mood="netral" pose="mendengar" avatarSize={52} name="Nadia · Latihan mendengar" className="mt-1">
+        Dengarkan dulu, tangkap intinya, baru jawab. Mendengar adalah fondasi bicara — termasuk fondasi jualan nanti.
+      </SpeechBubble>
+      <button type="button" data-sound="none" onClick={dengarkan} className="btn-3d mt-3 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 font-black text-white">
+        <Volume2 className="h-5 w-5" aria-hidden="true" /> Dengarkan Contohnya
+      </button>
+      {voiceNote && <p role="status" className="mt-2 text-[13px] font-bold text-[var(--dim)]">{voiceNote}</p>}
+      <button type="button" aria-expanded={showText} onClick={() => setShowText((v) => !v)} className="mt-1 w-full py-2 font-bold text-[var(--dim)] underline">
+        {showText ? "Tutup teks contoh" : "Suara tidak ada? Baca teks contohnya"}
+      </button>
+      {showText && (
+        <p className="rounded-2xl bg-[var(--surface-2)] px-3.5 py-2.5 text-[14.5px] leading-relaxed font-bold text-[var(--text)]">“{latihan.dengar}”</p>
+      )}
+      <h2 className="font-display mt-3 text-[17px] leading-snug font-black text-[var(--text)]">{latihan.pertanyaan}</h2>
+      <div className="mt-2.5 space-y-2">
+        {latihan.options.map((o, i) => {
+          const picked = pick === i;
+          const showRight = pick !== null && i === latihan.correct;
+          return (
+            <button key={o} type="button" aria-pressed={picked} data-sound="none" disabled={pick !== null}
+              onClick={() => { setPick(i); tandaiMendengar(day, i === latihan.correct); }}
+              className={`btn-3d flex min-h-[48px] w-full items-center justify-between gap-2 rounded-2xl px-3.5 py-2.5 text-left text-[14.5px] leading-snug font-bold ${showRight ? "border-[var(--accent-strong)] bg-[var(--accent-soft)] text-[var(--text)]" : picked ? "border-[#c77400] bg-[var(--amber-soft)] text-[var(--text)]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"}`}>
+              <span className="min-w-0 flex-1">{o}</span>
+              {showRight && <Check className="h-5 w-5 shrink-0 text-[var(--accent-text)]" strokeWidth={3} aria-hidden="true" />}
+            </button>
+          );
+        })}
+      </div>
+      {pick !== null && (
+        <p role="status" className={`mt-2.5 rounded-2xl px-3.5 py-2.5 text-[13.5px] leading-snug font-bold text-[var(--text)] ${pick === latihan.correct ? "bg-[var(--accent-soft)]" : "bg-[var(--amber-soft)]"}`}>
+          <span className="font-black">{pick === latihan.correct ? "Tepat. " : "Belum tepat, dan itu wajar. "}</span>{latihan.why}
+        </p>
+      )}
+      <div className="mt-3 space-y-1">
+        <BigButton sound="none" disabled={pick === null} onClick={onDone}>{pick === null ? "Jawab Dulu" : "Lanjut"}</BigButton>
+        {pick === null && (
+          <button type="button" data-sound="none" onClick={onDone} className="w-full py-2 font-bold text-[var(--dim)] underline">
+            Lewati latihan mendengar — tanpa hukuman
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* Satu ketuk rasa grogi, boleh dilewati. Datanya disimpan sungguhan
+   dan mengisi grafik grogi di Profil. */
+export function PilihanGrogi({ label, value, onPick }: {
+  label: string; value: number; onPick: (v: number) => void;
+}) {
+  const opsi: [string, number][] = [["Tenang", 2], ["Agak grogi", 5], ["Grogi", 8], ["Grogi banget", 10]];
+  return (
+    <div className="mt-3">
+      <p className="text-[13px] font-black text-[var(--text)]">{label} <span className="font-bold text-[var(--dim)]">(satu ketuk, boleh dilewati)</span></p>
+      <div className="mt-1.5 grid grid-cols-4 gap-1.5" role="group" aria-label={label}>
+        {opsi.map(([nama, v]) => (
+          <button key={nama} type="button" aria-pressed={value === v} onClick={() => onPick(value === v ? -1 : v)}
+            className={`min-h-[44px] rounded-2xl border-2 px-1 py-2 text-[12.5px] leading-tight font-black ${value === v ? "border-[var(--accent-strong)] bg-[var(--accent-soft)] text-[var(--accent-text)]" : "border-[var(--border)] bg-[var(--surface)] text-[var(--dim)]"}`}>
+            {nama}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function GuidedLevel({
   state,
   day,
@@ -464,6 +566,11 @@ export function GuidedLevel({
   const [videoStatus, setVideoStatus] = useState<"done" | "skipped" | null>(null);
   const [error, setError] = useState("");
   const [showRead, setShowRead] = useState(false);
+  const [anxietyBefore, setAnxietyBefore] = useState(rec?.anxietyBefore ?? -1);
+  const [anxietyAfter, setAnxietyAfter] = useState(rec?.anxietyAfter ?? -1);
+  const [showTransferForm, setShowTransferForm] = useState(false);
+  const [transferDone, setTransferDone] = useState(false);
+  const [refleksi, setRefleksi] = useState({ situasi: "", kalimat: "", respons: "", hasil: "", diubah: "" });
   const steps = levelSteps(day);
   const totalSteps = steps.length;
   const cur = Math.min(Math.max(step, 1), totalSteps);
@@ -499,17 +606,22 @@ export function GuidedLevel({
     !ujianLulus(state, semester);
   // Bukti kunjungan ini, dicatat apa adanya: mencoba ≠ terbukti
   // bersuara, kuis salah/dilewati ≠ paham, lewati tanpa hukuman.
+  const refleksiGabungan = `Situasi: ${refleksi.situasi.trim()} | Kalimat: ${refleksi.kalimat.trim()} | Respons: ${refleksi.respons.trim()} | Hasil: ${refleksi.hasil.trim()} | Diubah: ${refleksi.diubah.trim()}`.slice(0, 500);
   const buktiVisit: BuktiPertemuan = {
     studied: true,
     quiz: quizPick !== null ? (quizPick === quiz.correct ? "correct" : "wrong") : quizSkipped ? "skipped" : null,
     spoke,
     video: videoStatus,
+    transfer: transferDone ? "done" : def.kind === "Misi Nyata" && spoke === "skipped" ? "skipped" : null,
+    transferNote: transferDone ? refleksiGabungan : "",
   };
   const buktiGabung: BuktiPertemuan = {
     studied: true,
     quiz: rec?.bukti?.quiz === "correct" || buktiVisit.quiz === "correct" ? "correct" : buktiVisit.quiz ?? rec?.bukti?.quiz ?? null,
     spoke: rec?.bukti?.spoke === "tried" || buktiVisit.spoke === "tried" ? "tried" : buktiVisit.spoke ?? rec?.bukti?.spoke ?? null,
     video: rec?.bukti?.video === "done" || buktiVisit.video === "done" ? "done" : buktiVisit.video ?? rec?.bukti?.video ?? null,
+    transfer: rec?.bukti?.transfer === "done" || buktiVisit.transfer === "done" ? "done" : buktiVisit.transfer ?? rec?.bukti?.transfer ?? null,
+    transferNote: buktiVisit.transfer === "done" ? buktiVisit.transferNote : rec?.bukti?.transferNote ?? "",
   };
   // XP yang benar-benar didapat kunjungan ini (pengulangan = 0).
   const xpVisit =
@@ -522,7 +634,7 @@ export function GuidedLevel({
       ...state.days.filter((d) => d.day !== day),
       {
         day, done: true, bukti: buktiGabung,
-        anxietyBefore: rec?.anxietyBefore ?? -1, anxietyAfter: rec?.anxietyAfter ?? -1,
+        anxietyBefore, anxietyAfter,
         done_at: rec?.done_at ?? null,
       },
     ],
@@ -534,7 +646,7 @@ export function GuidedLevel({
     mutationFn: () =>
       api.setDayProgress({
         day, done: true,
-        anxietyBefore: rec?.anxietyBefore ?? -1, anxietyAfter: rec?.anxietyAfter ?? -1,
+        anxietyBefore, anxietyAfter,
         bukti: buktiVisit,
       }),
     onSuccess: () => {
@@ -609,6 +721,27 @@ export function GuidedLevel({
             <p className="mt-3 rounded-2xl bg-[var(--surface-2)] px-3.5 py-2.5 text-[13.5px] leading-snug font-bold text-[var(--text)]">
               Materi singkat{video ? ", video" : ""}, contoh, coba ucapkan, satu soal. Tanpa rekam, tanpa kirim apa pun.
             </p>
+            {day === chapter.from && capaianOf(chapter.id) && (
+              <details className="mt-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3.5 py-2">
+                <summary className="min-h-[44px] cursor-pointer py-2 text-[14px] font-black text-[var(--text)]" aria-label={`Capaian mata kuliah ${chapter.title}`}>
+                  Capaian mata kuliah ini · standar {capaianOf(chapter.id)!.standar}
+                </summary>
+                <div className="space-y-1.5 pb-2 text-[13.5px] leading-snug font-semibold text-[var(--text)]">
+                  <ul className="list-disc space-y-0.5 pl-5">
+                    {capaianOf(chapter.id)!.capaian.map((c) => <li key={c}>{c}</li>)}
+                  </ul>
+                  <p><span className="font-black">Teori:</span> {capaianOf(chapter.id)!.spiral.teori}</p>
+                  <p><span className="font-black">Mendengar:</span> {capaianOf(chapter.id)!.spiral.mendengar}</p>
+                  <p><span className="font-black">Etika/literasi:</span> {capaianOf(chapter.id)!.spiral.etika}</p>
+                  <p><span className="font-black">Riset/portofolio:</span> {capaianOf(chapter.id)!.spiral.riset}</p>
+                </div>
+              </details>
+            )}
+            {checkpointSesudah(day) && (
+              <p className="mt-3 rounded-2xl bg-[var(--amber-soft)] px-3.5 py-2.5 text-[13.5px] leading-snug font-bold text-[var(--text)]">
+                Sesudah pertemuan ini ada {checkpointSesudah(day)!.title}: {checkpointSesudah(day)!.desc} Audio cukup, video tidak wajib, boleh dilewati.
+              </p>
+            )}
             {isChapterEnd && RUBRIK_UJIAN[chapter.id] && (
               <div className="mt-3 rounded-2xl border-2 border-[var(--amber)] bg-[var(--amber-soft)] px-3.5 py-3" aria-label={`Rubrik ujian ${chapter.title}`}>
                 <p className="font-display text-[15px] font-black text-[var(--text)]">Rubrik Ujian {chapter.title} — baca sebelum praktik</p>
@@ -638,6 +771,19 @@ export function GuidedLevel({
             >
               {def.lesson}
             </SpeechBubble>
+            {teoriMikroOf(day) ? (
+              <div className="mt-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3.5 py-3">
+                <p className="text-[12px] font-black tracking-wide text-[var(--accent-text)] uppercase">Teori mikro · {teoriMikroOf(day)!.konsep}</p>
+                <p className="mt-1 text-[14px] leading-relaxed font-semibold text-[var(--text)]">{teoriMikroOf(day)!.penjelasan}</p>
+                <p className="mt-1.5 text-[13.5px] leading-snug font-semibold text-[var(--text)]"><span className="font-black">Kenapa bekerja:</span> {teoriMikroOf(day)!.kenapa}</p>
+                <p className="mt-1 text-[13.5px] leading-snug font-semibold text-[var(--dim)]"><span className="font-black">Kesalahan umum:</span> {teoriMikroOf(day)!.kesalahan}</p>
+              </div>
+            ) : day === chapter.from && capaianOf(chapter.id) ? (
+              <div className="mt-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3.5 py-3">
+                <p className="text-[12px] font-black tracking-wide text-[var(--accent-text)] uppercase">Teori mata kuliah ini</p>
+                <p className="mt-1 text-[14px] leading-relaxed font-semibold text-[var(--text)]">{capaianOf(chapter.id)!.spiral.teori}</p>
+              </div>
+            ) : null}
             <button
               type="button"
               data-sound="none"
@@ -694,6 +840,10 @@ export function GuidedLevel({
           </div>
         )}
 
+        {stepName === "Mendengar" && (
+          <LangkahMendengar day={day} chapterId={chapter.id} chapterFrom={chapter.from} onDone={() => setStep(cur + 1)} />
+        )}
+
         {stepName === "Contoh Siap Ucap" && (
           <div>
             <SpeechBubble character="sinta" mood="bangga" pose="bicara" avatarSize={56} name="Sinta · Contohnya begini" className="mt-1">
@@ -734,17 +884,61 @@ export function GuidedLevel({
                 ? "Misi nyata ini boleh kamu lakukan hari ini atau nanti — pelajaran tetap bisa selesai sekarang."
                 : "Ucapkan keras-keras saja. Tidak direkam, tidak dikirim, tidak dinilai."}
             </p>
+            <PilihanGrogi label="Rasa grogimu sebelum mencoba?" value={anxietyBefore} onPick={setAnxietyBefore} />
+            {showTransferForm ? (
+              <div className="mt-3 space-y-2">
+                <p className="text-[13.5px] font-bold text-[var(--dim)]">Refleksi misi nyata, singkat saja. Kelimanya terisi = bukti transfer.</p>
+                {(
+                  [
+                    ["situasi", "Situasinya apa?"],
+                    ["kalimat", "Kalimat yang kamu pakai?"],
+                    ["respons", "Respons orangnya?"],
+                    ["hasil", "Hasilnya?"],
+                    ["diubah", "Yang akan kamu ubah?"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <div key={key}>
+                    <label htmlFor={`refleksi-${key}`} className="text-sm font-black text-[var(--text)]">{label}</label>
+                    <input
+                      id={`refleksi-${key}`}
+                      value={refleksi[key]}
+                      maxLength={120}
+                      onChange={(e) => setRefleksi((r) => ({ ...r, [key]: e.target.value }))}
+                      className="mt-1 w-full rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-[var(--text)]"
+                    />
+                  </div>
+                ))}
+                {(() => {
+                  const cukup = Object.values(refleksi).every((v) => v.trim().length >= 3);
+                  return (
+                    <>
+                      {!cukup && <p className="text-[12.5px] font-bold text-[var(--dim)]">Isi kelimanya singkat saja supaya misi tercatat sebagai bukti transfer.</p>}
+                      <BigButton disabled={!cukup} onClick={() => { setTransferDone(true); setSpoke("tried"); goStep("Kuis"); }}>
+                        <Check className="h-5 w-5" aria-hidden="true" /> Sudah Kulakukan — Lanjut
+                      </BigButton>
+                      <button type="button" onClick={() => setShowTransferForm(false)} className="w-full py-2 font-bold text-[var(--dim)] underline">
+                        Belum kulakukan, kembali
+                      </button>
+                    </>
+                  );
+                })()}
+              </div>
+            ) : (
             <div className="mt-3 space-y-2">
-              <BigButton onClick={() => { setSpoke("tried"); goStep("Kuis"); }}>
-                <Check className="h-5 w-5" aria-hidden="true" /> Sudah Kucoba — Lanjut
+              <BigButton onClick={() => { if (def.kind === "Misi Nyata") setShowTransferForm(true); else { setSpoke("tried"); goStep("Kuis"); } }}>
+                <Check className="h-5 w-5" aria-hidden="true" /> {def.kind === "Misi Nyata" ? "Sudah Kulakukan di Dunia Nyata" : "Sudah Kucoba — Lanjut"}
               </BigButton>
               <p className="text-center text-[12px] font-semibold text-[var(--dim)]">
                 "Sudah Kucoba" hanya catatan mencoba, bukan bukti bersuara. Bukti bersuara = rekaman di menu Latihan.
               </p>
+              <button type="button" onClick={() => onPractice(`Pertemuan ${day}: ${def.title}`, def.targetSeconds)} className="w-full py-2 font-bold text-[var(--accent-text)] underline">
+                Rekam di menu Latihan (opsional, untuk bintang bersuara)
+              </button>
               <button type="button" onClick={() => { setSpoke("skipped"); goStep("Kuis"); }} className="w-full py-2 font-bold text-[var(--dim)] underline">
                 Lewati bicara, lanjut ke kuis (tanpa hukuman)
               </button>
             </div>
+            )}
           </div>
         )}
 
@@ -818,6 +1012,12 @@ export function GuidedLevel({
               <span className="block"><strong>Yang sudah bagus:</strong> {feedbackGood}</span>
               <span className="mt-1.5 block"><strong>Satu fokus berikutnya:</strong> {feedbackFocus}</span>
             </SpeechBubble>
+            <PilihanGrogi label="Rasa grogimu sekarang, sesudah mencoba?" value={anxietyAfter} onPick={setAnxietyAfter} />
+            {anxietyBefore >= 0 && anxietyAfter > anxietyBefore && (
+              <p className="mt-2 rounded-xl bg-[var(--amber-soft)] px-3 py-2 text-[13px] font-bold text-[var(--text)]">
+                Grogi naik itu sinyal, bukan kegagalan. Lain kali turun satu anak tangga pendengar: rekam sendiri dulu, atau satu orang paling aman.
+              </p>
+            )}
             {error && (
               <p role="alert" className="mt-3 rounded-xl bg-[var(--amber-soft)] p-3 font-semibold text-[var(--text)]">{error}</p>
             )}
@@ -872,7 +1072,7 @@ export function GuidedLevel({
               <SpeechBubble character="sinta" mood="bangga" pose="bicara" avatarSize={44} name="Sinta" className="mx-auto mt-3 max-w-sm text-left">
                 {gameVisit.bukti.wisuda
                   ? "Wisuda terbukti! Ujian, bintang paham, rekaman, misi nyata, dan penilaian AI semuanya ada buktinya. Kamu master komunikasi."
-                  : `100 pertemuan dipelajari, tapi ini belum Wisuda dan belum Master Komunikasi. Syarat yang belum terbukti: ${gameVisit.bukti.wisudaSyarat.filter((x) => !x.done).map((x) => x.label).join("; ")}. Selesaikan buktinya di menu Latihan dan Profil, tanpa hukuman.`}
+                  : `Selesai kurikulum: 100 pertemuan dipelajari, tapi ini belum Wisuda dan belum Master Komunikasi. Syarat yang belum terbukti: ${gameVisit.bukti.wisudaSyarat.filter((x) => !x.done).map((x) => x.label).join("; ")}. Selesaikan buktinya di menu Latihan dan Profil, tanpa hukuman.`}
               </SpeechBubble>
             )}
             <div className="mt-5 space-y-2">
@@ -907,6 +1107,15 @@ export function GuidedLevel({
                   Berikutnya: {levelDef(nextLevel).title} · langsung lanjut, tanpa kembali ke peta
                 </p>
               ) : null}
+              {checkpointSesudah(day) && (
+                <button
+                  type="button"
+                  onClick={() => onPractice(checkpointSesudah(day)!.topic, checkpointSesudah(day)!.seconds)}
+                  className="btn-3d flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface)] px-5 py-3 font-black text-[var(--text)]"
+                >
+                  <Mic className="h-5 w-5 shrink-0" aria-hidden="true" /> {checkpointSesudah(day)!.title} di Menu Latihan (Boleh Dilewati)
+                </button>
+              )}
               {isChapterEnd && !jedaSudah && (
                 <button
                   type="button"

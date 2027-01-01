@@ -32,11 +32,12 @@
 //   lulus (skor nyata ≥70), bukti paham di mata kuliah itu, rekaman
 //   jeda mata kuliah itu, dan ≥1 transfer. Selain itu "belum bernilai"
 //   dan IPK belum ada (null) bila belum ada mata kuliah bernilai.
-// - Wisuda hanya bila SEMUA syarat bukti terpenuhi (lihat
-//   wisudaSyarat): 100 pertemuan dipelajari, 8 ujian semester lulus
-//   skor nyata, ≥1 bintang paham, ≥1 rekaman terbukti, ≥1 transfer,
-//   dan ≥1 rekaman yang dinilai AI sungguhan (source bukan
-//   "tanpa-ai"; penilaian lokal tidak pernah dihitung dinilai AI).
+// - Wisuda hanya bila SEMUA syarat bukti lintas mata kuliah
+//   terpenuhi (lihat wisudaSyarat): 100 pertemuan, 8 ujian lulus,
+//   ≥70 paham, bersuara di ≥10 MK, transfer ≥4 konteks, ≥2 rekaman
+//   dinilai AI sungguhan, portofolio ≥4 artefak + proyek akhir,
+//   keynote ≥5 menit, tanya-jawab, dan mengajar. Belum lengkap =
+//   "selesai kurikulum", bukan Wisuda. Belajar tidak dikunci.
 
 export type StatusLangkah = "done" | "skipped" | "wrong";
 export type StatusKuis = "correct" | "wrong" | "skipped";
@@ -49,6 +50,9 @@ export interface BuktiPertemuan {
   quiz: StatusKuis | null;
   spoke: StatusBicara | null;
   video: StatusVideo | null;
+  /** Misi nyata pertemuan ini: "done" hanya dengan refleksi terstruktur. */
+  transfer?: "done" | "skipped" | null;
+  transferNote?: string;
 }
 
 export interface HariBukti {
@@ -98,6 +102,9 @@ export interface InputBukti {
   totalMisi: number;
   /** Langkah Berani Bertahap yang ditandai aman (klaim diri, XP kecil). */
   ladderDone: number;
+  /** Portofolio akademik lokal (tugas menulis/analisis/riset/portofolio
+   *  yang cukup panjang + proyek akhir). Opsional untuk uji lama. */
+  portofolio?: { artefak: number; proyekAkhir: boolean };
 }
 
 export const XP_BUKTI = {
@@ -177,6 +184,8 @@ export interface HasilBukti {
   sksLulus: number;
   totalSks: number;
   wisuda: boolean;
+  /** 100 pertemuan dipelajari tapi bukti Wisuda belum lengkap. */
+  selesaiKurikulum: boolean;
   wisudaSyarat: SyaratWisuda[];
 }
 
@@ -237,10 +246,19 @@ export function hitungBukti(input: InputBukti): HasilBukti {
     dinilaiAi.size * XP_BUKTI.evaluationAi,
   );
 
-  // Transfer: misi nyata + refleksi tidak kosong, unik per misi.
+  // Transfer: misi nyata + refleksi tidak kosong, unik per misi,
+  // ditambah misi pertemuan dengan refleksi terstruktur per mata kuliah.
   const misiUnik = new Map<string, MisiBukti>();
   for (const m of input.missions) if (!misiUnik.has(m.key)) misiUnik.set(m.key, m);
-  const transfer = [...misiUnik.values()].filter((m) => m.note.trim().length > 0).length;
+  const transferMisi = [...misiUnik.values()].filter((m) => m.note.trim().length > 0).length;
+  const transferMkSet = new Set<number>();
+  for (const mk of input.mataKuliah) {
+    for (let d = mk.from; d <= mk.to; d++) {
+      const b = hariUnik.get(d)?.bukti;
+      if (b?.transfer === "done" && (b.transferNote ?? "").trim().length >= 10) transferMkSet.add(mk.id);
+    }
+  }
+  const transfer = transferMisi + transferMkSet.size;
 
   // Bersuara: rekaman jeda terbukti, satu bintang per mata kuliah.
   const jedaMk = new Set<number>();
@@ -277,7 +295,7 @@ export function hitungBukti(input: InputBukti): HasilBukti {
     if (ujianSkor < SKOR_LULUS_BUKTI) kurang.push(`ujian Semester ${mk.semester} lulus (skor ${SKOR_LULUS_BUKTI}+)`);
     if (pahamMk < 1) kurang.push("bukti paham (kuis benar)");
     if (!jedaRekam) kurang.push("rekaman jeda mata kuliah");
-    if (transfer < 1) kurang.push("misi nyata + refleksi");
+    if (!transferMkSet.has(mk.id) && transferMisi < 1) kurang.push("transfer mata kuliah ini (misi nyata + refleksi)");
     const sks = Math.max(2, Math.round(pertemuan / 3));
     if (kurang.length > 0) {
       return {
@@ -307,13 +325,25 @@ export function hitungBukti(input: InputBukti): HasilBukti {
   const ujianSemuaLulus = [1, 2, 3, 4, 5, 6, 7, 8].every(
     (s) => (input.exams[String(s)] ?? 0) >= SKOR_LULUS_BUKTI,
   );
+  const topikRekaman = (re: RegExp, minDetik = 0) =>
+    rekaman.some((x) => re.test(x.topic) && x.seconds >= minDetik);
+  const misiSelesai = (key: string) => (misiUnik.get(key)?.note ?? "").trim().length > 0;
+  const keynote = topikRekaman(/keynote|panggung|pidato|proyek akhir|kom802|tampil puncak/i, 300);
+  const tanyaJawab = topikRekaman(/tanya.?jawab|pertanyaan sulit|simulasi penonton/i) || misiSelesai("misi-tanya-jawab");
+  const mengajar = topikRekaman(/mengajar|ajari/i) || misiSelesai("misi-mengajar");
+  const portofolio = input.portofolio ?? { artefak: 0, proyekAkhir: false };
   const wisudaSyarat: SyaratWisuda[] = [
     { id: "pertemuan", label: `100 pertemuan dipelajari (${dipelajari}/100)`, done: dipelajari >= 100 },
     { id: "ujian", label: "8 ujian semester lulus (skor nyata 70+)", done: ujianSemuaLulus },
-    { id: "paham", label: `Bintang paham dari kuis benar (${bintangPaham})`, done: bintangPaham >= 1 },
-    { id: "rekaman", label: `Rekaman terbukti tersimpan (${rekaman.length})`, done: rekaman.length >= 1 },
-    { id: "transfer", label: `Misi nyata + refleksi (${transfer})`, done: transfer >= 1 },
-    { id: "dinilai-ai", label: `Rekaman dinilai AI sungguhan (${dinilaiAi.size})`, done: dinilaiAi.size >= 1 },
+    { id: "paham", label: `Bintang paham dari kuis benar (${bintangPaham}/70)`, done: bintangPaham >= 70 },
+    { id: "bersuara-mk", label: `Bukti bersuara di mata kuliah berbeda (${jedaMk.size}/10 dari 13)`, done: jedaMk.size >= 10 },
+    { id: "transfer", label: `Transfer misi nyata + refleksi di konteks berbeda (${transfer}/4)`, done: transfer >= 4 },
+    { id: "dinilai-ai", label: `Rekaman berbeda dinilai AI sungguhan (${dinilaiAi.size}/2)`, done: dinilaiAi.size >= 2 },
+    { id: "portofolio", label: `Portofolio akademik (${portofolio.artefak}/4 artefak)`, done: portofolio.artefak >= 4 },
+    { id: "proyek-akhir", label: "Proyek akhir mini tertulis", done: portofolio.proyekAkhir },
+    { id: "keynote", label: "Keynote/tampil puncak terekam minimal 5 menit", done: keynote },
+    { id: "tanya-jawab", label: "Sesi tanya-jawab terbukti", done: tanyaJawab },
+    { id: "mengajar", label: "Mengajar orang lain terbukti", done: mengajar },
   ];
 
   const ujianSkorAda = [1, 2, 3, 4, 5, 6, 7, 8]
@@ -346,6 +376,7 @@ export function hitungBukti(input: InputBukti): HasilBukti {
     sksLulus,
     totalSks,
     wisuda: wisudaSyarat.every((s) => s.done),
+    selesaiKurikulum: dipelajari >= 100 && !wisudaSyarat.every((s) => s.done),
     wisudaSyarat,
   };
 }

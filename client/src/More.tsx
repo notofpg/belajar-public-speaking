@@ -12,6 +12,8 @@ import { CharacterAvatar, Mascot, SpeechBubble } from "./game-ui";
 import { isSoundEnabled, playSound, setSoundEnabled, subscribeSoundEnabled } from "./sound";
 import type { AppState } from "./types";
 import { TARGET_CHOICES } from "./DailyTarget";
+import { bacaTugasAkademik } from "./akademik-store";
+import { latihanAllSessions } from "./latihan-db";
 import { todayKey } from "./game";
 
 const FIELDS = actionFields<typeof Actions>();
@@ -34,7 +36,13 @@ export function Pengaturan({
       />
       <SoundSettings />
       <ProfileSettings state={state} />
-      <AiSettings state={state} />
+      <BackupSettings state={state} />
+      <details className="mt-2">
+        <summary className="min-h-[44px] cursor-pointer py-2 text-[15px] font-black text-[var(--dim)]" aria-label="Buka pengaturan kunci AI sendiri">
+          Kunci AI sendiri (opsional, untuk yang paham)
+        </summary>
+        <AiSettings state={state} />
+      </details>
       <ResetProgressCard onResetDone={onResetDone} />
       <HelpCard />
     </div>
@@ -76,7 +84,7 @@ function SoundSettings() {
               <span className={soundOn ? "text-[var(--accent-text)]" : "text-[var(--text)]"}>
                 {soundOn ? "Menyala" : "Mati"}
               </span>
-              . Bunyinya beda tipis untuk tombol utama, pilihan, benar, perlu perbaikan, dan selesai pertemuan.
+              . Bunyinya beda tipis untuk tombol utama, pilihan, benar, perlu perbaikan, dan selesai level.
             </p>
           </div>
           <button
@@ -224,6 +232,61 @@ function ProfileSettings({ state }: { state: AppState }) {
   );
 }
 
+
+/* Cadangan JSON progres + peringatan data lokal. Rekaman berkasnya
+   sendiri tetap di IndexedDB; cadangan berisi metadata riwayat,
+   progres, dan tulisan akademik supaya tidak hilang diam-diam. */
+function BackupSettings({ state }: { state: AppState }) {
+  const [notice, setNotice] = useState("");
+  const unduh = async () => {
+    let riwayat: unknown[] = [];
+    try {
+      riwayat = await latihanAllSessions();
+    } catch {
+      riwayat = [];
+    }
+    const data = {
+      diekspor: new Date().toISOString(),
+      aplikasi: "Belajar Public Speaking",
+      profil: state.profile,
+      pertemuan: state.days,
+      ujianSemester: state.exams,
+      misi: state.missions,
+      sesiTercatat: state.sessions,
+      evaluasi: state.evaluations,
+      naskah: state.drafts,
+      targetHarian: state.daily,
+      tugasAkademik: bacaTugasAkademik(),
+      riwayatLatihanPerangkat: riwayat,
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "cadangan-progres-public-speaking.json";
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNotice("Cadangan JSON terunduh. Simpan di tempat aman ya.");
+  };
+  return (
+    <div>
+      <SectionTitle sub="Progres dan rekaman latihan hidup di perangkat/browser ini. Bila data browser dihapus, data lokal bisa hilang — unduh cadangan berkala.">
+        Cadangan Progres
+      </SectionTitle>
+      <Card>
+        <p className="text-sm leading-relaxed font-semibold text-[var(--text)]">
+          Riwayat dan rekaman menu Latihan tersimpan privat di IndexedDB perangkat ini; ekspor/hapus riwayat ada di menu Latihan.
+          Cadangan di bawah berisi progres, metadata riwayat, dan tulisan akademik (bukan berkas rekaman suaranya).
+        </p>
+        {notice && <p role="status" className="mt-2 rounded-xl bg-[var(--accent-soft)] p-3 font-semibold text-[var(--text)]">{notice}</p>}
+        <button type="button" onClick={() => void unduh()} className="btn-3d mt-3 w-full rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3.5 font-black tracking-wide text-white uppercase">
+          Unduh Cadangan JSON Progres
+        </button>
+      </Card>
+    </div>
+  );
+}
+
 /* Tombol RESET — dipakai di menu Pengaturan dan menu Profil.
    Dua langkah: tekan Reset -> baca peringatan -> tekan Ya, Reset Semua. */
 export function ResetProgressCard({ onResetDone }: { onResetDone?: () => void }) {
@@ -251,12 +314,12 @@ export function ResetProgressCard({ onResetDone }: { onResetDone?: () => void })
 
   return (
     <div>
-      <SectionTitle sub="Mulai lagi dari Pertemuan 1, seperti baru pertama kali memakai Belajar Public Speaking.">
+      <SectionTitle sub="Mulai lagi dari Level 1, seperti baru pertama kali memakai Belajar Public Speaking.">
         Reset Progres
       </SectionTitle>
       <div className="rounded-[var(--radius)] border-2 border-[#f3b8b3] bg-[var(--surface)] p-4">
         <SpeechBubble character="raka" mood="grogi" pose="mendengar" avatarSize={48} name="Raka · Hati-hati ya">
-          Reset menghapus pertemuan yang sudah dipelajari, XP, bintang bukti, rekaman latihan, naskah, dan riwayat Guru AI. API key kamu <strong>tidak</strong> dihapus.
+          Reset menghapus progres pertemuan, XP, bintang, sesi latihan tercatat, naskah, dan riwayat Guru AI. Riwayat rekaman di perangkat ini dihapus dari menu Latihan. Kunci AI sendirimu (kalau kamu memasangnya) <strong>tidak</strong> dihapus.
         </SpeechBubble>
         <button
           type="button"
@@ -286,7 +349,7 @@ export function ResetProgressCard({ onResetDone }: { onResetDone?: () => void })
                 </div>
                 <h2 className="font-display mt-1 text-2xl font-black text-[var(--text)]">Reset selesai!</h2>
                 <p className="mt-1.5 font-semibold text-[var(--dim)]">
-                  Progresmu kembali ke nol. Kamu mulai lagi dari Pertemuan 1.
+                  Progresmu kembali ke nol. Kamu mulai lagi dari Level 1.
                 </p>
                 <button
                   type="button"
@@ -298,7 +361,7 @@ export function ResetProgressCard({ onResetDone }: { onResetDone?: () => void })
                   }}
                   className="btn-3d mt-4 w-full rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-6 py-3.5 font-black tracking-wide text-white uppercase"
                 >
-                  Mulai dari Pertemuan 1
+                  Mulai dari Level 1
                 </button>
               </>
             ) : (
@@ -313,13 +376,13 @@ export function ResetProgressCard({ onResetDone }: { onResetDone?: () => void })
                   Yang akan hilang dan <strong className="text-[var(--text)]">tidak bisa dikembalikan</strong>:
                 </p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5 text-left font-semibold text-[var(--text)]">
-                  <li>Semua pertemuan, XP, bintang bukti, dan lencana</li>
+                  <li>Semua progres pertemuan, XP, bintang, dan lencana</li>
                   <li>Rekaman dan catatan latihan</li>
                   <li>Naskah dan riwayat Guru AI</li>
                   <li>Jawaban penilaian awal dan nama profil</li>
                 </ul>
                 <p className="mt-2 text-left font-semibold text-[var(--dim)]">
-                  API key AI kamu tetap tersimpan.
+                  Kunci AI sendirimu tetap tersimpan.
                 </p>
                 {error && (
                   <p role="alert" className="mt-3 rounded-xl bg-[var(--amber-soft)] p-3 font-semibold text-[var(--text)]">
@@ -362,13 +425,13 @@ function HelpCard() {
       <Card>
         <ol className="list-decimal space-y-1.5 pl-5 font-semibold text-[var(--text)]">
           <li>Buka menu <strong>Belajar</strong> di bawah — itu peta kuliah 8 semester, 13 mata kuliah, 100 pertemuan.</li>
-          <li>Tekan tombol besar <strong>Lanjut Pertemuan</strong> di kartu atas.</li>
-          <li>Ikuti langkahnya satu per layar: Tujuan, Materi Kuliah, Video bila ada, Contoh Siap Ucap, Coba Ucapkan (boleh dilewati), Kuis, Umpan Balik, Selesai.</li>
-          <li>Selesai tercatat Dipelajari. XP dan bintang hanya dari bukti: kuis benar, rekaman di menu Latihan, misi nyata + refleksi.</li>
-          <li>Besok, lanjut pertemuan berikutnya. Satu pertemuan sehari sudah bagus.</li>
+          <li>Tekan tombol hijau besar <strong>LANJUT NAIK</strong>.</li>
+          <li>Ikuti langkahnya satu per layar: Tujuan, Teknik singkat, Video bab bila ada, Contoh, Bicara (rekam), Cek Paham, Umpan Balik, Selesai. Membacanya sebentar, bicaranya yang lama.</li>
+          <li>XP dan bintang hanya dari bukti: kuis benar, rekaman di menu Latihan, dan misi nyata plus refleksi. Lewati selalu boleh tanpa hukuman.</li>
+          <li>Besok, lanjut level berikutnya. Satu level sehari sudah bagus.</li>
         </ol>
         <p className="mt-3 font-semibold text-[var(--dim)]">
-          Menu lain: <strong className="text-[var(--text)]">Materi</strong> untuk Perpustakaan (88 bacaan lama, tanpa XP) dan video;{" "}
+          Menu lain: <strong className="text-[var(--text)]">Materi</strong> untuk pelajaran, video, dan bacaan;{" "}
           <strong className="text-[var(--text)]">Latihan</strong> untuk sesi rekam video/suara;{" "}
           <strong className="text-[var(--text)]">Guru AI</strong> untuk diajar dan dilatih AI;{" "}
           <strong className="text-[var(--text)]">Profil</strong> untuk piala, progres, dan pengaturan ini.

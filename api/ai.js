@@ -32,14 +32,14 @@ function rateLimited(ip, kind) {
 
 function diagnostic(status, reason) {
   if (reason === "API_KEY_INVALID" || reason === "ACCESS_TOKEN_TYPE_UNSUPPORTED")
-    return "AI bawaan server belum bisa dipakai: key server ditolak Google. Pemilik aplikasi perlu memasang GEMINI_API_KEY baru di Vercel. Kamu tetap bisa belajar dengan panduan lokal, atau pasang API key kamu sendiri di Profil → Pengaturan.";
+    return "Guru AI sedang tidak bisa menjawab. Kamu tetap bisa belajar dengan panduan dari aplikasi, atau coba lagi beberapa menit lagi.";
   if (status === 429 || reason === "RESOURCE_EXHAUSTED")
-    return "AI bawaan server sedang penuh kuotanya. Tunggu beberapa menit lalu coba lagi, atau pasang API key kamu sendiri di Profil → Pengaturan supaya tidak antre.";
+    return "Guru AI sedang ramai. Tunggu beberapa menit lalu coba lagi.";
   if (status === 403 || reason === "PERMISSION_DENIED" || reason === "SERVICE_DISABLED")
-    return "AI bawaan server belum diizinkan Google. Pemilik aplikasi perlu memeriksa GEMINI_API_KEY di Vercel. Kamu tetap bisa belajar dengan panduan lokal.";
+    return "Guru AI sedang tidak bisa menjawab. Kamu tetap bisa belajar dengan panduan dari aplikasi.";
   if (status === 0)
-    return "AI bawaan server lambat menjawab. Periksa internetmu lalu coba lagi.";
-  return `AI bawaan server gagal menjawab (${status}). Coba lagi sebentar lagi, atau pasang API key kamu sendiri di Profil → Pengaturan.`;
+    return "Guru AI lambat menjawab. Periksa internetmu lalu coba lagi.";
+  return "Guru AI sedang tidak bisa menjawab. Coba lagi sebentar lagi.";
 }
 
 async function geminiFetch(key, path, body, timeoutMs) {
@@ -196,7 +196,7 @@ async function tts(keys, text) {
       catch (err) { errorsAll.push(err); markKeyBad(key, err); continue; }
     }
     if (!models.length) {
-      const err = new Error("Suara AI bawaan server belum tersedia untuk key server ini. Pakai suara perangkat yang gratis.");
+      const err = new Error("Suara AI belum tersedia. Pakai suara perangkat yang gratis.");
       err.status = 404;
       errorsAll.push(err);
       continue;
@@ -251,7 +251,7 @@ export default async function handler(req, res) {
   const keys = rotatedKeys();
   if (!keys.length) {
     return res.status(501).json({
-      error: "AI bawaan server belum dipasang pemilik aplikasi (GEMINI_API_KEY_1/2/3 di Vercel belum ada). Kamu tetap bisa belajar dengan panduan lokal, atau pasang API key kamu sendiri di Profil → Pengaturan.",
+      error: "Guru AI sedang tidak bisa menjawab. Kamu tetap bisa belajar dengan panduan dari aplikasi, atau coba lagi beberapa menit lagi.",
       code: "SERVER_KEY_MISSING",
     });
   }
@@ -260,7 +260,7 @@ export default async function handler(req, res) {
   const ip = String(req.headers["x-forwarded-for"] ?? req.socket?.remoteAddress ?? "unknown").split(",")[0].trim();
   if (rateLimited(ip, kind)) {
     return res.status(429).json({
-      error: "Terlalu banyak permintaan AI bawaan dalam waktu singkat. Tunggu beberapa menit, atau pasang API key kamu sendiri di Profil → Pengaturan.",
+      error: "Guru AI sedang ramai. Tunggu beberapa menit lalu coba lagi.",
       code: "RATE_LIMITED",
     });
   }

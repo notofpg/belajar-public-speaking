@@ -1,4 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
+import { JALUR_AKADEMIK, STANDAR_KOMPETENSI, TUGAS_AKADEMIK } from "./kurikulum-akademik";
+import { bacaTugasAkademik, simpanTugasAkademik, type TugasTersimpan } from "./akademik-store";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Check, ChevronDown, ChevronRight, Clapperboard, Lock, Mic, Play, Search, Sparkles, Volume2 } from "lucide-react";
 import { api } from "./api";
@@ -1035,11 +1037,110 @@ function Videos({ onPractice }: { onPractice: (topic?: string, targetSeconds?: n
   );
 }
 
+/* Jalur akademik Ilmu Komunikasi: dilipat, bukan gerbang pelajaran.
+   Bacaan disebut penulis/lembaga + judul supaya bisa dicek.
+   Tugas tersimpan lokal di perangkat dengan status jujur. */
+function JalurAkademik({ onPractice }: { onPractice: (topic?: string, targetSeconds?: number) => void }) {
+  const [tugas, setTugas] = useState<Record<string, TugasTersimpan>>(() => bacaTugasAkademik());
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [notice, setNotice] = useState("");
+  return (
+    <div className="mt-4">
+      <Card>
+        <CardHead character="laras" mood="berpikir">Jalur Akademik Ilmu Komunikasi</CardHead>
+        <p className="mt-1.5 text-sm leading-relaxed text-[var(--text)]">
+          Tujuh bidang yang membuat kuliah ini pantas disebut kuliah komunikasi, bukan hanya kursus bicara.
+          Ini <strong>setara mutu belajar yang dituju, bukan ijazah dan bukan akreditasi</strong>. Buka yang kamu butuhkan;
+          laboratorium pendeknya bukan gerbang pelajaran.
+        </p>
+        <p className="mt-2 text-[13px] font-bold text-[var(--dim)]">
+          Standar kompetensi: {STANDAR_KOMPETENSI.map((x) => x.tingkat).join(" → ")}.
+        </p>
+        <div className="mt-3 space-y-2">
+          {JALUR_AKADEMIK.map((b) => (
+            <details key={b.id} className="rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3.5 py-2">
+              <summary className="min-h-[44px] cursor-pointer py-2 text-[14.5px] font-black text-[var(--text)]" aria-label={`Bidang ${b.nama}`}>
+                {b.nama}
+              </summary>
+              <div className="space-y-2 pb-2 text-sm leading-relaxed text-[var(--text)]">
+                <p>{b.ringkas}</p>
+                <p><strong>Konsep kunci:</strong> {b.konsep.join(" · ")}.</p>
+                <p>
+                  <strong>Bacaan terperiksa:</strong>{" "}
+                  {b.bacaan.map((r) => `${r.penulis}, ${r.judul}${r.tahun ? ` (${r.tahun})` : ""}`).join("; ")}.
+                </p>
+                <p className="rounded-xl bg-[var(--accent-soft)] px-3 py-2 font-semibold">{b.lab}</p>
+              </div>
+            </details>
+          ))}
+        </div>
+      </Card>
+
+      <Card className="mt-4">
+        <CardHead character="sinta" mood="bangga">Tugas akademik & portofolio</CardHead>
+        <p className="mt-1.5 text-sm leading-relaxed text-[var(--text)]">
+          Tulisanmu tersimpan lokal di perangkat ini dan bisa hilang bila data browser dihapus — unduh cadangan JSON di Pengaturan.
+          Status selesai hanya dari tulisan yang benar-benar cukup panjang, bukan dari ketukan.
+        </p>
+        {notice && <p role="status" className="mt-2 rounded-xl bg-[var(--accent-soft)] p-3 text-sm font-bold text-[var(--text)]">{notice}</p>}
+        <div className="mt-3 space-y-2">
+          {TUGAS_AKADEMIK.map((t) => {
+            const tersimpan = tugas[t.id]?.teks ?? "";
+            const nilai = draft[t.id] ?? tersimpan;
+            const selesai = tersimpan.trim().length >= t.minHuruf;
+            return (
+              <details key={t.id} className="rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3.5 py-2">
+                <summary className="min-h-[44px] cursor-pointer py-2 text-[14.5px] font-black text-[var(--text)]" aria-label={t.judul}>
+                  {t.judul} <span className={`text-[12.5px] ${selesai ? "text-[var(--accent-text)]" : "text-[var(--dim)]"}`}>· {selesai ? "selesai tersimpan" : "belum selesai"}</span>
+                </summary>
+                <div className="pb-2">
+                  <p className="text-sm leading-relaxed font-semibold text-[var(--dim)]">{t.petunjuk}</p>
+                  <label htmlFor={`tugas-${t.id}`} className="sr-only">{t.judul}</label>
+                  <textarea
+                    id={`tugas-${t.id}`}
+                    value={nilai}
+                    maxLength={4000}
+                    rows={6}
+                    onChange={(e) => setDraft((d) => ({ ...d, [t.id]: e.target.value }))}
+                    placeholder={`Tulis di sini, minimal ${t.minHuruf} huruf…`}
+                    className="mt-2 w-full rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-[var(--text)]"
+                  />
+                  <p className="mt-1 text-[12.5px] font-bold text-[var(--dim)]">{nilai.trim().length}/{t.minHuruf} huruf</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTugas(simpanTugasAkademik(t.id, nilai));
+                      setNotice(nilai.trim().length >= t.minHuruf ? `${t.judul} tersimpan dan tercatat selesai.` : `${t.judul} tersimpan sebagai draf, belum tercatat selesai.`);
+                    }}
+                    className="btn-3d mt-2 w-full rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 font-black text-white"
+                  >
+                    Simpan {t.judul.split(":")[0]}
+                  </button>
+                  {t.id === "proyek-akhir" && (
+                    <button
+                      type="button"
+                      onClick={() => onPractice("Proyek akhir: keynote dan pertahanan", 600)}
+                      className="mt-1 w-full py-2 font-bold text-[var(--accent-text)] underline"
+                    >
+                      Presentasikan proyek akhir di menu Latihan
+                    </button>
+                  )}
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      </Card>
+    </div>
+  );
+}
+
 /* ---------------- Teori & Template ---------------- */
 
 function Theory({ onPractice }: { onPractice: (topic?: string, targetSeconds?: number) => void }) {
   return (
     <div>
+      <JalurAkademik onPractice={onPractice} />
 
       <Card>
         <CardHead character="raka" mood="senang">Introvert dan grogi itu berbeda</CardHead>

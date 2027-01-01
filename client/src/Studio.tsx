@@ -13,6 +13,8 @@ import { BreathingTool } from "./Breathing";
 import { AudienceRow, CharacterAvatar, SpeechBubble, type CharacterId } from "./game-ui";
 import type { EvaluationItem } from "./types";
 import { playSound } from "./sound";
+import { RUBRIK_LATIHAN, TANGGA_PENDENGAR, tanggaAwalMk } from "./kurikulum-akademik";
+import { PilihanGrogi } from "./Level";
 
 const FIELDS = actionFields<typeof Actions>();
 
@@ -102,9 +104,9 @@ export function Studio({
   const jedaSudah = (appState?.sessions ?? []).some((x) => x.topic === jeda.topic && x.hasMedia);
 
   const [phase, setPhase] = useState<Phase>("setup");
-  const [sessionType, setSessionType] = useState<string>(initialTopic ? "level" : "video");
+  const [sessionType, setSessionType] = useState<string>(initialTopic ? "level" : "jeda");
   const [mode, setMode] = useState<RecMode>(initialMode ?? "audio");
-  const [topic, setTopic] = useState(() => initialTopic ?? randomTopic());
+  const [topic, setTopic] = useState(() => initialTopic ?? "");
   const [target, setTarget] = useState(initialTarget ?? 60);
   const [error, setError] = useState("");
   const [showWarmup, setShowWarmup] = useState(false);
@@ -148,6 +150,15 @@ export function Studio({
   const [manTranscript, setManTranscript] = useState("");
   const [manError, setManError] = useState("");
   const [manNotice, setManNotice] = useState("");
+  const [listenerRung, setListenerRung] = useState("rekaman");
+  const [scriptMode, setScriptMode] = useState<"naskah" | "kata-kunci" | "bebas">("bebas");
+  const [scriptText, setScriptText] = useState("");
+  const [anxietyBefore, setAnxietyBefore] = useState(-1);
+  const [anxietyAfter, setAnxietyAfter] = useState(-1);
+  const [rubric, setRubric] = useState<Record<string, number>>({});
+  const [oneFocus, setOneFocus] = useState("");
+  const [refleksiNotice, setRefleksiNotice] = useState("");
+  const jedaDiterapkan = useRef(false);
 
   useEffect(() => {
     if (initialTopic) {
@@ -159,6 +170,17 @@ export function Studio({
   useEffect(() => {
     if (initialTarget) setTarget(initialTarget);
   }, [initialTarget]);
+  useEffect(() => {
+    if (!appState || jedaDiterapkan.current) return;
+    jedaDiterapkan.current = true;
+    setListenerRung(tanggaAwalMk(currentChapter.id));
+    if (!initialTopic) {
+      setTopic(jeda.topic);
+      setTarget(Math.min(jeda.seconds, 180));
+      setMode("audio");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appState]);
   useEffect(() => {
     if (initialMode) setMode(initialMode);
   }, [initialMode]);
@@ -356,8 +378,10 @@ export function Studio({
         targetSeconds: target,
         words: m.words,
         fillers: m.total,
-        anxietyBefore: -1,
+        anxietyBefore,
         anxietyAfter: -1,
+        listenerRung,
+        scriptMode,
         transcript: transcript.trim(),
         ...(media ? { media } : {}),
       });
@@ -387,8 +411,8 @@ export function Studio({
         targetSeconds: target,
         words: m.words,
         fillers: m.total,
-        anxietyBefore: -1,
-        anxietyAfter: -1,
+        anxietyBefore,
+        anxietyAfter,
       });
     },
     onSuccess: (res) => {
@@ -452,9 +476,34 @@ export function Studio({
     setEvaluation(null);
     setSaveError("");
     setError("");
+    setAnxietyBefore(-1);
+    setAnxietyAfter(-1);
+    setRubric({});
+    setOneFocus("");
+    setRefleksiNotice("");
   };
 
+  async function simpanRefleksiLatihan() {
+    if (!savedId) return;
+    try {
+      await api.updateSessionMeta({
+        id: savedId,
+        anxietyAfter,
+        rubric: Object.keys(rubric).length ? rubric : null,
+        oneFocus: oneFocus.trim(),
+      });
+      setRefleksiNotice("Grogi, rubrik, dan satu fokusmu tersimpan di riwayat latihan ini.");
+      invalidate();
+    } catch {
+      setRefleksiNotice("Refleksi gagal disimpan. Coba lagi sebentar lagi.");
+    }
+  }
+
   const liveMetrics = countFillers(liveTranscript);
+  const saranTurunTangga = (() => {
+    const recent = (appState?.sessions ?? []).filter((x) => x.anxietyBefore >= 0 && x.anxietyAfter >= 0).slice(0, 3);
+    return recent.length >= 2 && recent.filter((x) => x.anxietyAfter > x.anxietyBefore).length >= 2;
+  })();
 
   return (
     <div>
@@ -504,18 +553,6 @@ export function Studio({
           </div>
         </section>
       )}
-      {phase === "setup" && !showTypes && initialTopic && false && (
-        <div className="mb-4">
-          <SpeechBubble character="bibo" mood="semangat" pose="bicara" avatarSize={52} name="Bibo · Sesi dari levelmu">
-            <span className="block font-bold">{initialTopic}</span>
-            <span className="block text-sm font-semibold text-[var(--dim)]">Topik dan target durasi sudah diisi. Tinggal tekan Mulai Rekam di bawah.</span>
-          </SpeechBubble>
-          <button type="button" onClick={() => setShowTypes(true)} className="mt-1 py-1 font-bold text-[var(--accent-text)] underline">
-            Pilih jenis sesi lain
-          </button>
-        </div>
-      )}
-
       {phase === "setup" && (() => {
         const m = topic.match(/(?:Pertemuan|Level) (\d+)/);
         const def = m ? levelDef(Number(m[1])) : null;
@@ -536,14 +573,13 @@ export function Studio({
             <p className="text-[11.5px] font-black tracking-wide text-[var(--accent-text)] uppercase">Tema latihanmu</p>
             <p className="font-display mx-auto mt-2 max-w-md text-[21px] leading-snug font-black break-words text-[var(--text)]">{topic.trim() || "Belum ada tema — ketuk Acak Lagi"}</p>
             <p className="mt-2 text-[13px] font-bold text-[var(--dim)]">{mode === "video" ? "Rekam video" : "Rekam suara"} · target {target < 60 ? `${target} detik` : `${Math.round(target / 60)} menit`}</p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <button type="button" onClick={() => { setTopic(randomTopic(topic)); setShowCustom(false); }} className="btn-3d flex min-h-[48px] items-center justify-center gap-1.5 rounded-2xl border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-[14px] font-black text-[var(--text)]">
-                <Dices className="h-5 w-5" aria-hidden="true" /> Acak Lagi
-              </button>
-              <button type="button" aria-expanded={showCustom} onClick={() => setShowCustom((v) => !v)} className="btn-3d flex min-h-[48px] items-center justify-center rounded-2xl border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-[14px] font-black text-[var(--text)]">
-                Tulis Sendiri
-              </button>
-            </div>
+            <p className="mt-2 text-[13px] font-bold text-[var(--dim)]">
+              <button type="button" onClick={() => { setTopic(randomTopic(topic)); setShowCustom(false); }} className="min-h-[44px] px-1 font-black text-[var(--accent-text)] underline">Tema acak</button>
+              {" · "}
+              <button type="button" aria-expanded={showCustom} onClick={() => setShowCustom((v) => !v)} className="min-h-[44px] px-1 font-black text-[var(--accent-text)] underline">Tulis sendiri</button>
+              {" · "}
+              <button type="button" onClick={() => { setTopic(jeda.topic); setTarget(Math.min(jeda.seconds, 180)); setMode("audio"); }} className="min-h-[44px] px-1 font-black text-[var(--accent-text)] underline">Jeda mata kuliah ini</button>
+            </p>
             {showCustom && (
               <div className="mt-3 text-left">
                 <label htmlFor="topik-latihan" className="block text-sm font-bold text-[var(--text)]">Tema tulisanmu</label>
@@ -557,13 +593,54 @@ export function Studio({
               </p>
             )}
 
+            <div className="mt-3 text-left">
+              <p className="text-sm font-black text-[var(--text)]">Tangga pendengar</p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Tangga pendengar">
+                {TANGGA_PENDENGAR.map((t) => (
+                  <button key={t.id} type="button" aria-pressed={listenerRung === t.id} onClick={() => setListenerRung(t.id)}
+                    className={`min-h-[44px] rounded-full px-3 py-1.5 text-[13px] font-black ${listenerRung === t.id ? "bg-[var(--accent)] text-white" : "bg-[var(--surface-2)] text-[var(--text)]"}`}>
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1 text-[12.5px] font-semibold text-[var(--dim)]">{TANGGA_PENDENGAR.find((t) => t.id === listenerRung)?.desc} Boleh pilih anak tangga setara bila tidak punya orang aman.</p>
+              {saranTurunTangga && (
+                <p className="mt-2 rounded-xl bg-[var(--amber-soft)] px-3 py-2 text-[13px] font-bold text-[var(--text)]">
+                  Grogi sesudah latihanmu naik beberapa kali terakhir. Coba turun satu anak tangga dulu — itu strategi, bukan mundur.
+                </p>
+              )}
+              <p className="mt-3 text-sm font-black text-[var(--text)]">Bantuan bicara</p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label="Mode bantuan bicara">
+                {([["naskah", "Naskah"], ["kata-kunci", "Kata kunci"], ["bebas", "Bebas"]] as const).map(([id, label]) => (
+                  <button key={id} type="button" aria-pressed={scriptMode === id} onClick={() => setScriptMode(id)}
+                    className={`min-h-[44px] rounded-full px-3 py-1.5 text-[13px] font-black ${scriptMode === id ? "bg-[var(--accent)] text-white" : "bg-[var(--surface-2)] text-[var(--text)]"}`}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {scriptMode !== "bebas" && (
+                <>
+                  <label htmlFor="naskah-latihan" className="mt-2 block text-sm font-bold text-[var(--text)]">
+                    {scriptMode === "naskah" ? "Naskahmu (tampil saat merekam)" : "Kata kuncimu (tampil saat merekam)"}
+                  </label>
+                  <textarea id="naskah-latihan" value={scriptText} maxLength={2000} rows={3} onChange={(e) => setScriptText(e.target.value)}
+                    placeholder={scriptMode === "naskah" ? "Tulis naskah singkatmu…" : "Mis. sapa — kebutuhan — harga — terima kasih"}
+                    className="mt-1 w-full rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-[var(--text)]" />
+                </>
+              )}
+              <PilihanGrogi label="Rasa grogimu sebelum merekam?" value={anxietyBefore} onPick={setAnxietyBefore} />
+              <p className="mt-2 rounded-xl bg-[var(--surface-2)] px-3 py-2 text-[12.5px] leading-snug font-semibold text-[var(--dim)]">
+                Privasi: rekaman tetap di IndexedDB perangkat ini. Transkrip langsung peramban dapat mengirim suara ke layanan pengenal suara peramban, dan penilaian AI opsional mengirim transkrip/teks ke layanan AI — keduanya pilihanmu.
+              </p>
+            </div>
+
             {/* Tanpa bunyi ketuk: jangan sampai masuk ke rekaman. */}
             <button
               type="button"
               id="mulai-rekam"
               data-sound="none"
               onClick={startRecording}
-              className="btn-3d sticky-action-safe border-[#d92d20] mt-4 flex min-h-[64px] shadow-[0_6px_16px_rgba(43,51,80,0.18)] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--record)] px-6 py-3 text-base font-black text-white uppercase tracking-wide"
+              className="btn-3d border-[#d92d20] mt-4 flex min-h-[64px] shadow-[0_6px_16px_rgba(43,51,80,0.18)] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--record)] px-6 py-3 text-base font-black text-white uppercase tracking-wide"
             >
               <span className="inline-block h-3 w-3 rounded-full bg-white" aria-hidden="true" />
               Mulai Rekam
@@ -822,6 +899,9 @@ export function Studio({
             </p>
           </div>
           <p className="font-display mt-2 text-center text-[18px] leading-snug font-black break-words text-[var(--text)]">{topic}</p>
+          {scriptMode !== "bebas" && scriptText.trim() && (
+            <p className="mt-2 rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-[15px] leading-relaxed font-bold whitespace-pre-wrap text-[var(--text)]">{scriptText}</p>
+          )}
           <AudienceRow size={42} caption="Penontonmu mendengarkan: Tini, Nadia, Pak Dedi & Raka." className="mt-2" />
           {mode === "video" ? (
             <video ref={videoRef} autoPlay muted playsInline className="mt-3 aspect-[4/3] w-full max-h-[300px] rounded-xl bg-black object-cover sm:aspect-video" aria-label="Pratinjau kamera" />
@@ -946,7 +1026,7 @@ export function Studio({
                 <Card className="mt-4">
                   <SpeechBubble character="laras" mood="semangat" pose="bicara" avatarSize={52} name="Bu Laras · Gurumu">
                     <span className="font-display section-title block">Mau dinilai?</span>
-                    <span className="block text-sm font-semibold text-[var(--dim)]">Opsional. Aku menilai dari transkrip dan metrik sesimu. Rekamanmu sudah tersimpan apa pun hasilnya — kalau AI gagal, statusnya tetap belum dinilai AI dan yang tampil hanya penilaian lokal berlabel jujur.</span>
+                    <span className="block text-sm font-semibold text-[var(--dim)]">Opsional. Penilaian mengirim transkrip dan metrik sesimu ke layanan AI; rekaman suara tetap di perangkat ini. Aku menilai dari transkrip dan metrik itu. Rekamanmu sudah tersimpan apa pun hasilnya — kalau AI gagal, statusnya tetap belum dinilai AI dan yang tampil hanya penilaian lokal berlabel jujur.</span>
                   </SpeechBubble>
                   <details className="mt-3">
                   <summary className="cursor-pointer text-sm font-bold text-[var(--dim)]">Transkrip (opsional, boleh dilewati)</summary>
@@ -967,7 +1047,7 @@ export function Studio({
                     disabled={evaluate.isPending}
                     className="btn-3d border-[#e6a800] mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ffc800] px-6 py-3 text-base font-extrabold text-[#7a5200] disabled:opacity-60 uppercase tracking-wide"
                   >
-                    <Sparkles className="h-5 w-5" aria-hidden="true" /> {evaluate.isPending ? "Guru AI sedang menilai…" : `Minta Penilaian Guru AI · +${XP.evaluation} XP sekali per rekaman`}
+                    <Sparkles className="h-5 w-5" aria-hidden="true" /> {evaluate.isPending ? "Guru AI sedang menilai…" : "Minta Penilaian Guru AI (opsional)"}
                   </button>
                 </Card>
               ) : (
@@ -975,6 +1055,46 @@ export function Studio({
                   <EvaluationCard ev={evaluation} topic={topic} />
                 </div>
               )}
+
+              <Card className="mt-4">
+                <PilihanGrogi label="Rasa grogimu sekarang, sesudah merekam?" value={anxietyAfter} onPick={setAnxietyAfter} />
+                {anxietyBefore >= 0 && anxietyAfter >= 0 && (
+                  <p className="mt-1 text-[13px] font-bold text-[var(--dim)]">
+                    Grogi {anxietyBefore} → {anxietyAfter}. {anxietyAfter > anxietyBefore ? "Naik itu sinyal: lain kali turun satu anak tangga pendengar." : "Grogi tidak harus hilang; selesai bicara adalah kemajuannya."}
+                  </p>
+                )}
+                <details className="mt-2">
+                  <summary className="min-h-[44px] cursor-pointer py-2 text-[14px] font-black text-[var(--text)]" aria-label="Buka rubrik penilaian diri">
+                    Rubrik diri 0–2 (opsional)
+                  </summary>
+                  <div className="space-y-2 pb-1">
+                    {RUBRIK_LATIHAN.map((r) => (
+                      <div key={r.id}>
+                        <p className="text-sm font-black text-[var(--text)]">{r.label}</p>
+                        <p className="text-[12px] font-semibold text-[var(--dim)]">{r.petunjuk}</p>
+                        <div className="mt-1 flex gap-1.5" role="group" aria-label={r.label}>
+                          {[0, 1, 2].map((v) => (
+                            <button key={v} type="button" aria-pressed={rubric[r.id] === v}
+                              onClick={() => setRubric((x) => ({ ...x, [r.id]: v }))}
+                              className={`min-h-[44px] min-w-[52px] rounded-full px-3 py-1.5 font-black ${rubric[r.id] === v ? "bg-[var(--accent)] text-white" : "bg-[var(--surface-2)] text-[var(--text)]"}`}>
+                              {v}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+                <label htmlFor="satu-fokus" className="mt-2 block text-sm font-black text-[var(--text)]">Satu fokus perbaikan berikutnya</label>
+                <input id="satu-fokus" value={oneFocus} maxLength={160} onChange={(e) => setOneFocus(e.target.value)}
+                  placeholder="Mis. jeda sebelum menjawab harga"
+                  className="mt-1 w-full rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-[var(--text)]" />
+                {refleksiNotice && <p role="status" className="mt-2 rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-sm font-bold text-[var(--text)]">{refleksiNotice}</p>}
+                <button type="button" onClick={() => void simpanRefleksiLatihan()}
+                  className="btn-3d mt-3 w-full rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 font-black text-white">
+                  Simpan Grogi, Rubrik & Satu Fokus
+                </button>
+              </Card>
 
               <button
                 type="button"
@@ -998,73 +1118,143 @@ function RiwayatLatihan({
   sessions, onChanged,
 }: {
   sessions: {
-    id: number; topic: string; mode: string; seconds: number; fillers: number;
+    id: number; topic: string; mode: string; seconds: number; words: number; fillers: number;
     transcript: string; hasMedia: boolean; dinilaiAi: boolean; created_at: string;
+    anxietyBefore: number; anxietyAfter: number;
+    listenerRung?: string; scriptMode?: string;
+    rubric?: Record<string, number> | null; oneFocus?: string; best?: boolean;
   }[];
   onChanged: () => void;
 }) {
   const [confirmId, setConfirmId] = useState<number | null>(null);
   const [err, setErr] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const remove = useMutation({
     mutationFn: (id: number) => api.deleteSession({ id }),
     onError: () => setErr("Riwayat gagal dihapus. Coba lagi."),
     onSettled: onChanged,
   });
+  const tandaiTerbaik = useMutation({
+    mutationFn: (id: number) => api.updateSessionMeta({ id, best: true }),
+    onError: () => setErr("Gagal menandai percobaan terbaik. Coba lagi."),
+    onSettled: onChanged,
+  });
+  const ekspor = () => {
+    const data = sessions.map(({ transcript: _t, ...rest }) => rest);
+    const blob = new Blob([JSON.stringify({ diekspor: new Date().toISOString(), riwayatLatihan: data }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "riwayat-latihan.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const checkpoints = sessions.filter((x) => x.hasMedia && /^checkpoint/i.test(x.topic));
+  const awal = checkpoints[checkpoints.length - 1];
+  const akhir = checkpoints[0];
+  const metrik = (x: (typeof sessions)[number]) => ({
+    durasi: fmtDuration(x.seconds),
+    pengisiPerMenit: x.seconds > 0 ? Math.round((x.fillers / x.seconds) * 600) / 10 : 0,
+    tempo: x.seconds > 0 && x.words > 0 ? Math.round((x.words / x.seconds) * 60) : 0,
+  });
+  const tampil = showAll ? sessions : sessions.slice(0, 10);
   return (
     <section aria-label="Riwayat Latihan" className="mt-5">
-      <h2 className="font-display section-title text-[var(--text)]">Riwayat Latihan ({sessions.length})</h2>
-      <p className="mt-0.5 text-[13px] font-semibold text-[var(--dim)]">
-        Privat: rekaman dan catatan hanya tersimpan di perangkat ini. Catatan manual tanpa XP dan bukan bukti bersuara.
-      </p>
-      {err && <p role="alert" className="mt-2 rounded-xl bg-[var(--amber-soft)] p-3 text-sm font-semibold text-[var(--text)]">{err}</p>}
-      {sessions.length === 0 ? (
-        <p className="mt-2 rounded-2xl bg-[var(--surface-2)] px-3.5 py-3 text-sm font-semibold text-[var(--dim)]">
-          Belum ada riwayat. Rekam satu sesi pendek di atas — boleh berkali-kali, tidak ada yang menilai tanpa izinmu.
+      <details>
+        <summary className="min-h-[44px] cursor-pointer py-2 text-[16px] font-black text-[var(--text)]" aria-label="Buka riwayat latihan">
+          Riwayat Latihan ({sessions.length})
+        </summary>
+        <p className="mt-0.5 text-[13px] font-semibold text-[var(--dim)]">
+          Privat: rekaman dan catatan hanya tersimpan di IndexedDB perangkat ini. Catatan manual tanpa XP dan bukan bukti bersuara.
+          Ekspor berisi metadata riwayat tanpa berkas rekaman dan tanpa transkrip.
         </p>
-      ) : (
-        <ul className="mt-2 space-y-2">
-          {sessions.slice(0, 30).map((x) => (
-            <li key={x.id} className="game-card p-3">
-              <div className="flex items-start gap-2">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-extrabold text-[var(--text)]">{x.topic}</span>
-                  <span className="block text-xs font-semibold text-[var(--dim)]">
-                    {new Date(x.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })} ·{" "}
-                    {x.hasMedia ? (x.mode === "video" ? "Rekaman video" : "Rekaman suara") : "Catatan manual"} · {fmtDuration(x.seconds)} ·{" "}
-                    {x.fillers} kata pengisi ·{" "}
-                    {x.hasMedia ? (x.dinilaiAi ? "sudah dinilai AI" : "belum dinilai AI") : "bukan bukti bersuara"}
-                  </span>
-                  {x.transcript && (
-                    <span className="mt-1 line-clamp-2 block text-[13px] font-medium text-[var(--dim)]">“{x.transcript}”</span>
-                  )}
-                </span>
-                {confirmId === x.id ? (
-                  <span className="flex shrink-0 flex-col gap-1">
-                    <button type="button" disabled={remove.isPending} onClick={() => remove.mutate(x.id)} className="rounded-xl bg-[var(--record)] px-3 py-1.5 text-xs font-extrabold text-white disabled:opacity-60">
-                      Ya, hapus
-                    </button>
-                    <button type="button" onClick={() => setConfirmId(null)} className="rounded-xl bg-[var(--surface-2)] px-3 py-1.5 text-xs font-extrabold text-[var(--text)]">
-                      Batal
-                    </button>
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setConfirmId(x.id)}
-                    aria-label={`Hapus riwayat ${x.topic}`}
-                    className="shrink-0 rounded-xl bg-[var(--surface-2)] px-3 py-1.5 text-xs font-extrabold text-[var(--record)]"
-                  >
-                    Hapus
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {sessions.length > 30 && (
-        <p className="mt-2 text-xs font-semibold text-[var(--dim)]">Menampilkan 30 riwayat terbaru; jurnal lengkap ada di Profil → Piala &amp; Progres.</p>
-      )}
+        {sessions.length > 0 && (
+          <button type="button" onClick={ekspor} className="mt-1 min-h-[44px] px-1 font-black text-[var(--accent-text)] underline">
+            Unduh ekspor JSON riwayat
+          </button>
+        )}
+        {err && <p role="alert" className="mt-2 rounded-xl bg-[var(--amber-soft)] p-3 text-sm font-semibold text-[var(--text)]">{err}</p>}
+        {awal && akhir && awal.id !== akhir.id && (
+          <div className="game-card mt-2 p-3.5">
+            <p className="font-display text-[15px] font-black text-[var(--text)]">Perbandingan checkpoint awal vs terakhir</p>
+            <p className="mt-1 text-[13.5px] leading-relaxed font-semibold text-[var(--text)]">
+              Awal ({awal.topic}): {metrik(awal).durasi}, {metrik(awal).pengisiPerMenit} kata pengisi/menit, tempo {metrik(awal).tempo} kata/menit
+              {awal.anxietyBefore >= 0 && awal.anxietyAfter >= 0 ? `, grogi ${awal.anxietyBefore}→${awal.anxietyAfter}` : ""}.
+              <br />
+              Terakhir ({akhir.topic}): {metrik(akhir).durasi}, {metrik(akhir).pengisiPerMenit} kata pengisi/menit, tempo {metrik(akhir).tempo} kata/menit
+              {akhir.anxietyBefore >= 0 && akhir.anxietyAfter >= 0 ? `, grogi ${akhir.anxietyBefore}→${akhir.anxietyAfter}` : ""}.
+            </p>
+            <p className="mt-1 text-[12.5px] font-semibold text-[var(--dim)]">Metrik hanya dari transkrip yang terukur; tidak ada angka karangan.</p>
+          </div>
+        )}
+        {sessions.length === 0 ? (
+          <p className="mt-2 rounded-2xl bg-[var(--surface-2)] px-3.5 py-3 text-sm font-semibold text-[var(--dim)]">
+            Belum ada riwayat. Rekam satu sesi pendek di atas — boleh berkali-kali, tidak ada yang menilai tanpa izinmu.
+          </p>
+        ) : (
+          <>
+            <ul className="mt-2 space-y-2 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0">
+              {tampil.map((x) => (
+                <li key={x.id} className="game-card p-3">
+                  <div className="flex items-start gap-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-extrabold text-[var(--text)]">{x.best ? "★ " : ""}{x.topic}</span>
+                      <span className="block text-xs font-semibold text-[var(--dim)]">
+                        {new Date(x.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })} ·{" "}
+                        {x.hasMedia ? (x.mode === "video" ? "Rekaman video" : "Rekaman suara") : "Catatan manual"} · {fmtDuration(x.seconds)} ·{" "}
+                        {x.fillers} kata pengisi ·{" "}
+                        {x.hasMedia ? (x.dinilaiAi ? "sudah dinilai AI" : "belum dinilai AI") : "bukan bukti bersuara"}
+                        {x.anxietyBefore >= 0 || x.anxietyAfter >= 0 ? ` · grogi ${x.anxietyBefore >= 0 ? x.anxietyBefore : "?"}→${x.anxietyAfter >= 0 ? x.anxietyAfter : "?"}` : ""}
+                        {x.listenerRung ? ` · tangga ${x.listenerRung}` : ""}
+                        {x.scriptMode ? ` · ${x.scriptMode}` : ""}
+                      </span>
+                      {x.rubric && Object.keys(x.rubric).length > 0 && (
+                        <span className="block text-xs font-semibold text-[var(--dim)]">
+                          Rubrik diri: {Object.entries(x.rubric).map(([k, v]) => `${k} ${v}`).join(" · ")}
+                        </span>
+                      )}
+                      {x.oneFocus && <span className="block text-xs font-semibold text-[var(--dim)]">Satu fokus: {x.oneFocus}</span>}
+                      {x.transcript && (
+                        <span className="mt-1 line-clamp-2 block text-[13px] font-medium text-[var(--dim)]">“{x.transcript}”</span>
+                      )}
+                      {x.hasMedia && !x.best && (
+                        <button type="button" disabled={tandaiTerbaik.isPending} onClick={() => tandaiTerbaik.mutate(x.id)}
+                          className="min-h-[44px] px-1 text-[13px] font-black text-[var(--accent-text)] underline">
+                          Tandai percobaan terbaik topik ini
+                        </button>
+                      )}
+                    </span>
+                    {confirmId === x.id ? (
+                      <span className="flex shrink-0 flex-col gap-1">
+                        <button type="button" disabled={remove.isPending} onClick={() => remove.mutate(x.id)} className="min-h-[44px] rounded-xl bg-[var(--record)] px-3 py-1.5 text-xs font-extrabold text-white disabled:opacity-60">
+                          Ya, hapus
+                        </button>
+                        <button type="button" onClick={() => setConfirmId(null)} className="min-h-[44px] rounded-xl bg-[var(--surface-2)] px-3 py-1.5 text-xs font-extrabold text-[var(--text)]">
+                          Batal
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmId(x.id)}
+                        aria-label={`Hapus riwayat ${x.topic}`}
+                        className="min-h-[44px] shrink-0 rounded-xl bg-[var(--surface-2)] px-3 py-1.5 text-xs font-extrabold text-[var(--record)]"
+                      >
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {sessions.length > 10 && !showAll && (
+              <button type="button" onClick={() => setShowAll(true)} className="mt-2 min-h-[44px] px-1 font-black text-[var(--accent-text)] underline">
+                Tampilkan semua {sessions.length} riwayat
+              </button>
+            )}
+          </>
+        )}
+      </details>
     </section>
   );
 }

@@ -9,6 +9,7 @@ import { MISSIONS } from "./curriculum";
 import { MATA_KULIAH } from "./kuliah";
 import { Card, EvaluationCard, PageHeader, ProgressBar, SectionTitle, fmtDate, fmtDuration, teacherFeedback } from "./components";
 import { XP, computeGame } from "./game";
+import { langkahBerikutnya } from "./ujian";
 import { DailyTargetBar } from "./DailyTarget";
 import { useLiveDaily } from "./daily";
 import { BadgeGrid, CharacterAvatar, Mascot, SpeechBubble } from "./game-ui";
@@ -123,27 +124,74 @@ export function Progress({ state }: { state: AppState }) {
         mood="semangat"
         guideName="Tini · Penontonmu"
       />
-      <GamePanel state={state} />
+      {(() => {
+        const langkah = langkahBerikutnya(state);
+        const bukti = computeGame(state).bukti;
+        return (
+          <>
+            <section aria-label="Langkah berikutnya" className="game-card p-4">
+              <p className="text-[11.5px] font-black tracking-wide text-[var(--accent-text)] uppercase">Langkah berikutnya</p>
+              <p className="font-display mt-1 text-[19px] leading-tight font-black text-[var(--text)]">
+                {langkah.kind === "pertemuan"
+                  ? `Pertemuan ${langkah.day} di menu Belajar`
+                  : langkah.kind === "ujian"
+                    ? `Ujian Semester ${langkah.semester} di peta kuliah`
+                    : bukti.wisuda
+                      ? "Wisuda terbukti — jaga jam terbangmu"
+                      : "Selesai kurikulum — lengkapi bukti Wisuda"}
+              </p>
+              <p className="mt-1 text-[13.5px] font-semibold text-[var(--dim)]">
+                Satu pintu yang sama dengan tombol utama Beranda. Belajar tidak dikunci; yang dikunci hanya klaim buktinya.
+              </p>
+            </section>
+            <section aria-label="Bintang bukti" className="game-card mt-3 p-4">
+              <p className="text-[11.5px] font-black tracking-wide text-[var(--accent-text)] uppercase">Bintang bukti</p>
+              <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-2xl bg-[var(--accent-soft)] px-2 py-2.5">
+                  <p className="text-lg font-black text-[var(--accent-text)]">{bukti.bintangPaham}</p>
+                  <p className="text-[11.5px] font-extrabold text-[var(--accent-text)]">Paham · kuis benar</p>
+                </div>
+                <div className="rounded-2xl bg-[#ddf4ff] px-2 py-2.5">
+                  <p className="text-lg font-black text-[#0b6fa3]">{bukti.bintangBersuara}</p>
+                  <p className="text-[11.5px] font-extrabold text-[#0b6fa3]">Bersuara · rekaman</p>
+                </div>
+                <div className="rounded-2xl bg-[#fff3d6] px-2 py-2.5">
+                  <p className="text-lg font-black text-[#9a6500]">{bukti.bintangTransfer}</p>
+                  <p className="text-[11.5px] font-extrabold text-[#9a6500]">Transfer · misi nyata</p>
+                </div>
+              </div>
+              <p className="mt-2 text-[12.5px] font-semibold text-[var(--dim)]">
+                Dipelajari {bukti.dipelajari}/100 pertemuan · sudah mencoba bicara {bukti.beraniBicara} pertemuan. Ketik bukan bukti bicara.
+              </p>
+            </section>
+          </>
+        );
+      })()}
 
-      <Transkrip state={state} />
+      <Missions state={state} />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard big={`${state.doneLessons.length}/${TOTAL_LESSONS}`} label="bacaan Perpustakaan (tanpa XP)" />
-        <StatCard big={`${daysDone}/100`} label="pertemuan dipelajari" />
-        <StatCard big={`${rungsDone}/10`} label="langkah berani terasa aman" />
-        <StatCard big={`${state.totals.sessions}`} label="riwayat latihan (privat di perangkat)" />
-      </div>
-
-      {firstSession && lastSession && state.sessions.length >= 2 && (
-        <SpeechBubble character="laras" mood="bangga" pose="bicara" avatarSize={48} name="Bu Laras · Rekaman pembanding" className="mt-4">
-          <span className="text-sm"> sesi pertamamu ({fmtDate(firstSession.created_at)},{" "}
-            {fmtDuration(firstSession.seconds)}, {firstSession.fillers} kata pengisi) vs sesi terakhirmu ({fmtDate(lastSession.created_at)},{" "}
-            {fmtDuration(lastSession.seconds)}, {lastSession.fillers} kata pengisi). Putar keduanya berurutan di jurnal bawah — perbedaanmu
-            nyata.
-          </span>
-        </SpeechBubble>
-      )}
-
+      <details className="mt-5">
+        <summary className="min-h-[44px] cursor-pointer py-2 text-[15px] font-black text-[var(--text)]" aria-label="Buka transkrip nilai rinci">
+          Transkrip nilai rinci
+        </summary>
+        <Transkrip state={state} />
+      </details>
+      <details className="mt-2">
+        <summary className="min-h-[44px] cursor-pointer py-2 text-[15px] font-black text-[var(--text)]" aria-label="Buka target, tugas, dan lencana">
+          Target, tugas & lencana
+        </summary>
+        <GamePanel state={state} />
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <StatCard big={`${state.doneLessons.length}/${TOTAL_LESSONS}`} label="bacaan Perpustakaan (tanpa XP)" />
+          <StatCard big={`${daysDone}/100`} label="pertemuan dipelajari" />
+          <StatCard big={`${rungsDone}/10`} label="langkah berani terasa aman" />
+          <StatCard big={`${state.totals.sessions}`} label="riwayat latihan (privat di perangkat)" />
+        </div>
+      </details>
+      <details className="mt-2">
+        <summary className="min-h-[44px] cursor-pointer py-2 text-[15px] font-black text-[var(--text)]" aria-label="Buka grafik grogi dan kata pengisi">
+          Grafik grogi & kata pengisi
+        </summary>
       {anxietySeries.length >= 2 ? (
         <Card className="mt-4">
           <h3 className="font-display text-lg font-semibold text-[var(--text)]">Grafik rasa grogi (0–10)</h3>
@@ -160,7 +208,7 @@ export function Progress({ state }: { state: AppState }) {
         </Card>
       ) : (
         <SpeechBubble character="raka" mood="senang" pose="bicara" avatarSize={48} name="Raka · Teman latihanmu" className="mt-4">
-          Grafik rasa grogi akan muncul setelah kamu menyelesaikan minimal 2 pertemuan atau sesi latihan. Mulai dari tombol besar di menu Belajar, ya.
+          Grafik rasa grogi muncul setelah kamu mengisi grogi sebelum/sesudah pada minimal 2 latihan rekam di menu Latihan (satu ketuk, boleh dilewati).
         </SpeechBubble>
       )}
 
@@ -176,23 +224,26 @@ export function Progress({ state }: { state: AppState }) {
         </Card>
       )}
 
-      <Missions state={state} />
+      </details>
 
-      <SectionTitle>Jurnal sesi latihan</SectionTitle>
+      <SectionTitle sub="Ditampilkan terbatas; riwayat lengkap ada di menu Latihan.">Jurnal sesi latihan</SectionTitle>
       {state.sessions.length === 0 && (
         <SpeechBubble character="raka" mood="grogi" pose="bicara" avatarSize={48} name="Raka · Teman latihanmu">
           Belum ada latihan tersimpan. Latihan pertamaku dulu juga cuma rekam suara 1 menit saja.
         </SpeechBubble>
       )}
       <div className="space-y-3">
-        {state.sessions.map((s) => (
+        {state.sessions.slice(0, 10).map((s) => (
           <SessionCard key={s.id} session={s} evaluations={state.evaluations.filter((e) => e.sessionId === s.id)} />
         ))}
       </div>
 
+      {state.sessions.length > 10 && (
+        <p className="mt-2 text-[13px] font-bold text-[var(--dim)]">Menampilkan 10 sesi terakhir dari {state.sessions.length}.</p>
+      )}
       {state.evaluations.filter((e) => e.sessionId == null).length > 0 && (
         <>
-          <SectionTitle sub="Penilaian berlabel tanpa-ai adalah panduan lokal, bukan dinilai AI.">Penilaian tanpa sesi tersimpan</SectionTitle>
+          <SectionTitle sub="Penilaian tanpa AI dihitung dari angka latihanmu, bukan dinilai Guru AI.">Penilaian tanpa sesi tersimpan</SectionTitle>
           <div className="space-y-3">
             {state.evaluations
               .filter((e) => e.sessionId == null)
@@ -226,7 +277,7 @@ function Transkrip({ state }: { state: AppState }) {
           <span>Dipelajari: {bukti.dipelajari}/100 pertemuan</span>
           <span>Berani Bicara (mengaku mencoba): {bukti.beraniBicara}</span>
           <span className={bukti.wisuda ? "text-[var(--accent-text)]" : "text-[var(--dim)]"}>
-            {bukti.wisuda ? "Status: Wisuda terbukti — Master Komunikasi" : "Status: Mahasiswa aktif (belum Wisuda)"}
+            {bukti.wisuda ? "Status: Wisuda terbukti — Master Komunikasi" : bukti.selesaiKurikulum ? "Status: Selesai kurikulum — Wisuda menunggu bukti performa" : "Status: Mahasiswa aktif (belum Wisuda)"}
           </span>
         </div>
         <p className="mt-2 text-[12.5px] leading-snug font-semibold text-[var(--dim)]">

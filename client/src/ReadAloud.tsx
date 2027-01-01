@@ -158,7 +158,7 @@ export function ReadAloud({
     } catch (e) {
       if (session.current !== my) return;
       setLoading(false);
-      setError(e instanceof Error ? e.message : "Suara AI Gemini gagal dibuat. Suara perangkat gratis tetap bisa dipakai.");
+      setError("Suara AI gagal dibuat. Suara perangkat gratis tetap bisa dipakai. Kalau kunci AI sendirimu bermasalah, periksanya di Profil \u2192 Pengaturan.");
       stop();
     }
   };
@@ -178,7 +178,7 @@ export function ReadAloud({
     if (source === "gemini") void speakGemini(0, my);
     else if ("speechSynthesis" in window) speakDevice(0, my);
     else {
-      setError("Perangkat ini tidak punya suara bacaan. Pasang API key Gemini di Profil → Pengaturan untuk suara AI, atau coba di Chrome.");
+      setError("Perangkat ini tidak punya suara bacaan. Coba di Chrome, atau pakai suara AI bila kunci AI sendiri sudah dipasang di Profil → Pengaturan (opsional, untuk yang paham).");
       setPlaying(false);
     }
   };
@@ -266,7 +266,7 @@ export function ReadAloud({
             }}
             className={`rounded-full border-2 px-3.5 py-1.5 text-[13px] font-extrabold ${source === "gemini" ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]" : "border-[var(--border)] text-[var(--dim)]"}`}
           >
-            Suara AI Gemini · key kamu
+            Suara AI
           </button>
         )}
       </div>
@@ -289,10 +289,10 @@ export function ReadAloud({
       )}
       <p className="mt-2 text-[12.5px] leading-snug font-semibold text-[var(--dim)]">
         {source === "gemini"
-          ? "Suara AI Gemini dibuat per kalimat memakai API key kamu, jadi kalimat pertama butuh sebentar dan memakai kuota key-mu."
+          ? "Suara AI dibuat per kalimat, jadi kalimat pertama butuh sebentar."
           : voices.length > 0
-            ? `Memakai suara Bahasa Indonesia perangkatmu (${(voices.find((v) => v.name === voiceName) ?? voices[0])?.name}). Suara semanusiawi orang sungguhan butuh layanan AI — pasang API key Gemini di Profil → Pengaturan bila mau.`
-            : "Perangkat ini belum punya suara Bahasa Indonesia, jadi bacaan mungkin berbunyi asing atau tidak bunyi. Pasang suara Indonesia di pengaturan HP (Text-to-speech), atau pakai suara AI Gemini dengan API key kamu."}
+            ? `Memakai suara Bahasa Indonesia perangkatmu (${(voices.find((v) => v.name === voiceName) ?? voices[0])?.name}). Suara yang lebih mirip manusia bisa memakai suara AI — kunci AI sendiri bisa dipasang di Profil → Pengaturan (opsional, untuk yang paham).`
+            : "Perangkat ini belum punya suara Bahasa Indonesia, jadi bacaan mungkin berbunyi asing atau tidak bunyi. Pasang suara Indonesia di pengaturan HP (Text-to-speech), atau pakai suara AI bila kunci AI sendiri sudah dipasang di Profil \u2192 Pengaturan (opsional, untuk yang paham)."}
       </p>
       {loading && <p role="status" className="mt-2 text-[13px] font-extrabold text-[var(--accent-text)]">Menyiapkan suara AI…</p>}
       {error && (

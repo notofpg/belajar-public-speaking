@@ -9,7 +9,7 @@
 // progres lama tidak ditagih mundur — lihat ujian.ts).
 // Satu pintu: hero, node saat ini, dan tombol melayang semuanya
 // langkah yang sama persis (langkahBerikutnya).
-import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Crown, Flag, GraduationCap, Lock, MapPin, Play, Star } from "lucide-react";
 import { LEVELS, TOTAL_LEVELS, levelDef } from "./curriculum";
 import { mataKuliahOf } from "./kuliah";
@@ -19,9 +19,11 @@ import { levelSteps, readResume } from "./curriculum";
 
 // Layar perkenalan & ujian dimuat malas: Beranda awal tetap ringan.
 const StartFlow = lazy(() => import("./Level").then((m) => ({ default: m.StartFlow })));
+const PengulanganCard = lazy(() => import("./PengulanganCard").then((m) => ({ default: m.PengulanganCard })));
+import { adaPengulanganJatuhTempo } from "./pengulangan";
 import { DailyTargetBar } from "./DailyTarget";
 import { useLiveDaily } from "./daily";
-import { CharacterAvatar, QoriAvatar, SakaAvatar } from "./game-ui";
+import { CharacterAvatar } from "./game-ui";
 import {
   SEMESTERS,
   SKOR_LULUS,
@@ -82,7 +84,6 @@ export function Home({
   const [exam, setExam] = useState<number | null>(null);
   const [lockedMsg, setLockedMsg] = useState("");
   const currentRef = useRef<HTMLDivElement>(null);
-  const landedRef = useRef(false);
 
   const closeWelcome = () => {
     try {
@@ -116,16 +117,8 @@ export function Home({
   const scrollToCurrent = (smooth: boolean) => {
     currentRef.current?.scrollIntoView({ block: "center", behavior: smooth ? "smooth" : "auto" });
   };
-  useLayoutEffect(() => {
-    // Mendarat langsung di posisi pengguna (yang selesai di bawah,
-    // berikutnya di atas) — kecuali pengguna baru, yang mulai dari
-    // hero + Titik mulai di bawah.
-    if (!landedRef.current && !showQuestions && exam === null && doneCount > 0) {
-      landedRef.current = true;
-      scrollToCurrent(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showQuestions, exam]);
+  // Beranda mendarat di hero satu pintu, bukan ter-scroll ke node
+  // peta. "Posisi saya" tersedia bila posisi sudah jauh di peta.
 
   useEffect(() => {
     if (!lockedMsg) return;
@@ -162,6 +155,7 @@ export function Home({
           setExam(null);
           if (sem < 8) onStartLevel(semesterInfo(sem + 1).from);
         }}
+        onPractice={(topic, targetSeconds) => go("latihan", { studioTopic: topic, studioTarget: targetSeconds })}
       />
       </Suspense>
     );
@@ -355,7 +349,7 @@ export function Home({
         </div>
       </div>
 
-      <section aria-label="Langkah berikutnya" className="mt-3">
+      <section aria-label="Langkah berikutnya" className="mt-3 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-3">
         {langkah.kind === "pertemuan" ? (() => {
           const mk = mataKuliahOf(langkah.day);
           const color = UNIT_COLORS[mk.id - 1]!;
@@ -417,7 +411,7 @@ export function Home({
         ) : (
           <div className="relative overflow-hidden rounded-[24px] border-b-[6px] border-[#2b45b0] bg-[#3b5bdb] p-4 text-white">
             <h1 className="font-display text-[24px] leading-tight font-extrabold">
-              {game.bukti.wisuda ? "Wisuda terbukti! Master Komunikasi." : "100 pertemuan dipelajari — belum Wisuda."}
+              {game.bukti.wisuda ? "Wisuda terbukti! Master Komunikasi." : "Selesai kurikulum: 100 pertemuan dipelajari — belum Wisuda."}
             </h1>
             <p className="mt-1 text-[14px] font-bold text-white/90">
               {game.bukti.wisuda
@@ -439,6 +433,7 @@ export function Home({
             Naik dari bawah ke atas · 8 semester · 13 mata kuliah · {doneCount}/100 pertemuan dipelajari · ketuk banner semester lain untuk membukanya
           </p>
         </div>
+        {doneCount >= 8 && (
         <button
           type="button"
           onClick={() => scrollToCurrent(true)}
@@ -447,6 +442,7 @@ export function Home({
         >
           <MapPin className="h-4 w-4" aria-hidden="true" /> Posisi saya
         </button>
+        )}
       </div>
 
       {/* Puncak di paling atas: tujuan pendakian */}
@@ -512,9 +508,11 @@ export function Home({
                   <span className="font-display block text-[15px] leading-tight font-extrabold">
                     Semester {info.semester} · {info.judul}
                   </span>
-                  <span className="block text-[12px] leading-snug font-bold opacity-90">
-                    {info.mataKuliah.map((m) => `${m.kode} ${m.title}`).join(" · ")}
-                  </span>
+                  {open && (
+                    <span className="block text-[12px] leading-snug font-bold opacity-90">
+                      {info.mataKuliah.map((m) => `${m.kode} ${m.title}`).join(" · ")}
+                    </span>
+                  )}
                 </span>
                 <span className="shrink-0 rounded-full bg-white/25 px-2 py-0.5 text-[12px] font-black">
                   {done}/{levels.length}
@@ -597,24 +595,6 @@ export function Home({
           <CharacterAvatar character="bibo" mood="semangat" size={40} decorative />
           <CharacterAvatar character="kamu" mood="senang" size={32} decorative />
         </span>
-      </div>
-
-      <h3 className="font-display mt-6 text-[16px] font-extrabold text-[var(--text)]">Jurusan lain</h3>
-      <div className="mt-2 grid grid-cols-2 gap-2 pb-4">
-        <a href="https://belajar-bahasa-inggris-app.vercel.app" target="_blank" rel="noreferrer" aria-label="Pindah ke aplikasi Belajar Bahasa Inggris bareng Qori" className="btn-3d flex min-h-[52px] items-center gap-2 rounded-2xl border-2 border-b-4 border-[#f3c48f] bg-[#fff7ec] px-2.5 py-1.5">
-          <QoriAvatar size={40} />
-          <span className="min-w-0">
-            <span className="font-display block text-[13.5px] leading-tight font-extrabold text-[#8a4b00]">Bahasa Inggris</span>
-            <span className="block text-[11px] font-bold text-[#a06a2c]">bareng Qori</span>
-          </span>
-        </a>
-        <a href="https://belajar-psikologi.vercel.app" target="_blank" rel="noreferrer" aria-label="Pindah ke aplikasi Belajar Psikologi bareng Saka" className="btn-3d flex min-h-[52px] items-center gap-2 rounded-2xl border-2 border-b-4 border-[#c9b8f2] bg-[#f3f0fc] px-2.5 py-1.5">
-          <SakaAvatar size={40} />
-          <span className="min-w-0">
-            <span className="font-display block text-[13.5px] leading-tight font-extrabold text-[#4a2f8f]">Psikologi</span>
-            <span className="block text-[11px] font-bold text-[#726a8f]">bareng Saka</span>
-          </span>
-        </a>
       </div>
 
       {lockedMsg && (
