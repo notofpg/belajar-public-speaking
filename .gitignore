@@ -57,3 +57,7 @@ temp/
 
 # --- Ikon PWA dibuat otomatis dari scripts/generate-icons.mjs ---
 public/icons/*.png
+
+# --- Gambar karakter & thumbnail dibuat otomatis dari scripts/ ---
+public/characters/*.webp
+public/thumbs/*.jpg

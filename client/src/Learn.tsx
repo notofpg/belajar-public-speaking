@@ -10,7 +10,7 @@ import { AnxietySlider, Card, PageHeader, ProgressBar } from "./components";
 import { BreathingTool } from "./Breathing";
 import { BOSSES, UNIT_COLORS, XP, computeGame, dayStars } from "./game";
 import { CharacterAvatar, SpeechBubble, Stars, type AvatarMood, type CharacterId } from "./game-ui";
-import { levelTitle } from "./Level";
+import { levelTitle } from "./curriculum";
 import { youtubeId } from "./VideoPlayer";
 import { VideoChoice } from "./VideoBibo";
 import type { AppState } from "./types";
@@ -22,8 +22,8 @@ type LearnSection = "penilaian" | "pelajaran" | "rencana" | "tangga" | "toolkit"
 
 const SECTION_TITLES: Record<LearnSection, { title: string; sub: string; character: CharacterId; mood: AvatarMood; guideName: string }> = {
   penilaian: { title: "Penilaian Awal Saya", sub: "Jawabanmu di awal. Boleh diubah kapan saja.", character: "laras", mood: "senang", guideName: "Bu Laras · Gurumu" },
-  pelajaran: { title: "Materi", sub: `${TOTAL_LESSONS} materi singkat. Baca satu, selesai dapat 15 XP.`, character: "laras", mood: "semangat", guideName: "Bu Laras · Gurumu" },
-  rencana: { title: "Daftar 100 Level", sub: "Semua level dalam bentuk daftar, dari Level 1 sampai puncak Level 100. Peta gunungnya ada di menu Belajar.", character: "bibo", mood: "semangat", guideName: "Bibo" },
+  pelajaran: { title: "Perpustakaan", sub: `${TOTAL_LESSONS} bacaan lama untuk pendalaman bebas. Tandai Selesai hanya catatan bacaan — tanpa XP, tanpa bintang.`, character: "laras", mood: "semangat", guideName: "Bu Laras · Gurumu" },
+  rencana: { title: "Daftar 100 Pertemuan", sub: "8 semester, 13 mata kuliah, 100 pertemuan dalam bentuk daftar. Peta kuliahnya ada di menu Belajar.", character: "bibo", mood: "semangat", guideName: "Bibo" },
   tangga: { title: "Berani Bertahap", sub: "10 langkah kecil: mulai bicara sendiri, pelan-pelan sampai di depan banyak orang.", character: "raka", mood: "senang", guideName: "Raka · Teman latihanmu" },
   toolkit: { title: "Bantuan Saat Grogi", sub: "Buka halaman ini saat grogi datang. Napas pelan dulu, baru bicara.", character: "laras", mood: "senang", guideName: "Bu Laras · Gurumu" },
   video: { title: "Video", sub: "Video teknik yang benar untuk mata kuliahnya, dengan rangkuman Bibo Bahasa Indonesia. Ketuk gambarnya, langsung main di sini.", character: "sinta", mood: "bangga", guideName: "Sinta · Contoh presenter" },
@@ -92,7 +92,7 @@ export function MateriHub({
 }) {
   const [view, setView] = useState<"pelajaran" | "video" | "teori">(initialView);
   const tabs = [
-    { id: "pelajaran" as const, label: "Pelajaran", Icon: BookOpen },
+    { id: "pelajaran" as const, label: "Perpustakaan", Icon: BookOpen },
     { id: "video" as const, label: "Video", Icon: Clapperboard },
     { id: "teori" as const, label: "Bacaan", Icon: Sparkles },
   ];
@@ -285,7 +285,7 @@ function Assessment({ state }: { state: AppState }) {
   );
 }
 
-/* ---------------- Pelajaran (11 tahap / 88 materi) ---------------- */
+/* ---------------- Perpustakaan (88 bacaan lama, tanpa XP) ---------------- */
 
 function Lessons({ state, onPractice, initialLessonId, onAskTeacher }: { state: AppState; onPractice: (topic?: string, targetSeconds?: number) => void; initialLessonId?: string; onAskTeacher?: (prompt: string) => void }) {
   const queryClient = useQueryClient();
@@ -295,7 +295,7 @@ function Lessons({ state, onPractice, initialLessonId, onAskTeacher }: { state: 
   const done = new Set(state.doneLessons);
   const toggle = useMutation({
     mutationFn: (args: { lessonId: string; done: boolean }) => api.setLessonDone(args),
-    onError: () => setErr("Status pelajaran gagal disimpan. Periksa koneksi lalu coba lagi."),
+    onError: () => setErr("Status bacaan gagal disimpan. Periksa koneksi lalu coba lagi."),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["state"] }),
   });
 
@@ -331,13 +331,13 @@ function Lessons({ state, onPractice, initialLessonId, onAskTeacher }: { state: 
         </div>
       ) : (
         <SpeechBubble character="bibo" mood="bangga" pose="tepuk" avatarSize={52} name="Bibo" className="mb-4">
-          Semua materi selesai. Hebat! Ulangi yang paling kamu butuhkan kapan saja.
+          Semua bacaan Perpustakaan selesai ditandai. Hebat! Ulangi yang paling kamu butuhkan kapan saja — tetap tanpa XP, ini pendalaman bebas.
         </SpeechBubble>
       )}
       <div className="mb-3">
         <div className="flex justify-between text-[13px] font-semibold text-[var(--dim)]">
           <span>
-            {done.size} dari {TOTAL_LESSONS} materi selesai
+            {done.size} dari {TOTAL_LESSONS} bacaan ditandai selesai (tanpa XP)
           </span>
           <span>{Math.round((done.size / TOTAL_LESSONS) * 100)}%</span>
         </div>
@@ -358,7 +358,7 @@ function Lessons({ state, onPractice, initialLessonId, onAskTeacher }: { state: 
           id="cari-materi"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Cari materi, mis. grogi, cerita…"
+          placeholder="Cari bacaan, mis. grogi, cerita…"
           className="w-full rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] py-3 pr-4 pl-11 font-semibold text-[var(--text)]"
         />
       </div>
@@ -379,14 +379,14 @@ function Lessons({ state, onPractice, initialLessonId, onAskTeacher }: { state: 
               <CharacterAvatar character={(["bibo", "laras", "raka", "tini", "sinta"] as CharacterId[])[si % 5]!} mood="semangat" pose="bicara" size={44} decorative />
               <div className="min-w-0">
                 <h3 className="font-display text-[17px] leading-tight font-extrabold">
-                  Tahap {si + 1} · {stage.title}
+                  Rak {si + 1} · {stage.title}
                 </h3>
                 <p className="text-[13px] leading-snug font-semibold text-white/90">
                   {stage.subtitle} · {stage.lessons.filter((l) => done.has(l.id)).length}/{stage.lessons.length} selesai
                 </p>
               </div>
             </div>
-            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/30" role="progressbar" aria-valuenow={stage.lessons.filter((l) => done.has(l.id)).length} aria-valuemax={stage.lessons.length} aria-label={`Progres tahap ${si + 1}`}>
+            <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/30" role="progressbar" aria-valuenow={stage.lessons.filter((l) => done.has(l.id)).length} aria-valuemax={stage.lessons.length} aria-label={`Progres rak Perpustakaan ${si + 1}`}>
               <div className="progress-fill h-full rounded-full bg-white" style={{ width: `${(stage.lessons.filter((l) => done.has(l.id)).length / stage.lessons.length) * 100}%` }} />
             </div>
           </div>
@@ -412,7 +412,7 @@ function Lessons({ state, onPractice, initialLessonId, onAskTeacher }: { state: 
       })}
       {query.trim() && !STAGES.some((st) => st.lessons.some((l) => `${l.title} ${st.title} ${l.intro}`.toLowerCase().includes(query.trim().toLowerCase()))) && (
         <SpeechBubble character="raka" mood="berpikir" pose="mendengar" avatarSize={48} name="Raka">
-          Materi “{query}” tidak ditemukan. Coba kata lain, atau tanya Guru AI.
+          Bacaan “{query}” tidak ditemukan. Coba kata lain, atau tanya Guru AI.
         </SpeechBubble>
       )}
     </div>
@@ -455,8 +455,7 @@ function LessonCard({
           </span>
           <span className="flex flex-wrap items-center gap-2 text-xs text-[var(--dim)]">
             Sekitar {lesson.minutes} menit membaca
-            {done && <Stars value={3} size="h-3.5 w-3.5" />}
-            <span className="rounded-full bg-[#ddf4ff] px-2 py-0.5 font-extrabold text-[#0f7fb8]">+{XP.lesson} XP</span>
+            <span className="rounded-full bg-[var(--surface-2)] px-2 py-0.5 font-extrabold text-[var(--dim)]">Perpustakaan · tanpa XP</span>
           </span>
         </span>
         <ChevronDown
@@ -493,7 +492,7 @@ function LessonCard({
             className="btn-3d flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--border)] bg-[var(--surface)] px-5 py-3 font-black text-[var(--text)]"
           >
             <Volume2 className="h-5 w-5 text-[var(--accent-text)]" aria-hidden="true" />
-            {showRead ? "Tutup Bacaan Suara" : "Dengarkan Materi Ini"}
+            {showRead ? "Tutup Bacaan Suara" : "Dengarkan Bacaan Ini"}
           </button>
           {showRead && (
             <ReadAloud
@@ -513,12 +512,12 @@ function LessonCard({
               onClick={() => onOpenLesson(next.id)}
               className="btn-3d flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 text-base font-black tracking-wide text-white uppercase"
             >
-              Lanjut Materi Berikutnya
+              Lanjut Bacaan Berikutnya
               <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
             </button>
           )}
           {done && next && <p className="text-center text-[13px] font-bold text-[var(--dim)]">Berikutnya: {next.title}</p>}
-          {done && !next && <p className="text-center text-[13px] font-bold text-[var(--dim)]">Semua materi sudah selesai. Hebat!</p>}
+          {done && !next && <p className="text-center text-[13px] font-bold text-[var(--dim)]">Semua bacaan sudah ditandai selesai.</p>}
           <div className="flex flex-wrap gap-2 pt-1">
             <button
               type="button"
@@ -526,11 +525,11 @@ function LessonCard({
               onClick={() => onToggleDone(!done)}
               className={`rounded-full px-4 py-2 text-sm font-semibold ${done ? "bg-[var(--surface-2)] text-[var(--text)]" : "bg-[var(--accent)] text-[var(--on-accent)]"}`}
             >
-              {done ? "Batalkan selesai" : `Tandai Selesai · +${XP.lesson} XP`}
+              {done ? "Batalkan tanda" : "Tandai Selesai (tanpa XP)"}
             </button>
             <button
               type="button"
-              onClick={() => onPractice(`Latihan materi: ${lesson.title}`, 120)}
+              onClick={() => onPractice(`Latihan bacaan Perpustakaan: ${lesson.title}`, 120)}
               className="btn-3d border-[var(--border)] rounded-2xl bg-[var(--surface-2)] px-4 py-2 text-sm font-extrabold text-[var(--text)]"
             >
               Ruang Latihan (Opsional)
@@ -540,7 +539,7 @@ function LessonCard({
                 type="button"
                 onClick={() =>
                   onAskTeacher(
-                    `[Mode: Belajar] Ajari aku materi "${lesson.title}" langkah demi langkah dengan contoh kalimat, lalu beri aku satu latihan kecil dan tanya apakah aku siap mencobanya.`,
+                    `[Mode: Belajar] Ajari aku bacaan Perpustakaan "${lesson.title}" langkah demi langkah dengan contoh kalimat, lalu beri aku satu latihan kecil dan tanya apakah aku siap mencobanya.`,
                   )
                 }
                 className="btn-3d inline-flex items-center gap-1.5 rounded-2xl border-[#1899d6] bg-[#1cb0f6] px-4 py-2 text-sm font-extrabold text-white"
@@ -556,7 +555,7 @@ function LessonCard({
   );
 }
 
-/* ---------------- Daftar 100 Level (= gunung di menu Belajar) ---------------- */
+/* ---------------- Daftar 100 Pertemuan (8 semester, 13 mata kuliah) ---------------- */
 
 function Plan({
   state,
@@ -598,22 +597,22 @@ function Plan({
     <div>
       <div className="game-card p-5 text-center">
         <SpeechBubble character="raka" mood="semangat" pose="bicara" avatarSize={48} name="Raka · Teman latihanmu" className="mb-3 text-left">
-          Kamu sekarang di sini. Satu level sehari sudah sangat bagus.
+          Kamu sekarang di sini. Satu pertemuan sehari sudah sangat bagus.
         </SpeechBubble>
         {nextDay !== null ? (
           <>
             <h3 className="font-display mt-1 text-2xl font-black text-[var(--text)]">
-              Level {nextDay}: {levelTitle(nextDay)}
+              Pertemuan {nextDay}: {levelTitle(nextDay)}
             </h3>
             <p className="mt-1 text-sm font-semibold text-[var(--dim)]">
-              Bab {currentChapter?.id} dari 10 · {doneCount} dari {TOTAL_LEVELS} level selesai
+              Mata kuliah {currentChapter?.id} dari 13 · {doneCount} dari {TOTAL_LEVELS} pertemuan dipelajari
             </p>
             <button
               type="button"
               onClick={() => onStartLevel?.(nextDay)}
               className="btn-3d mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-6 py-4 text-lg font-black tracking-widest text-white uppercase"
             >
-              <Play className="h-6 w-6 fill-white" aria-hidden="true" /> Kerjakan Level Ini
+              <Play className="h-6 w-6 fill-white" aria-hidden="true" /> Kerjakan Pertemuan Ini
             </button>
           </>
         ) : nextBossChapter !== null ? (
@@ -629,7 +628,7 @@ function Plan({
             </button>
           </>
         ) : (
-          <h3 className="font-display mt-1 text-2xl font-black text-[var(--text)]">100 level selesai semua. Kamu public speaker handal!</h3>
+          <h3 className="font-display mt-1 text-2xl font-black text-[var(--text)]">{game.bukti.wisuda ? "Wisuda terbukti — Master Komunikasi!" : "100 pertemuan dipelajari. Wisuda menunggu bukti lengkap di Profil."}</h3>
         )}
         <div className="mt-4">
           <ProgressBar value={doneCount} max={TOTAL_LEVELS} />
@@ -644,19 +643,19 @@ function Plan({
         const open = openChapter === chapter.id;
         const color = UNIT_COLORS[ci]!;
         return (
-          <section key={chapter.id} className="mt-5" aria-label={`Bab ${chapter.id}: ${chapter.title}`}>
+          <section key={chapter.id} className="mt-5" aria-label={`Mata kuliah ${chapter.id}: ${chapter.title}`}>
             <button
               type="button"
               onClick={() => setOpenChapter(open ? null : chapter.id)}
               aria-expanded={open}
-              aria-label={`Bab ${chapter.id}: ${chapter.title}, level ${chapter.from} sampai ${chapter.to}, ${chapterDone} dari ${levels.length} selesai. ${open ? "Tutup" : "Buka"} daftar mata kuliah ini`}
+              aria-label={`Mata kuliah ${chapter.id}: ${chapter.title}, pertemuan ${chapter.from} sampai ${chapter.to}, ${chapterDone} dari ${levels.length} dipelajari. ${open ? "Tutup" : "Buka"} daftar mata kuliah ini`}
               className="btn-3d flex w-full items-center gap-3 rounded-3xl p-4 text-left text-white"
               style={{ background: color.bg, borderColor: color.dark }}
             >
               <CharacterAvatar character={(["bibo", "laras", "raka", "tini", "sinta"] as CharacterId[])[ci % 5]!} mood="semangat" pose="bicara" size={48} decorative />
               <span className="min-w-0 flex-1">
                 <span className="block text-xs font-black tracking-widest text-white/85 uppercase">
-                  {chapter.title} · Level {chapter.from}–{chapter.to} · {chapterDone}/{levels.length} selesai
+                  Mata kuliah {chapter.id}/13 · Pertemuan {chapter.from}–{chapter.to} · {chapterDone}/{levels.length} dipelajari
                   {currentChapter?.id === chapter.id ? " · kamu di sini" : ""}
                 </span>
                 <span className="font-display block text-xl leading-tight font-black">{chapter.title}</span>
@@ -678,7 +677,7 @@ function Plan({
                         type="button"
                         disabled={locked}
                         onClick={() => onStartLevel?.(def.level)}
-                        aria-label={`Level ${def.level}: ${def.title}${isDone ? ", selesai" : isNext ? ", level berikutnya" : locked ? ", terkunci" : ""}`}
+                        aria-label={`Pertemuan ${def.level}: ${def.title}${isDone ? ", dipelajari" : isNext ? ", pertemuan berikutnya" : locked ? ", terkunci" : ""}`}
                         className="flex w-full items-center gap-3 px-4 py-3.5 text-left disabled:cursor-not-allowed"
                       >
                         <span
@@ -695,14 +694,14 @@ function Plan({
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className={`block font-extrabold ${locked ? "text-[var(--dim)]" : "text-[var(--text)]"}`}>
-                            Level {def.level}: {def.title}
+                            Pertemuan {def.level}: {def.title}
                             {isNext && <span className="ml-2 rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-black text-[var(--accent-text)]">BERIKUTNYA</span>}
                           </span>
                           <span className="block text-sm font-medium text-[var(--dim)]">
                             {def.kind} · ±{def.minutes} menit · {def.task}
                           </span>
                         </span>
-                        {isDone && <Stars value={dayStars(rec)} size="h-3.5 w-3.5" />}
+                        {isDone && (<span className="flex shrink-0 flex-col items-center"><Stars value={dayStars(rec)} max={1} size="h-4 w-4" /><span className="text-[10px] font-black text-[var(--dim)]">paham</span></span>)}
                       </button>
                     </li>
                   );
@@ -742,7 +741,7 @@ function Plan({
       })}
 
       <SpeechBubble character="raka" mood="senang" pose="bicara" avatarSize={48} name="Raka · Cara naiknya" className="mt-6">
-        Satu level sehari sudah sangat bagus. Level terkunci terbuka berurutan supaya fondasimu kuat — persis seperti naik gunung, tidak bisa teleport ke puncak.
+        Satu pertemuan sehari sudah sangat bagus. Pertemuan terkunci terbuka berurutan supaya fondasimu kuat — persis kuliah sungguhan, tidak bisa teleport ke Wisuda.
       </SpeechBubble>
     </div>
   );
@@ -976,7 +975,7 @@ function Toolkit({ state }: { state: AppState }) {
   );
 }
 
-/* ---------------- Video: satu video yang benar per bab ---------------- */
+/* ---------------- Video: satu video teknik per mata kuliah ---------------- */
 
 function Videos({ onPractice }: { onPractice: (topic?: string, targetSeconds?: number) => void }) {
   // Satu pemutar YouTube saja yang jalan pada satu waktu, HP tetap ringan.

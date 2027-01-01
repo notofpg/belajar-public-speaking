@@ -9,13 +9,16 @@
 // progres lama tidak ditagih mundur — lihat ujian.ts).
 // Satu pintu: hero, node saat ini, dan tombol melayang semuanya
 // langkah yang sama persis (langkahBerikutnya).
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Crown, Flag, GraduationCap, Lock, MapPin, Play, Star } from "lucide-react";
 import { LEVELS, TOTAL_LEVELS, levelDef } from "./curriculum";
 import { mataKuliahOf } from "./kuliah";
-import { pendalamanOf } from "./pendalaman";
+const PendalamanDetail = lazy(() => import("./PendalamanDetail").then((m) => ({ default: m.PendalamanDetail })));
 import { BOSSES, UNIT_COLORS, computeGame } from "./game";
-import { StartFlow, levelSteps, readResume } from "./Level";
+import { levelSteps, readResume } from "./curriculum";
+
+// Layar perkenalan & ujian dimuat malas: Beranda awal tetap ringan.
+const StartFlow = lazy(() => import("./Level").then((m) => ({ default: m.StartFlow })));
 import { DailyTargetBar } from "./DailyTarget";
 import { useLiveDaily } from "./daily";
 import { CharacterAvatar, QoriAvatar, SakaAvatar } from "./game-ui";
@@ -30,7 +33,7 @@ import {
   ujianLulus,
   ujianTerbuka,
 } from "./ujian";
-import { UjianSemester } from "./UjianSemester";
+const UjianSemester = lazy(() => import("./UjianSemester").then((m) => ({ default: m.UjianSemester })));
 import type { AppState, TabId } from "./types";
 
 export interface GoOpts {
@@ -132,6 +135,7 @@ export function Home({
 
   if (showQuestions) {
     return (
+      <Suspense fallback={<p className="py-10 text-center font-bold text-[var(--dim)]">Sebentar ya…</p>}>
       <StartFlow
         state={state}
         skipQuestions={assessed}
@@ -142,11 +146,13 @@ export function Home({
         }}
         onSkipAll={closeWelcome}
       />
+      </Suspense>
     );
   }
 
   if (exam !== null) {
     return (
+      <Suspense fallback={<p className="py-10 text-center font-bold text-[var(--dim)]">Menyiapkan ujian…</p>}>
       <UjianSemester
         state={state}
         semester={exam}
@@ -157,13 +163,14 @@ export function Home({
           if (sem < 8) onStartLevel(semesterInfo(sem + 1).from);
         }}
       />
+      </Suspense>
     );
   }
 
   const mulaiLangkah = () => {
     if (langkah.kind === "pertemuan") onStartLevel(langkah.day, resumeStep);
     else if (langkah.kind === "ujian") setExam(langkah.semester);
-    else go("latihan");
+    else go(game.bukti.wisuda ? "latihan" : "saya", game.bukti.wisuda ? undefined : { sayaView: "progres" });
   };
   const labelLangkah =
     langkah.kind === "pertemuan"
@@ -172,7 +179,9 @@ export function Home({
         : `Lanjut Pertemuan ${langkah.day}`
       : langkah.kind === "ujian"
         ? `Ujian Semester ${langkah.semester}`
-        : "Latihan Bebas";
+        : game.bukti.wisuda
+          ? "Latihan Bebas"
+          : "Lihat Syarat Wisuda";
 
   const nodePertemuan = (day: number) => {
     const def = levelDef(day);
@@ -337,7 +346,7 @@ export function Home({
   };
 
   return (
-    <div className="w-full overflow-x-clip pb-24">
+    <div className="w-full overflow-x-clip pb-6">
       <div className="flex items-center gap-3">
         <CharacterAvatar character="bibo" mood="semangat" size={48} decorative />
         <div className="min-w-0">
@@ -407,8 +416,14 @@ export function Home({
           </div>
         ) : (
           <div className="relative overflow-hidden rounded-[24px] border-b-[6px] border-[#2b45b0] bg-[#3b5bdb] p-4 text-white">
-            <h1 className="font-display text-[24px] leading-tight font-extrabold">Wisuda! 100 pertemuan selesai.</h1>
-            <p className="mt-1 text-[14px] font-bold text-white/90">Dari gemetar di warung sampai master komunikasi. Jaga jam terbangmu hari ini.</p>
+            <h1 className="font-display text-[24px] leading-tight font-extrabold">
+              {game.bukti.wisuda ? "Wisuda terbukti! Master Komunikasi." : "100 pertemuan dipelajari — belum Wisuda."}
+            </h1>
+            <p className="mt-1 text-[14px] font-bold text-white/90">
+              {game.bukti.wisuda
+                ? "Ujian, rekaman, misi nyata, dan penilaian AI semuanya terbukti. Jaga jam terbangmu hari ini."
+                : `Wisuda butuh bukti, bukan sekadar selesai. Belum terbukti: ${game.bukti.wisudaSyarat.filter((x) => !x.done).map((x) => x.label).join("; ")}.`}
+            </p>
             <button type="button" onClick={mulaiLangkah} className="btn-3d mt-3.5 flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border-black/20 bg-white px-5 py-3 text-[16px] font-extrabold tracking-wide text-[#2b45b0] uppercase">
               <Play className="h-5 w-5 shrink-0 fill-[#2b45b0]" aria-hidden="true" /> {labelLangkah}
             </button>
@@ -421,7 +436,7 @@ export function Home({
         <div className="min-w-0">
           <h2 className="font-display text-[19px] leading-tight font-extrabold text-[var(--text)]">Peta Kuliah</h2>
           <p className="text-[13px] font-semibold text-[var(--dim)]">
-            Naik dari bawah ke atas · 8 semester · {doneCount}/100 pertemuan
+            Naik dari bawah ke atas · 8 semester · 13 mata kuliah · {doneCount}/100 pertemuan dipelajari · ketuk banner semester lain untuk membukanya
           </p>
         </div>
         <button
@@ -442,9 +457,9 @@ export function Home({
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-[11.5px] font-black tracking-wide uppercase opacity-90">Puncak · di atas Semester 8</p>
-            <h3 className="font-display text-[16px] leading-tight font-extrabold">Wisuda · Master Komunikasi</h3>
+            <h3 className="font-display text-[16px] leading-tight font-extrabold">{game.bukti.wisuda ? "Wisuda terbukti · Master Komunikasi" : "Puncak: Wisuda (butuh bukti lengkap)"}</h3>
             <p className="mt-0.5 line-clamp-2 text-[12.5px] leading-snug font-semibold opacity-95">
-              Pidato panggung, tanya-jawab sulit, dan mengajar orang lain berani.
+              Pidato panggung, tanya-jawab sulit, mengajar orang lain berani — gelar hanya dari bukti ujian, rekaman, misi nyata, dan penilaian AI.
             </p>
           </div>
           <span className="flex shrink-0 items-end gap-0.5" aria-hidden="true">
@@ -476,8 +491,12 @@ export function Home({
             {/* Node ujian di puncak semesternya, pertemuan menurun
                 ke banner di kaki semester: mendaki ke atas kamu
                 melewati banner, pertemuan, lalu ujian. */}
-            {nodeUjian(info.semester)}
-            {[...levels].reverse().map((l) => nodePertemuan(l.level))}
+            {(isCurrentSem || open) && (
+              <>
+                {nodeUjian(info.semester)}
+                {[...levels].reverse().map((l) => nodePertemuan(l.level))}
+              </>
+            )}
             <div className="mt-1.5 overflow-hidden rounded-[20px] border-b-[5px] text-white" style={{ background: color.dark, borderColor: color.bg }}>
               <button
                 type="button"
@@ -541,22 +560,9 @@ export function Home({
                         <summary className="min-h-[44px] cursor-pointer py-2 text-[14px] font-black text-[var(--text)]" aria-label={`Pendalaman ${mk.kode} ${mk.title}`}>
                           Pendalaman {mk.kode} — konsep, kesalahan umum, latihan mingguan
                         </summary>
-                        <div className="space-y-2.5 pb-2">
-                          {pendalamanOf(mk.id).konsep.map((k) => (
-                            <p key={k.nama} className="text-[13.5px] leading-relaxed font-semibold text-[var(--text)]">
-                              <span className="font-black">{k.nama}.</span> {k.isi}
-                            </p>
-                          ))}
-                          <div>
-                            <p className="text-[12px] font-black tracking-wide text-[var(--dim)] uppercase">Kesalahan umum</p>
-                            <ul className="mt-0.5 list-disc space-y-0.5 pl-5 text-[13.5px] leading-snug font-semibold text-[var(--text)]">
-                              {pendalamanOf(mk.id).kesalahan.map((k) => <li key={k}>{k}</li>)}
-                            </ul>
-                          </div>
-                          <p className="rounded-xl bg-[var(--accent-soft)] px-3 py-2 text-[13.5px] leading-relaxed font-bold text-[var(--text)]">
-                            <span className="font-black">Target latihan mingguan:</span> {pendalamanOf(mk.id).latihanMingguan}
-                          </p>
-                        </div>
+                        <Suspense fallback={<p className="pb-2 text-sm font-semibold text-[var(--dim)]">Memuat pendalaman…</p>}>
+                          <PendalamanDetail chapterId={mk.id} />
+                        </Suspense>
                       </details>
                       <button
                         type="button"
@@ -611,44 +617,11 @@ export function Home({
         </a>
       </div>
 
-      {/* Satu pintu melayang: Posisi saya + Lanjut, selalu di atas
-          menu bawah dan di dalam margin layar. */}
-      <div
-        className="pointer-events-none fixed inset-x-0 z-30"
-        style={{ bottom: "calc(74px + var(--host-bottom) + var(--bottom-safe))" }}
-      >
-        <div className="mx-auto flex w-full max-w-xl items-stretch gap-2 px-4">
-          <button
-            type="button"
-            onClick={() => scrollToCurrent(true)}
-            aria-label="Ke posisi saya di Peta Kuliah"
-            className="pointer-events-auto flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border-2 border-b-4 border-[var(--accent)] bg-[var(--surface)] text-[var(--accent-text)] shadow-lg"
-          >
-            <MapPin className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            onClick={mulaiLangkah}
-            aria-label={`Lanjut belajar: ${labelLangkah}`}
-            className={`btn-3d pointer-events-auto flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl px-3 text-[15.5px] font-black tracking-wide text-white uppercase shadow-lg ${
-              langkah.kind === "ujian" ? "border-[#5b21b6] bg-[#7c3aed]" : "border-[var(--accent-strong)] bg-[var(--accent)]"
-            }`}
-          >
-            {langkah.kind === "ujian" ? (
-              <GraduationCap className="h-5 w-5 shrink-0" aria-hidden="true" />
-            ) : (
-              <Play className="h-5 w-5 shrink-0 fill-white" aria-hidden="true" />
-            )}
-            <span className="truncate">{labelLangkah}</span>
-          </button>
-        </div>
-      </div>
-
       {lockedMsg && (
         <div
           role="status"
           className="fixed inset-x-0 z-30 px-4"
-          style={{ bottom: "calc(136px + var(--host-bottom) + var(--bottom-safe))" }}
+          style={{ bottom: "calc(86px + var(--host-bottom) + var(--bottom-safe))" }}
         >
           <div className="pop-in mx-auto flex w-full max-w-xl items-start gap-2.5 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] p-3 shadow-lg">
             <CharacterAvatar character="bibo" mood="berpikir" size={40} decorative />

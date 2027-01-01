@@ -76,7 +76,7 @@ function SoundSettings() {
               <span className={soundOn ? "text-[var(--accent-text)]" : "text-[var(--text)]"}>
                 {soundOn ? "Menyala" : "Mati"}
               </span>
-              . Bunyinya beda tipis untuk tombol utama, pilihan, benar, perlu perbaikan, dan selesai level.
+              . Bunyinya beda tipis untuk tombol utama, pilihan, benar, perlu perbaikan, dan selesai pertemuan.
             </p>
           </div>
           <button
@@ -251,12 +251,12 @@ export function ResetProgressCard({ onResetDone }: { onResetDone?: () => void })
 
   return (
     <div>
-      <SectionTitle sub="Mulai lagi dari Level 1, seperti baru pertama kali memakai Belajar Public Speaking.">
+      <SectionTitle sub="Mulai lagi dari Pertemuan 1, seperti baru pertama kali memakai Belajar Public Speaking.">
         Reset Progres
       </SectionTitle>
       <div className="rounded-[var(--radius)] border-2 border-[#f3b8b3] bg-[var(--surface)] p-4">
         <SpeechBubble character="raka" mood="grogi" pose="mendengar" avatarSize={48} name="Raka · Hati-hati ya">
-          Reset menghapus level yang sudah selesai, XP, bintang, rekaman latihan, naskah, dan riwayat Guru AI. API key kamu <strong>tidak</strong> dihapus.
+          Reset menghapus pertemuan yang sudah dipelajari, XP, bintang bukti, rekaman latihan, naskah, dan riwayat Guru AI. API key kamu <strong>tidak</strong> dihapus.
         </SpeechBubble>
         <button
           type="button"
@@ -286,7 +286,7 @@ export function ResetProgressCard({ onResetDone }: { onResetDone?: () => void })
                 </div>
                 <h2 className="font-display mt-1 text-2xl font-black text-[var(--text)]">Reset selesai!</h2>
                 <p className="mt-1.5 font-semibold text-[var(--dim)]">
-                  Progresmu kembali ke nol. Kamu mulai lagi dari Level 1.
+                  Progresmu kembali ke nol. Kamu mulai lagi dari Pertemuan 1.
                 </p>
                 <button
                   type="button"
@@ -298,7 +298,7 @@ export function ResetProgressCard({ onResetDone }: { onResetDone?: () => void })
                   }}
                   className="btn-3d mt-4 w-full rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-6 py-3.5 font-black tracking-wide text-white uppercase"
                 >
-                  Mulai dari Level 1
+                  Mulai dari Pertemuan 1
                 </button>
               </>
             ) : (
@@ -313,7 +313,7 @@ export function ResetProgressCard({ onResetDone }: { onResetDone?: () => void })
                   Yang akan hilang dan <strong className="text-[var(--text)]">tidak bisa dikembalikan</strong>:
                 </p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5 text-left font-semibold text-[var(--text)]">
-                  <li>Semua level, XP, bintang, dan lencana</li>
+                  <li>Semua pertemuan, XP, bintang bukti, dan lencana</li>
                   <li>Rekaman dan catatan latihan</li>
                   <li>Naskah dan riwayat Guru AI</li>
                   <li>Jawaban penilaian awal dan nama profil</li>
@@ -361,14 +361,14 @@ function HelpCard() {
       </SpeechBubble>
       <Card>
         <ol className="list-decimal space-y-1.5 pl-5 font-semibold text-[var(--text)]">
-          <li>Buka menu <strong>Belajar</strong> di bawah — itu peta gunung 100 levelmu.</li>
-          <li>Tekan tombol hijau besar <strong>LANJUT NAIK</strong>.</li>
-          <li>Ikuti langkahnya satu per layar: Tujuan, Teknik singkat, Video bab bila ada, Contoh, Bicara (rekam), Cek Paham, Umpan Balik, Selesai. Membacanya sebentar, bicaranya yang lama.</li>
-          <li>Selesai, kamu dapat XP dan bintang, lalu naik satu level di gunung.</li>
-          <li>Besok, lanjut level berikutnya. Satu level sehari sudah bagus.</li>
+          <li>Buka menu <strong>Belajar</strong> di bawah — itu peta kuliah 8 semester, 13 mata kuliah, 100 pertemuan.</li>
+          <li>Tekan tombol besar <strong>Lanjut Pertemuan</strong> di kartu atas.</li>
+          <li>Ikuti langkahnya satu per layar: Tujuan, Materi Kuliah, Video bila ada, Contoh Siap Ucap, Coba Ucapkan (boleh dilewati), Kuis, Umpan Balik, Selesai.</li>
+          <li>Selesai tercatat Dipelajari. XP dan bintang hanya dari bukti: kuis benar, rekaman di menu Latihan, misi nyata + refleksi.</li>
+          <li>Besok, lanjut pertemuan berikutnya. Satu pertemuan sehari sudah bagus.</li>
         </ol>
         <p className="mt-3 font-semibold text-[var(--dim)]">
-          Menu lain: <strong className="text-[var(--text)]">Materi</strong> untuk pelajaran, video, dan bacaan;{" "}
+          Menu lain: <strong className="text-[var(--text)]">Materi</strong> untuk Perpustakaan (88 bacaan lama, tanpa XP) dan video;{" "}
           <strong className="text-[var(--text)]">Latihan</strong> untuk sesi rekam video/suara;{" "}
           <strong className="text-[var(--text)]">Guru AI</strong> untuk diajar dan dilatih AI;{" "}
           <strong className="text-[var(--text)]">Profil</strong> untuk piala, progres, dan pengaturan ini.

@@ -8,7 +8,8 @@ import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, ChevronRight, GraduationCap, RotateCcw } from "lucide-react";
 import { api } from "./api";
-import { SKOR_LULUS, semesterInfo, skorUjian, soalUjian } from "./ujian";
+import { SKOR_LULUS, semesterInfo, skorUjian } from "./ujian";
+import { soalUjian } from "./pendalaman";
 import { CharacterAvatar, Mascot, SpeechBubble } from "./game-ui";
 import { playSound } from "./sound";
 import type { AppState } from "./types";
@@ -107,7 +108,7 @@ export function UjianSemester({
             </span>
           </SpeechBubble>
           <ul className="mt-3 space-y-1.5 rounded-2xl bg-[var(--surface-2)] px-3.5 py-3 text-[13.5px] leading-snug font-bold text-[var(--text)]">
-            <li>Lulus: skor {SKOR_LULUS} atau lebih{semester < 8 ? `, Semester ${semester + 1} terbuka` : ", lalu Wisuda"}.</li>
+            <li>Lulus: skor {SKOR_LULUS} atau lebih{semester < 8 ? `, Semester ${semester + 1} terbuka` : ", satu syarat Wisuda terpenuhi (Wisuda tetap butuh bukti rekaman, misi nyata, dan penilaian AI)"}.</li>
             <li>Belum lulus: dapat ulasan bagian yang perlu diulang, lalu boleh coba lagi. Tanpa hukuman.</li>
             <li>Soal tanpa suara. Skor terbaikmu yang disimpan{best > 0 ? ` (sekarang ${best})` : ""}.</li>
           </ul>
@@ -240,7 +241,7 @@ export function UjianSemester({
         >
           {lulus
             ? semester === 8
-              ? "Ujian akhir lulus. Kamu siap Wisuda: master komunikasi yang tetap mau berlatih."
+              ? "Ujian akhir lulus — satu syarat Wisuda terbukti. Wisuda dan gelar Master Komunikasi hanya bila bukti lain juga lengkap: bintang paham, rekaman, misi nyata + refleksi, dan rekaman dinilai AI. Cek daftarnya di Profil."
               : `Semester ${semester} tuntas dan ujiannya lulus. Semester ${semester + 1} terbuka di atas peta — naik satu tingkat lagi.`
             : "Belum lulus bukan gagal. Baca ulasan di bawah, ulangi pertemuan yang ditunjuk, lalu coba lagi. Skor terbaikmu tidak akan turun."}
         </SpeechBubble>
@@ -291,7 +292,7 @@ export function UjianSemester({
               onClick={onLanjut}
               className="btn-3d sticky-action-safe flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 text-base font-black tracking-wide text-white uppercase shadow-[0_6px_16px_rgba(43,51,80,0.18)]"
             >
-              {semester === 8 ? "Wisuda" : `Lanjut Semester ${semester + 1}`}
+              {semester === 8 ? "Kembali — Cek Syarat Wisuda di Profil" : `Lanjut Semester ${semester + 1}`}
               <ChevronRight className="h-5 w-5" aria-hidden="true" />
             </button>
           ) : (

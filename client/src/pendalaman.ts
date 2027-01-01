@@ -283,3 +283,28 @@ export function kuisSkenario(chapterId: number, day: number, chapterFrom: number
   const options = pool.map((_, i) => pool[(i + shift) % 3]!);
   return { q, options, correct: options.indexOf(benar), why: `Pembahasan: ${why}` };
 }
+
+import { semesterInfo } from "./ujian";
+
+export interface SoalUjian {
+  q: string;
+  options: string[];
+  correct: number;
+  why: string;
+  mkKode: string;
+  mkTitle: string;
+}
+
+/** Soal ujian satu semester: 4 skenario tiap mata kuliahnya. Di sini
+ *  (bukan ujian.ts) supaya teks skenario tidak masuk chunk awal. */
+export function soalUjian(semester: number): SoalUjian[] {
+  const info = semesterInfo(semester);
+  const soal: SoalUjian[] = [];
+  for (const mk of info.mataKuliah) {
+    for (let i = 0; i < 4; i++) {
+      const s = kuisSkenario(mk.id, mk.from + i, mk.from);
+      soal.push({ ...s, mkKode: mk.kode, mkTitle: mk.title });
+    }
+  }
+  return soal;
+}

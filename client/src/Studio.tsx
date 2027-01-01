@@ -7,7 +7,7 @@ import type { Actions } from "../../server/src/actions";
 import { TWISTERS, randomTopic } from "./content";
 import { chapterOfLevel, countFillers, levelDef } from "./curriculum";
 import { LATIHAN_REKAM, latihanRekamOf } from "./kuliah";
-import { sessionXp } from "./game";
+import { XP } from "./game";
 import { Card, EvaluationCard, PageHeader, fmtDuration, teacherFeedback } from "./components";
 import { BreathingTool } from "./Breathing";
 import { AudienceRow, CharacterAvatar, SpeechBubble, type CharacterId } from "./game-ui";
@@ -99,7 +99,7 @@ export function Studio({
   const currentDay = Array.from({ length: 100 }, (_, i) => i + 1).find((d) => !doneDays.has(d)) ?? 100;
   const currentChapter = chapterOfLevel(currentDay);
   const jeda = latihanRekamOf(currentChapter.id);
-  const jedaSudah = (appState?.sessions ?? []).some((x) => x.topic === jeda.topic);
+  const jedaSudah = (appState?.sessions ?? []).some((x) => x.topic === jeda.topic && x.hasMedia);
 
   const [phase, setPhase] = useState<Phase>("setup");
   const [sessionType, setSessionType] = useState<string>(initialTopic ? "level" : "video");
@@ -427,7 +427,7 @@ export function Studio({
     onSuccess: () => {
       playSound("correct");
       setManError("");
-      setManNotice("Sesi manual tersimpan. Kamu bisa melihatnya di menu Profil → Piala & Progres Saya, bagian jurnal.");
+      setManNotice("Catatan manual tersimpan di riwayat Latihan di bawah dan tetap ada sesudah reload. Tanpa XP dan bukan bukti bersuara — bukti bersuara hanya rekaman.");
       setManMinutes("");
       setManTranscript("");
     },
@@ -460,7 +460,7 @@ export function Studio({
     <div>
       {!initialTopic && <PageHeader
         title="Ruang Latihan"
-        sub="Rekam, berhenti, langsung tersimpan. Tanpa bintang, tanpa isian."
+        sub="Rekam berkali-kali, berhenti, langsung tersimpan privat di perangkat ini. Penilaian AI opsional; gagal pun rekaman tetap tersimpan belum dinilai."
         character="raka"
         mood="semangat"
         guideName="Raka · Teman latihanmu"
@@ -767,7 +767,7 @@ export function Studio({
                 >
                   {saveManual.isPending
                     ? "Menyimpan…"
-                    : `Simpan Sesi Manual · +${sessionXp(Math.max(0, Math.round((Number(manMinutes.replace(",", ".")) || 0) * 60)))} XP`}
+                    : "Simpan Catatan Manual (tanpa XP, bukan bukti bersuara)"}
                 </button>
               </div>
             )}
@@ -802,6 +802,8 @@ export function Studio({
           )}
         </>
       )}
+
+      {phase === "setup" && <RiwayatLatihan sessions={appState?.sessions ?? []} onChanged={invalidate} />}
 
       {phase === "recording" && (
         <Card>
@@ -904,7 +906,7 @@ export function Studio({
             )}
             {phase === "saved" && (
               <p role="status" className="mt-3 rounded-2xl bg-[var(--accent-soft)] px-3.5 py-2.5 text-center text-[14px] font-extrabold text-[var(--accent-text)]">
-                Rekaman tersimpan. Selesai — boleh kembali kuliah kapan saja.
+                Rekaman tersimpan privat di perangkat ini, status: belum dinilai AI. Selesai — boleh kembali kuliah kapan saja, atau minta penilaian opsional di bawah.
               </p>
             )}
           </Card>
@@ -944,7 +946,7 @@ export function Studio({
                 <Card className="mt-4">
                   <SpeechBubble character="laras" mood="semangat" pose="bicara" avatarSize={52} name="Bu Laras · Gurumu">
                     <span className="font-display section-title block">Mau dinilai?</span>
-                    <span className="block text-sm font-semibold text-[var(--dim)]">Opsional. Aku menilai dari transkrip dan metrik sesimu. Rekamanmu sudah tersimpan apa pun hasilnya — kalau AI sedang tidak bisa, tidak ada yang hilang.</span>
+                    <span className="block text-sm font-semibold text-[var(--dim)]">Opsional. Aku menilai dari transkrip dan metrik sesimu. Rekamanmu sudah tersimpan apa pun hasilnya — kalau AI gagal, statusnya tetap belum dinilai AI dan yang tampil hanya penilaian lokal berlabel jujur.</span>
                   </SpeechBubble>
                   <details className="mt-3">
                   <summary className="cursor-pointer text-sm font-bold text-[var(--dim)]">Transkrip (opsional, boleh dilewati)</summary>
@@ -965,7 +967,7 @@ export function Studio({
                     disabled={evaluate.isPending}
                     className="btn-3d border-[#e6a800] mt-3 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ffc800] px-6 py-3 text-base font-extrabold text-[#7a5200] disabled:opacity-60 uppercase tracking-wide"
                   >
-                    <Sparkles className="h-5 w-5" aria-hidden="true" /> {evaluate.isPending ? "Guru AI sedang menilai…" : "Minta Penilaian Guru AI · +15 XP"}
+                    <Sparkles className="h-5 w-5" aria-hidden="true" /> {evaluate.isPending ? "Guru AI sedang menilai…" : `Minta Penilaian Guru AI · +${XP.evaluation} XP sekali per rekaman`}
                   </button>
                 </Card>
               ) : (
@@ -986,5 +988,83 @@ export function Studio({
         </>
       )}
     </div>
+  );
+}
+
+/* Riwayat Latihan: rekaman + catatan manual, privat di perangkat
+   ini (IndexedDB). Bisa dihapus satu-satu; status dinilai AI hanya
+   untuk penilaian AI sungguhan, bukan penilaian lokal. */
+function RiwayatLatihan({
+  sessions, onChanged,
+}: {
+  sessions: {
+    id: number; topic: string; mode: string; seconds: number; fillers: number;
+    transcript: string; hasMedia: boolean; dinilaiAi: boolean; created_at: string;
+  }[];
+  onChanged: () => void;
+}) {
+  const [confirmId, setConfirmId] = useState<number | null>(null);
+  const [err, setErr] = useState("");
+  const remove = useMutation({
+    mutationFn: (id: number) => api.deleteSession({ id }),
+    onError: () => setErr("Riwayat gagal dihapus. Coba lagi."),
+    onSettled: onChanged,
+  });
+  return (
+    <section aria-label="Riwayat Latihan" className="mt-5">
+      <h2 className="font-display section-title text-[var(--text)]">Riwayat Latihan ({sessions.length})</h2>
+      <p className="mt-0.5 text-[13px] font-semibold text-[var(--dim)]">
+        Privat: rekaman dan catatan hanya tersimpan di perangkat ini. Catatan manual tanpa XP dan bukan bukti bersuara.
+      </p>
+      {err && <p role="alert" className="mt-2 rounded-xl bg-[var(--amber-soft)] p-3 text-sm font-semibold text-[var(--text)]">{err}</p>}
+      {sessions.length === 0 ? (
+        <p className="mt-2 rounded-2xl bg-[var(--surface-2)] px-3.5 py-3 text-sm font-semibold text-[var(--dim)]">
+          Belum ada riwayat. Rekam satu sesi pendek di atas — boleh berkali-kali, tidak ada yang menilai tanpa izinmu.
+        </p>
+      ) : (
+        <ul className="mt-2 space-y-2">
+          {sessions.slice(0, 30).map((x) => (
+            <li key={x.id} className="game-card p-3">
+              <div className="flex items-start gap-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-extrabold text-[var(--text)]">{x.topic}</span>
+                  <span className="block text-xs font-semibold text-[var(--dim)]">
+                    {new Date(x.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })} ·{" "}
+                    {x.hasMedia ? (x.mode === "video" ? "Rekaman video" : "Rekaman suara") : "Catatan manual"} · {fmtDuration(x.seconds)} ·{" "}
+                    {x.fillers} kata pengisi ·{" "}
+                    {x.hasMedia ? (x.dinilaiAi ? "sudah dinilai AI" : "belum dinilai AI") : "bukan bukti bersuara"}
+                  </span>
+                  {x.transcript && (
+                    <span className="mt-1 line-clamp-2 block text-[13px] font-medium text-[var(--dim)]">“{x.transcript}”</span>
+                  )}
+                </span>
+                {confirmId === x.id ? (
+                  <span className="flex shrink-0 flex-col gap-1">
+                    <button type="button" disabled={remove.isPending} onClick={() => remove.mutate(x.id)} className="rounded-xl bg-[var(--record)] px-3 py-1.5 text-xs font-extrabold text-white disabled:opacity-60">
+                      Ya, hapus
+                    </button>
+                    <button type="button" onClick={() => setConfirmId(null)} className="rounded-xl bg-[var(--surface-2)] px-3 py-1.5 text-xs font-extrabold text-[var(--text)]">
+                      Batal
+                    </button>
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmId(x.id)}
+                    aria-label={`Hapus riwayat ${x.topic}`}
+                    className="shrink-0 rounded-xl bg-[var(--surface-2)] px-3 py-1.5 text-xs font-extrabold text-[var(--record)]"
+                  >
+                    Hapus
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {sessions.length > 30 && (
+        <p className="mt-2 text-xs font-semibold text-[var(--dim)]">Menampilkan 30 riwayat terbaru; jurnal lengkap ada di Profil → Piala &amp; Progres.</p>
+      )}
+    </section>
   );
 }

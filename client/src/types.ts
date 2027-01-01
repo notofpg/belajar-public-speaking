@@ -10,7 +10,8 @@ export type Profile = NonNullable<AppState["profile"]>;
 export type ChatItem = AppState["chat"][number];
 
 // Lima menu utama di bawah, masing-masing satu tugas jelas:
-// Belajar (gunung 100 level), Materi (pelajaran/video/bacaan),
+// Belajar (peta kuliah 8 semester/13 mata kuliah/100 pertemuan),
+// Materi (Perpustakaan 88 bacaan lama + video),
 // Latihan (sesi rekam), Guru AI (guru pribadi), Profil (progres+pengaturan).
 // video/rencana/pengaturan adalah layar pendukung di dalam menu itu.
 export type TabId =

@@ -405,7 +405,7 @@ export const MISSIONS: Mission[] = [
   { key: "misi-pendapat", title: "Sampaikan 1 pendapat / pertanyaan singkat di pertemuan kecil", detail: "Rapat, kelas, pengajian, atau kumpul keluarga. Satu kalimat pun dihitung.", rung: 6 },
   { key: "misi-cerita", title: "Bicara 3 menit di depan 2–3 orang", detail: "Pakai kartu poin Pendapat–Alasan–Contoh. Minta 1 pujian + 1 saran saja setelahnya.", rung: 7 },
   { key: "misi-presentasi", title: "Presentasi / cerita 5 menit di depan 5 orang", detail: "Di tempat kerja, komunitas, atau acara keluarga. Rekam bila diizinkan.", rung: 8 },
-  { key: "misi-panggung", title: "Bicara 3–5 menit di depan kelompok kecil / komunitas", detail: "Misi puncak Bab 4 (Level 26). Grogi 3–4/10 dan selesai tanpa kabur = berhasil.", rung: 9 },
+  { key: "misi-panggung", title: "Bicara 3–5 menit di depan kelompok kecil / komunitas", detail: "Misi puncak kelompok kecil. Grogi 3–4/10 dan selesai tanpa kabur = berhasil.", rung: 9 },
   { key: "misi-berikutnya", title: "Jadwalkan panggung berikutnya dalam 2 minggu", detail: "Komunitas, klub bicara seperti Toastmasters, atau presentasi kecil di tempat kerja — supaya momentum tidak hilang.", rung: 10 },
   { key: "misi-cerita-nyata", title: "Ceritakan kisah 3 menit di depan 3–5 orang", detail: "Pakai struktur tokoh → masalah → perubahan. Minta pendengar menyebut bagian yang paling mereka ingat.", rung: 8 },
   { key: "misi-presentasi-kerja", title: "Presentasi 5 menit di kelas / tempat kerja", detail: "Satu pesan inti, maksimal 3 poin, tutup dengan ajakan atau keputusan yang jelas.", rung: 9 },
@@ -500,4 +500,40 @@ export function levelDef(level: number): LevelDef {
 
 export function levelTitle(level: number): string {
   return levelDef(level).title;
+}
+
+/** Langkah satu pertemuan, urut. Video hanya bila pertemuan ini
+ *  memang punya video teknik — tidak ada langkah kosong. Di sini
+ *  (bukan Level.tsx) supaya Beranda bisa membacanya tanpa menarik
+ *  seluruh layar pertemuan ke chunk awal. */
+export function levelSteps(day: number): string[] {
+  const hasVideo = VIDEOS.some((v) => v.level === day);
+  return [
+    "Tujuan",
+    "Materi Kuliah",
+    ...(hasVideo ? ["Video"] : []),
+    "Contoh Siap Ucap",
+    "Coba Ucapkan",
+    "Kuis",
+    "Umpan Balik",
+    "Selesai",
+  ];
+}
+
+/* Satu pintu: langkah yang belum selesai di tengah pertemuan
+   disimpan di perangkat ini, supaya tombol utama Beranda
+   meneruskan persis di langkah itu. */
+export const RESUME_KEY = "bicara-resume-v3";
+export function readResume(): { day: number; step: number } | null {
+  try {
+    const raw = window.localStorage.getItem(RESUME_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw) as { day?: number; step?: number };
+    if (!v.day || !v.step || v.day < 1 || v.day > TOTAL_LEVELS) return null;
+    const steps = levelSteps(v.day);
+    if (v.step < 2 || v.step >= steps.length) return null;
+    return { day: v.day, step: v.step };
+  } catch {
+    return null;
+  }
 }

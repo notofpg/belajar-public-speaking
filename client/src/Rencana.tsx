@@ -1,4 +1,4 @@
-// Layar pendukung: Daftar 100 Level (bentuk daftar dari gunung di Belajar)
+// Layar pendukung: Daftar 100 Pertemuan (8 semester, 13 mata kuliah)
 // plus pendukung perjalanan (berani bertahap, bantuan grogi, naskah, bacaan).
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ChevronRight } from "lucide-react";
@@ -54,14 +54,14 @@ export function Rencana({
     <div ref={topRef} className="w-full">
       {onBack && (
         <button type="button" onClick={onBack} className="flex items-center gap-1 py-2 font-bold text-[var(--dim)]">
-          <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Kembali ke Gunung
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Kembali ke Peta Kuliah
         </button>
       )}
       <Learn state={state} onPractice={onPractice} onStartLevel={onStartLevel} initialSection="rencana" />
 
       <SpeechBubble character="bibo" mood="senang" pose="bicara" avatarSize={48} name="Bibo" className="mt-9 mb-3">
         <span className="font-display block text-xl font-black">Pendukung perjalananmu</span>
-        <span className="block text-sm font-semibold text-[var(--dim)]">Buka hanya saat kamu butuh. Untuk belajar harian, cukup ikuti gunung di menu Belajar.</span>
+        <span className="block text-sm font-semibold text-[var(--dim)]">Buka hanya saat kamu butuh. Untuk belajar harian, cukup ikuti peta kuliah di menu Belajar.</span>
       </SpeechBubble>
       <ul className="space-y-2.5">
         {SUPPORT.map(({ view: v, title, desc, character }) => (

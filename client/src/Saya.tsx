@@ -2,7 +2,7 @@
 // Isinya jelas dan berlabel: nama + level pemain, angka poin (XP, api,
 // bintang, level selesai), lalu tombol besar: Piala & Progres,
 // Penilaian Awal, Pengaturan, dan Reset Progres.
-import { useEffect, useState, type ComponentType } from "react";
+import { Suspense, lazy, useEffect, useState, type ComponentType } from "react";
 import {
 ArrowLeft,
 ChevronRight,
@@ -17,9 +17,9 @@ Trophy,
 } from "lucide-react";
 import { computeGame } from "./game";
 import { CHARACTERS, CharacterAvatar, MAIN_CAST, Mascot, type AvatarMood, type AvatarPose, type CharacterId } from "./game-ui";
-import { Learn } from "./Learn";
-import { ResetProgressCard } from "./More";
-import { Progress } from "./Progress";
+const Learn = lazy(() => import("./Learn").then((m) => ({ default: m.Learn })));
+const ResetProgressCard = lazy(() => import("./More").then((m) => ({ default: m.ResetProgressCard })));
+const Progress = lazy(() => import("./Progress").then((m) => ({ default: m.Progress })));
 import type { AppState } from "./types";
 
 export type SayaView = "menu" | "progres" | "penilaian" | "pengaturan";
@@ -52,6 +52,7 @@ export function Saya({
 
   if (view !== "menu") {
     return (
+      <Suspense fallback={<p className="py-10 text-center font-bold text-[var(--dim)]" role="status">Sebentar ya…</p>}>
       <div className="w-full">
         <button type="button" onClick={() => setView("menu")} className="flex items-center gap-1 py-2 font-bold text-[var(--dim)]">
           <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Kembali ke Profil
@@ -59,6 +60,7 @@ export function Saya({
         {view === "progres" && <Progress state={state} />}
         {view === "penilaian" && <Learn state={state} onPractice={onPractice} initialSection="penilaian" />}
       </div>
+      </Suspense>
     );
   }
 
@@ -80,7 +82,7 @@ export function Saya({
       title: "Penilaian Awal Saya",
       desc: state.profile?.assessed
         ? "Lihat atau ubah jawaban 3 pertanyaan di awal tadi."
-        : "Belum diisi. Jawab 3 pertanyaan mudah supaya levelmu pas.",
+        : "Belum diisi. Jawab 3 pertanyaan mudah supaya pertemuan pertamamu pas.",
       Icon: ClipboardCheck,
       chip: "bg-[#f3e8ff] text-[#8b46c7]",
       onClick: () => setView("penilaian"),
@@ -95,8 +97,8 @@ export function Saya({
             onClick: () => onOpenSupport("toolkit"),
           },
           {
-            title: "Daftar 100 Level",
-            desc: "Semua level dalam bentuk daftar, plus pendukung perjalananmu.",
+            title: "Daftar 100 Pertemuan",
+            desc: "8 semester, 13 mata kuliah, 100 pertemuan dalam bentuk daftar.",
             Icon: ListOrdered,
             chip: "bg-[#f3e8ff] text-[#8b46c7]",
             onClick: () => onOpenSupport("rencana"),
@@ -142,7 +144,7 @@ export function Saya({
         </div>
         <p className="mt-1.5 text-sm font-semibold text-[var(--dim)]">
           {game.xp === 0 && doneDays === 0
-            ? "Selesaikan Level 1 untuk dapat XP pertamamu."
+            ? "Selesaikan Pertemuan 1 untuk dapat XP bukti pertamamu."
             : game.xpForNextLevel > 0
               ? `${game.xpInLevel} dari ${game.xpForNextLevel} XP menuju level pemain berikutnya.`
               : "Level pemain tertinggi. Luar biasa!"}
@@ -165,11 +167,11 @@ export function Saya({
             <p className="flex items-center justify-center gap-0.5 text-lg font-black text-[#9a6500]">
               <Star className="h-5 w-5 fill-[#ffc800] text-[#e6a800]" aria-hidden="true" /> {game.totalStars}
             </p>
-            <p className="text-[11px] font-extrabold text-[#9a6500]">bintang</p>
+            <p className="text-[11px] font-extrabold text-[#9a6500]">bintang bukti</p>
           </div>
           <div className="rounded-2xl bg-[var(--accent-soft)] px-1 py-2.5">
             <p className="text-lg font-black text-[var(--accent-text)]">{doneDays}/100</p>
-            <p className="text-[11px] font-extrabold text-[var(--accent-text)]">level selesai</p>
+            <p className="text-[11px] font-extrabold text-[var(--accent-text)]">pertemuan dipelajari</p>
           </div>
         </div>
       </div>
@@ -227,7 +229,7 @@ export function Saya({
         </ul>
       </details>
 
-      <ResetProgressCard onResetDone={onResetDone} />
+      <Suspense fallback={null}><ResetProgressCard onResetDone={onResetDone} /></Suspense>
 
       <p className="mt-5 text-center text-sm font-semibold text-[var(--dim)]">
         Belajar hariannya di menu <strong className="text-[var(--text)]">Belajar</strong> di bawah ya.

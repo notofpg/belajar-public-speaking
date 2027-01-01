@@ -1,34 +1,43 @@
-// Mesin game Belajar Public Speaking: XP, level pemain, hari beruntun, Tugas Hari Ini, lencana,
-// dan Tantangan Akhir Bab — semuanya DIHITUNG dari progres belajar asli pengguna
-// (pelajaran, hari rencana, tangga, sesi, misi, chat), bukan data pura-pura.
-// Progres lama otomatis jadi XP awal; tidak ada yang hilang.
+// Mesin game Belajar Public Speaking: XP, level pemain, hari beruntun,
+// Tugas Hari Ini, lencana, dan tantangan akhir mata kuliah.
+// XP & bintang TIDAK lagi ditambah tiap klik: semuanya dihitung ulang
+// dari bukti (bukti.ts) — kuis benar, rekaman terbukti, misi nyata +
+// refleksi. Chat, naskah, checklist, bacaan Perpustakaan, catatan
+// manual, dan pengulangan tidak memberi XP farming. Progres lama
+// tetap membuka akses (Dipelajari), tetapi XP/bintangnya bisa turun
+// ke angka yang terbukti. Itu disengaja: angkanya jujur.
 
-import { STAGES, TOTAL_LESSONS } from "./content";
+// 88 bacaan Perpustakaan (content.ts) tidak diimpor di sini supaya
+// teksnya tidak masuk chunk awal; angka ini harus sama dengan
+// TOTAL_LESSONS di content.ts.
+const TOTAL_LESSONS = 88;
+const RAK_SUARA_JELAS = ["2-1", "2-2", "2-3", "2-4"];
 import { CHAPTERS, LEVELS, MISSIONS, TOTAL_LEVELS } from "./curriculum";
+import { MATA_KULIAH, latihanRekamOf } from "./kuliah";
+import { XP_BUKTI, hitungBukti, xpSesi, type HasilBukti } from "./bukti";
 import { langkahBerikutnya } from "./ujian";
 import type { AppState, TabId } from "./types";
 
 export const XP = {
-  assessment: 20,
-  lesson: 15,
-  day: 20,
-  rung: 30,
-  sessionBase: 20,
-  evaluation: 15,
-  mission: 50,
-  chatMessage: 5,
-  chatCap: 50,
-  draft: 10,
-  draftCap: 30,
-  checklistItem: 2,
+  assessment: XP_BUKTI.assessment,
+  studied: XP_BUKTI.studied,
+  quizCorrect: XP_BUKTI.quizCorrect,
+  spokeTried: XP_BUKTI.spokeTried,
+  rung: XP_BUKTI.ladderRung,
+  sessionBase: XP_BUKTI.sessionBase,
+  evaluation: XP_BUKTI.evaluationAi,
+  mission: XP_BUKTI.missionTransfer,
 } as const;
 
-export function sessionXp(seconds: number): number {
-  return XP.sessionBase + Math.min(20, Math.floor(seconds / 60) * 5);
+/** XP sesi hanya untuk rekaman terbukti; catatan manual = 0. */
+export function sessionXp(seconds: number, hasMedia = true): number {
+  return xpSesi({ seconds, hasMedia });
 }
 
 // Ambang XP kumulatif untuk naik level pemain.
-const LEVEL_THRESHOLDS = [0, 50, 120, 220, 350, 520, 730, 980, 1280, 1650, 2100, 2650, 3300, 4100, 5000];
+// Ambang disesuaikan ekonomi XP bukti (maks ±2.700), supaya gelar
+// tertinggi benar-benar bisa dicapai dari bukti, bukan angka hiasan.
+const LEVEL_THRESHOLDS = [0, 40, 90, 160, 260, 400, 580, 800, 1050, 1350, 1700, 2050, 2400];
 export const LEVEL_TITLES = [
   "Pemula Berani",
   "Suara Pertama",
@@ -39,10 +48,8 @@ export const LEVEL_TITLES = [
   "Pembicara Tenang",
   "Bintang Kelompok Kecil",
   "Orator Percaya Diri",
-  "Master Panggung",
   "Bintang Panggung Besar",
   "Suara Legenda",
-  "Legenda Public Speaking",
   "Public Speaker Handal",
   "Master Public Speaking",
 ];
@@ -160,12 +167,17 @@ export interface GameState {
   bossDone: boolean[];
   totalStars: number;
   maxStars: number;
+  /** Hasil model bukti: Dipelajari vs Berani Bicara, bintang, IPK, Wisuda. */
+  bukti: HasilBukti;
 }
 
-export function dayStars(rec: { done: boolean; anxietyBefore: number; anxietyAfter: number } | undefined): number {
-  // Selesai adalah selesai: bintang penuh tanpa isian tegang atau
-  // cek satu-satu. Gamifikasi tidak pernah menahan belajar.
-  return rec?.done ? 3 : 0;
+export function dayStars(
+  rec: { done: boolean; bukti?: { quiz: string | null } | null } | undefined,
+): number {
+  // Bintang paham pertemuan ini: hanya kuis yang dijawab benar.
+  // Selesai tanpa bukti = Dipelajari, bintangnya kosong — belajar
+  // tetap tidak ditahan, yang dijaga hanya klaimnya.
+  return rec?.done && rec.bukti?.quiz === "correct" ? 1 : 0;
 }
 
 export function computeGame(
@@ -178,22 +190,24 @@ export function computeGame(
   const lessonsDone = state.doneLessons.length;
   const daysDone = state.days.filter((d) => d.done).length;
   const rungsDone = state.ladder.filter((l) => l.done).length;
-  const missionsDone = state.missions.length;
-  // Total sepanjang masa dari server; daftar sesi/chat yang ditampilkan dibatasi.
   const chatUser = state.totals.chatUser;
-  const sessionCount = state.totals.sessions;
 
-  const xp =
-    (assessed ? XP.assessment : 0) +
-    lessonsDone * XP.lesson +
-    daysDone * XP.day +
-    rungsDone * XP.rung +
-    state.totals.sessionXp +
-    state.totals.evaluations * XP.evaluation +
-    missionsDone * XP.mission +
-    Math.min(XP.chatCap, chatUser * XP.chatMessage) +
-    Math.min(XP.draftCap, state.drafts.length * XP.draft) +
-    state.checkedItems.length * XP.checklistItem;
+  // Satu sumber kebenaran XP/bintang/IPK/Wisuda: model bukti.
+  const bukti = hitungBukti({
+    assessed,
+    days: state.days,
+    sessions: state.activity.sessions.map((x) => ({
+      id: x.id, topic: x.topic, mode: "", seconds: x.seconds, hasMedia: x.hasMedia,
+    })),
+    evaluations: state.evaluations,
+    missions: state.missions,
+    exams: state.exams,
+    mataKuliah: MATA_KULIAH.map((mk) => ({ ...mk, jedaTopic: latihanRekamOf(mk.id).topic })),
+    totalMisi: MISSIONS.length,
+    ladderDone: rungsDone,
+  });
+  const xp = bukti.xp;
+  const sessionCount = bukti.rekamanTerbukti;
 
   let level = 1;
   for (let i = 0; i < LEVEL_THRESHOLDS.length; i++) {
@@ -272,53 +286,47 @@ export function computeGame(
   }
 
   // --- Aktivitas & XP hari ini (Tugas Hari Ini) ---
-  const lessonsToday = state.activity.lessons.filter(isToday).length;
-  const daysToday = state.activity.days.filter(isToday).length;
+  // XP hari ini mengikuti model bukti: pertemuan dipelajari hari ini
+  // (+ kuis benar/mencoba dari buktinya), rekaman terbukti hari ini,
+  // tangga hari ini. Chat, Perpustakaan, checklist, naskah, catatan
+  // manual: 0 XP. Misi transfer tidak punya tanggal di state, jadi
+  // tidak dihitung di sini (XP totalnya tetap masuk lewat bukti).
+  const daysTodayRows = state.days.filter((d) => d.done && d.done_at && isToday(d.done_at));
+  const daysToday = daysTodayRows.length;
   const rungsToday = state.activity.ladder.filter(isToday).length;
-  const missionsToday = state.activity.missions.filter(isToday).length;
   const sessionsToday = state.activity.sessions.filter((x) => isToday(x.at));
-  const secondsToday = sessionsToday.reduce((a, x) => a + x.seconds, 0);
-  const evalsToday = state.activity.evaluations.filter(isToday).length;
+  const rekamanToday = sessionsToday.filter((x) => x.hasMedia);
+  const secondsToday = rekamanToday.reduce((a, x) => a + x.seconds, 0);
   const chatToday = state.activity.chat.filter(isToday).length;
-  const checklistToday = state.activity.checklist.filter(isToday).length;
-  const draftsToday = state.drafts.filter((d) => isToday(d.created_at)).length;
   const assessedToday = state.profile?.assessed_at ? isToday(state.profile.assessed_at) : false;
-  // XP berbatas (chat/naskah) dihitung selisih batasnya, supaya XP hari ini
-  // tidak lebih besar dari kenaikan XP total yang sebenarnya.
-  const chatXpToday =
-    Math.min(XP.chatCap, chatUser * XP.chatMessage) -
-    Math.min(XP.chatCap, Math.max(0, chatUser - chatToday) * XP.chatMessage);
-  const draftXpToday =
-    Math.min(XP.draftCap, state.drafts.length * XP.draft) -
-    Math.min(XP.draftCap, Math.max(0, state.drafts.length - draftsToday) * XP.draft);
   const xpToday =
     (assessedToday ? XP.assessment : 0) +
-    lessonsToday * XP.lesson +
-    daysToday * XP.day +
+    daysTodayRows.reduce(
+      (a, d) =>
+        a + XP.studied +
+        (d.bukti?.quiz === "correct" ? XP.quizCorrect : 0) +
+        (d.bukti?.spoke === "tried" ? XP.spokeTried : 0),
+      0,
+    ) +
     rungsToday * XP.rung +
-    missionsToday * XP.mission +
-    sessionsToday.reduce((a, x) => a + sessionXp(x.seconds), 0) +
-    evalsToday * XP.evaluation +
-    checklistToday * XP.checklistItem +
-    chatXpToday +
-    draftXpToday;
+    Math.min(XP_BUKTI.sessionTotalCap, rekamanToday.reduce((a, x) => a + sessionXp(x.seconds, x.hasMedia), 0));
 
   const quests: Quest[] = [
     {
-      id: "quest-level",
-      title: "Selesaikan 1 level",
-      desc: "Satu pelajaran atau satu hari rencana",
-      current: Math.min(1, lessonsToday + daysToday),
+      id: "quest-pertemuan",
+      title: "Selesaikan 1 pertemuan",
+      desc: "Dipelajari saja sudah dihitung; kuis benar memberi bintang paham",
+      current: Math.min(1, daysToday),
       target: 1,
-      unit: "level",
-      xp: XP.day,
+      unit: "pertemuan",
+      xp: XP.studied,
       tab: "main",
     },
     {
       id: "quest-rekam",
       title: "Rekam 1 sesi bicara",
-      desc: "Rekam video, suara, atau catat latihanmu",
-      current: Math.min(1, sessionsToday.length),
+      desc: "Rekaman tersimpan privat di perangkatmu; catatan manual tanpa XP",
+      current: Math.min(1, rekamanToday.length),
       target: 1,
       unit: "sesi",
       xp: XP.sessionBase,
@@ -327,7 +335,7 @@ export function computeGame(
     {
       id: "quest-bicara",
       title: "Bicara total 2 menit",
-      desc: "Kumpulkan dari sesi-sesi latihanmu hari ini",
+      desc: "Kumpulkan dari rekaman latihanmu hari ini",
       current: Math.min(120, secondsToday),
       target: 120,
       unit: "detik",
@@ -337,20 +345,23 @@ export function computeGame(
     },
     {
       id: "quest-pelatih",
-      title: "Ngobrol dengan pelatih AI",
-      desc: "Tanya satu hal atau minta dilatih dadakan",
+      title: "Ngobrol dengan Guru AI",
+      desc: "Tanya satu hal atau minta dilatih dadakan (tanpa XP, ini belajar)",
       current: Math.min(1, chatToday),
       target: 1,
       unit: "pesan",
-      xp: XP.chatMessage,
+      xp: 0,
       tab: "ngobrol",
     },
   ];
 
-  // --- Tantangan Akhir Bab ---
+  // --- Tantangan akhir mata kuliah ---
   const dayMap = new Map(state.days.map((d) => [d.day, d]));
-  const missionKeys = new Set(state.missions.map((m) => m.key));
-  // Tantangan akhir minggu hanya terhitung bila 7 level minggunya tuntas, dan
+  // Tantangan dari misi hanya bila transfer terbukti (ada refleksi).
+  const missionKeys = new Set(
+    state.missions.filter((m) => m.note.trim().length > 0).map((m) => m.key),
+  );
+  // Tantangan hanya terhitung bila pertemuan mata kuliahnya tuntas, dan
   // satu sesi hanya boleh menyelesaikan SATU tantangan — rekaman 5 menit tidak
   // membuka keempat tantangan sekaligus. Sesi bertopik tantangan itu sendiri
   // diprioritaskan; sesi bebas yang cukup panjang mengisi tantangan terawal
@@ -379,6 +390,7 @@ export function computeGame(
       if (bossDone[i] || !weekDoneFlags[i]) return;
       const found = state.activity.sessions.find(
         (x) =>
+          x.hasMedia &&
           !usedSessions.has(x.id) &&
           x.seconds >= b.minSeconds &&
           (pass === "topic" ? topicMatches(x.topic, i) : !BOSSES.some((_, j) => topicMatches(x.topic, j))),
@@ -390,15 +402,12 @@ export function computeGame(
     });
   }
 
-  // --- Bintang ---
-  const totalStars =
-    LEVELS.reduce((a, l) => a + dayStars(dayMap.get(l.level)), 0) +
-    bossDone.filter(Boolean).length * 3 +
-    lessonsDone;
-  const maxStars = TOTAL_LEVELS * 3 + BOSSES.length * 3 + TOTAL_LESSONS;
+  // --- Bintang: hanya dari bukti (maks 125, lihat bukti.ts) ---
+  const totalStars = bukti.totalStars;
+  const maxStars = bukti.maxStars;
 
   // --- Lencana pencapaian ---
-  const stageDone = (idx: number) => (STAGES[idx]?.lessons ?? []).every((l) => state.doneLessons.includes(l.id));
+  const stageDone = () => RAK_SUARA_JELAS.every((id) => state.doneLessons.includes(id));
   const badges: Badge[] = [
     {
       id: "berani-pertama",
@@ -411,26 +420,26 @@ export function computeGame(
     {
       id: "rekaman-pertama",
       title: "Rekaman Pertama",
-      desc: "Simpan latihan rekaman pertamamu",
+      desc: "Simpan rekaman terbukti pertamamu di menu Latihan",
       icon: "mic",
       unlocked: sessionCount >= 1,
-      progress: `${Math.min(1, sessionCount)}/1 sesi`,
+      progress: `${Math.min(1, sessionCount)}/1 rekaman`,
     },
     {
       id: "napas-tenang",
       title: "Napas Tenang",
-      desc: "Selesaikan pelajaran pernapasan (Tahap 1)",
+      desc: "Baca bacaan pernapasan Perpustakaan (tanpa XP)",
       icon: "wind",
       unlocked: state.doneLessons.includes("1-2"),
-      progress: state.doneLessons.includes("1-2") ? "Selesai" : "Pelajaran 1-2",
+      progress: state.doneLessons.includes("1-2") ? "Selesai" : "Bacaan 1-2",
     },
     {
       id: "suara-jelas",
       title: "Suara Jelas",
-      desc: "Selesaikan semua pelajaran Tahap 2: Suara yang Jelas",
+      desc: "Baca rak Perpustakaan Suara yang Jelas (tanpa XP)",
       icon: "volume",
-      unlocked: stageDone(1),
-      progress: `${(STAGES[1]?.lessons ?? []).filter((l) => state.doneLessons.includes(l.id)).length}/${STAGES[1]?.lessons.length ?? 0} pelajaran`,
+      unlocked: stageDone(),
+      progress: `${RAK_SUARA_JELAS.filter((id) => state.doneLessons.includes(id)).length}/${RAK_SUARA_JELAS.length} bacaan`,
     },
     {
       id: "naik-tangga",
@@ -451,7 +460,7 @@ export function computeGame(
     {
       id: "boss-pertama",
       title: "Penakluk Tantangan",
-      desc: "Selesaikan tantangan akhir minggu pertamamu",
+      desc: "Selesaikan tantangan akhir mata kuliah pertamamu",
       icon: "swords",
       unlocked: bossDone.some(Boolean),
       progress: `${bossDone.filter(Boolean).length}/${BOSSES.length} tantangan`,
@@ -475,10 +484,10 @@ export function computeGame(
     {
       id: "sepuluh-sesi",
       title: "Rajin Rekam",
-      desc: "Kumpulkan 10 sesi latihan",
+      desc: "Kumpulkan 10 rekaman terbukti",
       icon: "video",
       unlocked: sessionCount >= 10,
-      progress: `${Math.min(10, sessionCount)}/10 sesi`,
+      progress: `${Math.min(10, sessionCount)}/10 rekaman`,
     },
     {
       id: "penulis-naskah",
@@ -499,10 +508,10 @@ export function computeGame(
     {
       id: "tampil-nyata",
       title: "Tampil Nyata",
-      desc: "Selesaikan misi tampil nyata pertamamu",
+      desc: "Selesaikan misi tampil nyata pertama + refleksinya",
       icon: "trophy",
-      unlocked: missionsDone >= 1,
-      progress: `${missionsDone}/${MISSIONS.length} misi`,
+      unlocked: bukti.transfer >= 1,
+      progress: `${bukti.transfer}/${MISSIONS.length} misi + refleksi`,
     },
     {
       id: "panggung-kecil",
@@ -515,10 +524,10 @@ export function computeGame(
     {
       id: "semua-pelajaran",
       title: "Sarjana Public Speaking",
-      desc: `Selesaikan semua ${TOTAL_LESSONS} pelajaran`,
+      desc: `Baca semua ${TOTAL_LESSONS} bacaan Perpustakaan (tanpa XP)`,
       icon: "book",
       unlocked: lessonsDone >= TOTAL_LESSONS,
-      progress: `${lessonsDone}/${TOTAL_LESSONS} pelajaran`,
+      progress: `${lessonsDone}/${TOTAL_LESSONS} bacaan`,
     },
     {
       id: "juara-28",
@@ -526,31 +535,31 @@ export function computeGame(
       desc: "Selesaikan Semester 1–3 (pertemuan 1–33)",
       icon: "medal",
       unlocked: daysDone >= 28,
-      progress: `${Math.min(28, daysDone)}/28 level`,
+      progress: `${Math.min(28, daysDone)}/28 pertemuan`,
     },
     {
       id: "separuh-jalan",
       title: "Separuh Gunung",
-      desc: "Selesaikan 50 dari 100 level",
+      desc: "Pelajari 50 dari 100 pertemuan",
       icon: "flag",
       unlocked: daysDone >= 50,
-      progress: `${Math.min(50, daysDone)}/50 level`,
+      progress: `${Math.min(50, daysDone)}/50 pertemuan`,
     },
     {
       id: "juara-100",
       title: "Public Speaker Handal",
-      desc: "Selesaikan seluruh 100 level sampai puncak",
+      desc: "Pelajari seluruh 100 pertemuan sampai puncak",
       icon: "crown",
       unlocked: daysDone >= TOTAL_LEVELS,
-      progress: `${daysDone}/${TOTAL_LEVELS} level`,
+      progress: `${daysDone}/${TOTAL_LEVELS} pertemuan`,
     },
     {
       id: "lima-puluh-sesi",
       title: "Jam Terbang Tinggi",
-      desc: "Kumpulkan 50 sesi latihan",
+      desc: "Kumpulkan 50 rekaman terbukti",
       icon: "video",
       unlocked: sessionCount >= 50,
-      progress: `${Math.min(50, sessionCount)}/50 sesi`,
+      progress: `${Math.min(50, sessionCount)}/50 rekaman`,
     },
   ];
 
@@ -575,6 +584,7 @@ export function computeGame(
     bossDone,
     totalStars,
     maxStars,
+    bukti,
   };
 }
 
@@ -588,15 +598,16 @@ export interface NextStep {
   studioTopic?: string;
 }
 
-// Langkah berikutnya mengikuti peta level: penilaian → level/tantangan per minggu →
-// pelajaran tersisa → misi → latihan bebas.
+// Langkah berikutnya mengikuti peta kuliah: penilaian → pertemuan/
+// ujian → tantangan mata kuliah → bukti Wisuda → latihan bebas.
+// Perpustakaan tidak pernah jadi langkah wajib (bacaan bebas, tanpa XP).
 export function nextStep(state: AppState, game: GameState): NextStep {
   const hasProgress =
     state.days.some((d) => d.done) || state.doneLessons.length > 0 || state.totals.sessions > 0;
   if (!state.profile?.assessed && !hasProgress) {
     return {
       label: "Isi Penilaian Awal",
-      detail: "Supaya level pertamamu pas untukmu.",
+      detail: "Supaya pertemuan pertamamu pas untukmu.",
       tab: "saya",
       learn: "penilaian",
     };
@@ -619,7 +630,7 @@ export function nextStep(state: AppState, game: GameState): NextStep {
       if (!dayMap.get(level)?.done) {
         const def = LEVELS[level - 1]!;
         return {
-          label: `Level ${level}: ${def.title}`,
+          label: `Pertemuan ${level}: ${def.title}`,
           detail: def.task,
           tab: "main",
           learn: "rencana",
@@ -637,24 +648,19 @@ export function nextStep(state: AppState, game: GameState): NextStep {
       };
     }
   }
-  if (state.doneLessons.length < TOTAL_LESSONS) {
+  // 100 pertemuan dipelajari bukan otomatis Wisuda: klaim Wisuda
+  // hanya dari bukti lengkap (lihat bukti.ts).
+  if (!game.bukti.wisuda) {
+    const kurang = game.bukti.wisudaSyarat.filter((x) => !x.done).map((x) => x.label);
     return {
-      label: "Materi berikutnya",
-      detail: `${state.doneLessons.length} dari ${TOTAL_LESSONS} materi selesai. Satu materi lagi, dapat 15 XP.`,
-      tab: "materi",
-      learn: "materi",
-    };
-  }
-  if (state.missions.length < MISSIONS.length) {
-    return {
-      label: "Misi Tampil Nyata",
-      detail: "Peta selesai! Sekarang buktikan di depan orang sungguhan, satu misi kecil dulu.",
+      label: "Lengkapi bukti Wisuda",
+      detail: `100 pertemuan dipelajari. Yang belum terbukti: ${kurang.join("; ")}.`,
       tab: "saya",
     };
   }
   return {
     label: "Latihan bebas",
-    detail: "Semua 100 level selesai. Pertahankan apimu dengan satu sesi bicara hari ini.",
+    detail: "Wisuda terbukti dari ujian, rekaman, dan misi nyata. Pertahankan apimu dengan satu sesi bicara hari ini.",
     tab: "latihan",
   };
 }

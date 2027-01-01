@@ -630,7 +630,7 @@ const EXTRA_STAGES: Stage[] = [
 ];
 STAGES.push(...EXTRA_STAGES);
 
-// 44 materi tambahan (4 per tahap) — total 88 materi. Id lama tidak
+// 44 bacaan tambahan — total 88 bacaan Perpustakaan. Id lama tidak
 // berubah supaya progres pengguna tetap utuh.
 for (const stage of STAGES) {
   const more = MORE_LESSONS[stage.id];

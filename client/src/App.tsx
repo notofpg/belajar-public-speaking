@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { OneScreen, SafeAreaTopScrim, setFailureNoticeText } from "@hatch/space-sdk/client";
 import {
@@ -17,13 +17,21 @@ VolumeX,
 } from "lucide-react";
 import { api } from "./api";
 import { Home, type GoOpts } from "./Home";
-import { Learn, MateriHub } from "./Learn";
-import { Rencana, type RencanaView } from "./Rencana";
-import { Studio } from "./Studio";
-import { Chat } from "./Chat";
-import { GuidedLevel, RESUME_KEY, levelSteps } from "./Level";
-import { Saya, type SayaView } from "./Saya";
-import { Pengaturan } from "./More";
+import type { RencanaView } from "./Rencana";
+import type { SayaView } from "./Saya";
+import { RESUME_KEY, levelSteps } from "./curriculum";
+
+// Cangkang ringan satu jalur: Beranda saja di chunk awal; menu lain
+// (Materi/Perpustakaan, Latihan, Guru AI, Profil, Pengaturan,
+// pertemuan) dimuat malas saat dibuka, supaya HP lemah cepat.
+const Learn = lazy(() => import("./Learn").then((m) => ({ default: m.Learn })));
+const MateriHub = lazy(() => import("./Learn").then((m) => ({ default: m.MateriHub })));
+const Rencana = lazy(() => import("./Rencana").then((m) => ({ default: m.Rencana })));
+const Studio = lazy(() => import("./Studio").then((m) => ({ default: m.Studio })));
+const Chat = lazy(() => import("./Chat").then((m) => ({ default: m.Chat })));
+const GuidedLevel = lazy(() => import("./Level").then((m) => ({ default: m.GuidedLevel })));
+const Saya = lazy(() => import("./Saya").then((m) => ({ default: m.Saya })));
+const Pengaturan = lazy(() => import("./More").then((m) => ({ default: m.Pengaturan })));
 import { computeGame, levelForXp, nextStep } from "./game";
 import { useDailyTracker, useLiveDaily } from "./daily";
 import { Mascot, SpeechBubble } from "./game-ui";
@@ -53,7 +61,8 @@ tandaiRuntime();
 window.addEventListener("load", tandaiRuntime, { once: true });
 
 // Lima menu bawah, masing-masing satu tugas yang jelas:
-// Belajar = peta gunung 100 level, Materi = pelajaran+video+bacaan,
+// Belajar = peta kuliah 8 semester/13 mata kuliah/100 pertemuan,
+// Materi = Perpustakaan 88 bacaan lama + video,
 // Latihan = sesi rekam, Guru AI = guru pribadi, Profil = progres+pengaturan.
 // Pengaturan ada di dalam Profil, bukan menu utama.
 const TABS: { id: TabId; label: string; Icon: ComponentType<{ className?: string }> }[] = [
@@ -160,7 +169,7 @@ export function App() {
     [],
   );
 
-  // Perayaan game: XP bertambah >= 15 memunculkan kartu "Level selesai!".
+  // Perayaan game: XP bukti bertambah >= 10 memunculkan kartu bukti baru.
   useEffect(() => {
     if (!state.data) return;
     const game = computeGame(state.data);
@@ -182,7 +191,7 @@ export function App() {
     const prev = Number(stored);
     if (
       Number.isFinite(prev) &&
-      game.xp - prev >= 15 &&
+      game.xp - prev >= 10 &&
       firstLoadDone.current &&
       levelDay === null &&
       tab !== "latihan" &&
@@ -260,7 +269,7 @@ export function App() {
       <SafeAreaTopScrim backgroundColor="var(--bg)" />
       <OneScreen maxWidth="100%" className="game-bg">
         <header className="w-full shrink-0">
-          <div className="mx-auto flex min-h-[50px] w-full max-w-xl items-center justify-between gap-2 px-4 pt-1.5 pb-0.5">
+          <div className="mx-auto flex min-h-[50px] w-full max-w-xl items-center lg:max-w-3xl justify-between gap-2 px-4 pt-1.5 pb-0.5">
             {game ? (
               <>
                 <div className="flex min-w-0 items-center gap-1.5 text-sm font-black" aria-label="Ringkasan progresmu">
@@ -326,11 +335,11 @@ export function App() {
         </header>
 
         <OneScreen.Fill scroll={!isChat} id="bicara-scroll" className="w-full">
-          <main className={`mx-auto flex min-h-full w-full min-w-0 max-w-xl flex-col px-4 pt-2 ${isChat ? "h-full pb-3" : "scroll-bottom-safe"}`}>
+          <main className={`mx-auto flex min-h-full w-full min-w-0 max-w-xl flex-col px-4 lg:max-w-3xl pt-2 ${isChat ? "h-full pb-3" : "scroll-bottom-safe"}`}>
             {state.isPending && (
               <div className="flex flex-1 flex-col items-center justify-center py-16 text-center" role="status">
                 <Mascot size={80} mood="berpikir" />
-                <p className="mt-2 font-bold text-[var(--dim)]">Sebentar ya, Bibo menyiapkan gunungmu…</p>
+                <p className="mt-2 font-bold text-[var(--dim)]">Sebentar ya, Bibo menyiapkan kuliahmu…</p>
               </div>
             )}
             {state.error && (
@@ -348,6 +357,7 @@ export function App() {
               </div>
             )}
             {state.data && (
+              <Suspense fallback={<p className="py-10 text-center font-bold text-[var(--dim)]" role="status">Sebentar ya, membuka menu…</p>}>
               <div key={`${tab}-${navNonce}`} className="page-enter flex min-h-0 flex-1 flex-col">
                 {tab === "main" &&
                   (levelDay !== null ? (
@@ -464,6 +474,7 @@ export function App() {
                   </div>
                 )}
               </div>
+              </Suspense>
             )}
           </main>
         </OneScreen.Fill>
@@ -473,7 +484,7 @@ export function App() {
             className="modal-bottom-safe fixed inset-0 z-40 flex items-end justify-center bg-black/50 p-4 sm:items-center"
             role="dialog"
             aria-modal="true"
-            aria-label={celebration.levelUp ? `Naik ke level pemain ${celebration.level}` : "Level selesai"}
+            aria-label={celebration.levelUp ? `Naik ke level pemain ${celebration.level}` : "Bukti baru tercatat"}
           >
             <div className="pop-in relative w-full max-w-sm overflow-hidden rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] p-6 text-center">
               {["#58cc02", "#1cb0f6", "#ffc800", "#ff9600", "#ff4b4b", "#a560e8", "#58cc02", "#ffc800"].map((c, i) => (
@@ -482,19 +493,14 @@ export function App() {
               <div className="flex justify-center">
                 <Mascot size={80} mood="bangga" pose="tepuk" />
               </div>
-              <div className="mt-1 flex justify-center gap-1" role="img" aria-label="3 dari 3 bintang">
-                {[0, 1, 2].map((i) => (
-                  <Star key={i} aria-hidden="true" className="star-pop h-9 w-9 fill-[#ffc800] text-[#e6a800]" style={{ animationDelay: `${0.15 + i * 0.15}s` }} />
-                ))}
-              </div>
               <h2 className="font-display mt-2 flex items-center justify-center gap-2 text-2xl font-extrabold text-[var(--text)]">
                 <PartyPopper className="h-6 w-6 text-[var(--amber)]" aria-hidden="true" />
-                {celebration.levelUp ? `Naik Level Pemain ${celebration.level}!` : "Level Selesai!"}
+                {celebration.levelUp ? `Naik Level Pemain ${celebration.level}!` : "Bukti Baru Tercatat!"}
               </h2>
               <SpeechBubble character="tini" mood="semangat" pose="tepuk" avatarSize={44} name="Tini · Penontonmu" className="mt-2 text-left">
                 {celebration.levelUp
                   ? `Kamu sekarang ${celebration.levelTitle}. Aku bangga padamu!`
-                  : "Kerja bagus! Satu langkah lagi naik gunung menuju puncak."}
+                  : "XP ini dari bukti nyata, bukan dari klik. Satu langkah lagi menuju panggung."}
               </SpeechBubble>
               <p className="mx-auto mt-3 flex w-fit items-center gap-1.5 rounded-full bg-[#ddf4ff] px-4 py-1.5 text-lg font-extrabold text-[#0f7fb8]">
                 <Gem className="h-5 w-5" aria-hidden="true" /> +{celebration.gain} XP

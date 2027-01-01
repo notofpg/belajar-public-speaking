@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Play, X } from "lucide-react";
 import type { VideoSource } from "./curriculum";
 import { keepDailyAlive } from "./daily";
-// Website: thumbnail sebagai data URI (video-thumbs.ts), snapshot tetap teks.
+// Website: thumbnail sebagai file statis public/thumbs/ (URL ringan).
 import { thumbChris, thumbClassy, thumbCuddy, thumbHeadlee, thumbPhillips, thumbRobinson, thumbSelfForge, thumbSinek, thumbStanton, thumbTed } from "./video-thumbs";
 
 // Thumbnail asli kesepuluh video bab, disimpan di aplikasi sendiri

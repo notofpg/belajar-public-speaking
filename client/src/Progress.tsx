@@ -1,13 +1,12 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Flame, Gem, Mic, NotebookPen, Play, Star, Video } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { api } from "./api";
 import { actionFields } from "@hatch/space-sdk/fields" with { type: "macro" };
 import type { Actions } from "../../server/src/actions";
 import { TOTAL_LESSONS } from "./content";
 import { MISSIONS } from "./curriculum";
-import { LATIHAN_REKAM, MATA_KULIAH } from "./kuliah";
+import { MATA_KULIAH } from "./kuliah";
 import { Card, EvaluationCard, PageHeader, ProgressBar, SectionTitle, fmtDate, fmtDuration, teacherFeedback } from "./components";
 import { XP, computeGame } from "./game";
 import { DailyTargetBar } from "./DailyTarget";
@@ -17,6 +16,63 @@ import type { AppState, SessionItem } from "./types";
 
 const FIELDS = actionFields<typeof Actions>();
 
+/* Grafik garis SVG ringan (pengganti Recharts supaya bundle awal
+   kecil di HP lemah). Maks 2 deret, titik + garis + label sumbu. */
+function GrafikGaris({
+  data, deret, maxY, label,
+}: {
+  data: Record<string, string | number | null>[];
+  deret: { key: string; nama: string; warna: string }[];
+  maxY?: number;
+  label: string;
+}) {
+  const W = 320, H = 150, PAD = 26;
+  const values = data.flatMap((d) => deret.map((x) => d[x.key]).filter((v): v is number => typeof v === "number"));
+  const top = maxY ?? Math.max(1, ...values);
+  const x = (i: number) => PAD + (data.length <= 1 ? 0 : (i * (W - PAD - 8)) / (data.length - 1));
+  const y = (v: number) => H - 22 - (Math.min(v, top) / top) * (H - 40);
+  return (
+    <div>
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={label}>
+        {[0, 0.5, 1].map((f) => (
+          <g key={f}>
+            <line x1={PAD} x2={W - 8} y1={y(top * f)} y2={y(top * f)} stroke="var(--border)" strokeDasharray="3 3" />
+            <text x={PAD - 4} y={y(top * f) + 4} textAnchor="end" fontSize="10" fill="var(--dim)">
+              {Math.round(top * f * 10) / 10}
+            </text>
+          </g>
+        ))}
+        {deret.map((d) => {
+          const pts = data
+            .map((row, i) => (typeof row[d.key] === "number" ? `${x(i)},${y(row[d.key] as number)}` : null))
+            .filter(Boolean)
+            .join(" ");
+          return (
+            <g key={d.key}>
+              <polyline points={pts} fill="none" stroke={d.warna} strokeWidth="2.5" strokeLinejoin="round" />
+              {data.map((row, i) =>
+                typeof row[d.key] === "number" ? (
+                  <circle key={i} cx={x(i)} cy={y(row[d.key] as number)} r="3" fill={d.warna} />
+                ) : null,
+              )}
+            </g>
+          );
+        })}
+        <text x={PAD} y={H - 6} fontSize="10" fill="var(--dim)">{String(data[0]?.label ?? "")}</text>
+        <text x={W - 8} y={H - 6} textAnchor="end" fontSize="10" fill="var(--dim)">{String(data[data.length - 1]?.label ?? "")}</text>
+      </svg>
+      <p className="flex flex-wrap gap-x-4 text-xs font-bold text-[var(--dim)]">
+        {deret.map((d) => (
+          <span key={d.key} className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: d.warna }} />
+            {d.nama}
+          </span>
+        ))}
+      </p>
+    </div>
+  );
+}
+
 export function Progress({ state }: { state: AppState }) {
   const daysDone = state.days.filter((d) => d.done).length;
   const rungsDone = state.ladder.filter((l) => l.done).length;
@@ -24,7 +80,7 @@ export function Progress({ state }: { state: AppState }) {
   const firstSession = state.sessions[state.sessions.length - 1];
 
   const anxietySeries = useMemo(() => {
-    // Satu deret yang urut waktu: sesi latihan. Level harian hanya dipakai
+    // Satu deret yang urut waktu: sesi latihan. Pertemuan hanya dipakai
     // bila sesi belum cukup, supaya grafik tidak mencampur dua urutan.
     const fromSessions = [...state.sessions]
       .reverse()
@@ -39,7 +95,7 @@ export function Progress({ state }: { state: AppState }) {
       .filter((d) => d.anxietyBefore >= 0 || d.anxietyAfter >= 0)
       .sort((a, b) => a.day - b.day)
       .map((d) => ({
-        label: `Level ${d.day}`,
+        label: `Pertemuan ${d.day}`,
         sebelum: d.anxietyBefore >= 0 ? d.anxietyBefore : null,
         sesudah: d.anxietyAfter >= 0 ? d.anxietyAfter : null,
       }));
@@ -72,10 +128,10 @@ export function Progress({ state }: { state: AppState }) {
       <Transkrip state={state} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard big={`${state.doneLessons.length}/${TOTAL_LESSONS}`} label="pelajaran selesai" />
-        <StatCard big={`${daysDone}/100`} label="level selesai" />
+        <StatCard big={`${state.doneLessons.length}/${TOTAL_LESSONS}`} label="bacaan Perpustakaan (tanpa XP)" />
+        <StatCard big={`${daysDone}/100`} label="pertemuan dipelajari" />
         <StatCard big={`${rungsDone}/10`} label="langkah berani terasa aman" />
-        <StatCard big={`${state.totals.sessions}`} label="sesi latihan" />
+        <StatCard big={`${state.totals.sessions}`} label="riwayat latihan (privat di perangkat)" />
       </div>
 
       {firstSession && lastSession && state.sessions.length >= 2 && (
@@ -92,22 +148,19 @@ export function Progress({ state }: { state: AppState }) {
         <Card className="mt-4">
           <h3 className="font-display text-lg font-semibold text-[var(--text)]">Grafik rasa grogi (0–10)</h3>
           <p className="mb-2 text-sm text-[var(--dim)]">Tanda membaik: garis “sebelum” turun dari minggu ke minggu.</p>
-          <div className="h-52 w-full" role="img" aria-label="Grafik garis rasa grogi sebelum dan sesudah latihan">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={anxietySeries} margin={{ top: 8, right: 12, bottom: 0, left: -18 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--dim)" }} />
-                <YAxis domain={[0, 10]} tick={{ fontSize: 11, fill: "var(--dim)" }} />
-                <Tooltip />
-                <Line type="monotone" dataKey="sebelum" name="Sebelum" stroke="#ff4b4b" strokeWidth={2} connectNulls />
-                <Line type="monotone" dataKey="sesudah" name="Sesudah" stroke="#46a302" strokeWidth={2} connectNulls />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+          <GrafikGaris
+            data={anxietySeries}
+            maxY={10}
+            label="Grafik garis rasa grogi sebelum dan sesudah latihan"
+            deret={[
+              { key: "sebelum", nama: "Sebelum", warna: "#ff4b4b" },
+              { key: "sesudah", nama: "Sesudah", warna: "#46a302" },
+            ]}
+          />
         </Card>
       ) : (
         <SpeechBubble character="raka" mood="senang" pose="bicara" avatarSize={48} name="Raka · Teman latihanmu" className="mt-4">
-          Grafik rasa grogi akan muncul setelah kamu menyelesaikan minimal 2 level atau sesi latihan. Mulai dari tombol besar di menu Belajar, ya.
+          Grafik rasa grogi akan muncul setelah kamu menyelesaikan minimal 2 pertemuan atau sesi latihan. Mulai dari tombol besar di menu Belajar, ya.
         </SpeechBubble>
       )}
 
@@ -115,17 +168,11 @@ export function Progress({ state }: { state: AppState }) {
         <Card className="mt-4">
           <h3 className="font-display text-lg font-semibold text-[var(--text)]">Kata pengisi per menit</h3>
           <p className="mb-2 text-sm text-[var(--dim)]">Targetnya bukan nol sekaligus — turun sepertiga setiap beberapa sesi.</p>
-          <div className="h-44 w-full" role="img" aria-label="Grafik garis kata pengisi per menit di tiap sesi latihan">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={fillerSeries} margin={{ top: 8, right: 12, bottom: 0, left: -18 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: "var(--dim)" }} />
-                <YAxis tick={{ fontSize: 11, fill: "var(--dim)" }} />
-                <Tooltip />
-                <Line type="monotone" dataKey="pengisi" name="Kata pengisi/menit" stroke="#e8930c" strokeWidth={2} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
+          <GrafikGaris
+            data={fillerSeries}
+            label="Grafik garis kata pengisi per menit di tiap sesi latihan"
+            deret={[{ key: "pengisi", nama: "Kata pengisi/menit", warna: "#e8930c" }]}
+          />
         </Card>
       )}
 
@@ -145,7 +192,7 @@ export function Progress({ state }: { state: AppState }) {
 
       {state.evaluations.filter((e) => e.sessionId == null).length > 0 && (
         <>
-          <SectionTitle>Evaluasi AI tanpa sesi tersimpan</SectionTitle>
+          <SectionTitle sub="Penilaian berlabel tanpa-ai adalah panduan lokal, bukan dinilai AI.">Penilaian tanpa sesi tersimpan</SectionTitle>
           <div className="space-y-3">
             {state.evaluations
               .filter((e) => e.sessionId == null)
@@ -160,57 +207,63 @@ export function Progress({ state }: { state: AppState }) {
 }
 
 /* ---------- Transkrip Nilai Jurusan ----------
-   Dari state yang ada, tanpa mengubah skema progres: pertemuan
-   selesai dari days, jeda rekam dari sesi Ruang Latihan (topik
-   persis LATIHAN_REKAM). Nilai huruf jujur: A = semua pertemuan
-   + jeda rekam, B = semua pertemuan, C = lebih dari separuh,
-   selain itu belum bernilai. IPK hanya dari MK yang sudah
-   bernilai, ditimbang SKS. */
+   Dari model bukti (bukti.ts): mata kuliah hanya bernilai bila ada
+   ujian semester lulus (skor nyata 70+) + bukti paham + rekaman
+   jeda + transfer. Selain itu "belum bernilai", IPK belum ada.
+   Wisuda hanya dari syarat bukti lengkap, bukan klik/100 selesai. */
 function Transkrip({ state }: { state: AppState }) {
-  const doneDays = new Set(state.days.filter((d) => d.done).map((d) => d.day));
-  const rows = MATA_KULIAH.map((mk) => {
-    const total = mk.to - mk.from + 1;
-    let done = 0;
-    for (let d = mk.from; d <= mk.to; d++) if (doneDays.has(d)) done++;
-    const rekam = LATIHAN_REKAM.find((l) => l.chapterId === mk.id);
-    const jeda = rekam ? state.sessions.some((x) => x.topic === rekam.topic) : false;
-    const sks = Math.max(2, Math.round(total / 3));
-    const huruf = done === total && jeda ? "A" : done === total ? "B" : done > total / 2 ? "C" : "—";
-    const poin = huruf === "A" ? 4 : huruf === "B" ? 3 : huruf === "C" ? 2 : null;
-    return { mk, total, done, jeda, sks, huruf, poin };
-  });
-  const totalDone = rows.reduce((a, r) => a + r.done, 0);
-  const totalSks = rows.reduce((a, r) => a + r.sks, 0);
-  const sksLulus = rows.filter((r) => r.poin !== null).reduce((a, r) => a + r.sks, 0);
-  const ipk = sksLulus > 0 ? rows.reduce((a, r) => a + (r.poin ?? 0) * r.sks, 0) / sksLulus : null;
-  const wisuda = totalDone >= 100;
+  const bukti = computeGame(state).bukti;
+  const mkById = new Map(MATA_KULIAH.map((mk) => [mk.id, mk]));
   return (
     <section aria-label="Transkrip Nilai Jurusan" className="mb-4">
-      <SectionTitle sub="Nilai huruf jujur: A = semua pertemuan + jeda rekam Ruang Latihan, B = semua pertemuan, C = lebih dari separuh pertemuan. IPK dihitung dari mata kuliah yang sudah bernilai saja.">
+      <SectionTitle sub="Nilai hanya dari performa yang dinilai: ujian semester lulus + bukti paham (kuis benar) + rekaman jeda mata kuliah + misi nyata ber-refleksi. Kurang satu saja = belum bernilai.">
         Transkrip Nilai Jurusan
       </SectionTitle>
       <div className="game-card p-3.5">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px] font-extrabold text-[var(--text)]">
-          <span>IPK sementara: {ipk !== null ? ipk.toFixed(2) : "belum ada nilai"}</span>
-          <span>SKS lulus: {sksLulus}/{totalSks}</span>
-          <span>Pertemuan: {totalDone}/100</span>
-          <span className={wisuda ? "text-[var(--accent-text)]" : "text-[var(--dim)]"}>{wisuda ? "Status: Wisuda — Master Komunikasi" : "Status: Mahasiswa aktif"}</span>
+          <span>IPK: {bukti.ipk !== null ? bukti.ipk.toFixed(2) : "belum ada (belum ada mata kuliah bernilai)"}</span>
+          <span>SKS bernilai: {bukti.sksLulus}/{bukti.totalSks}</span>
+          <span>Dipelajari: {bukti.dipelajari}/100 pertemuan</span>
+          <span>Berani Bicara (mengaku mencoba): {bukti.beraniBicara}</span>
+          <span className={bukti.wisuda ? "text-[var(--accent-text)]" : "text-[var(--dim)]"}>
+            {bukti.wisuda ? "Status: Wisuda terbukti — Master Komunikasi" : "Status: Mahasiswa aktif (belum Wisuda)"}
+          </span>
         </div>
+        <p className="mt-2 text-[12.5px] leading-snug font-semibold text-[var(--dim)]">
+          Bintang bukti: Paham {bukti.bintangPaham}/100 · Bersuara {bukti.bintangBersuara}/13 (rekaman jeda per mata kuliah) ·
+          Transfer {bukti.bintangTransfer}/12 (misi nyata + refleksi). Indikator: keberanian {bukti.keberanian}% ·
+          keterampilan {bukti.keterampilan}% · transfer {bukti.transferPersen}%.
+        </p>
+        {!bukti.wisuda && (
+          <div className="mt-2 rounded-xl bg-[var(--surface-2)] px-3 py-2">
+            <p className="text-[12px] font-black tracking-wide text-[var(--dim)] uppercase">Syarat Wisuda</p>
+            <ul className="mt-1 space-y-0.5 text-[13px] font-semibold text-[var(--text)]">
+              {bukti.wisudaSyarat.map((x) => (
+                <li key={x.id}>{x.done ? "✓" : "○"} {x.label}</li>
+              ))}
+            </ul>
+          </div>
+        )}
         <ul className="mt-3 divide-y divide-[var(--border)]">
-          {rows.map(({ mk, total, done, jeda, sks, huruf }) => (
-            <li key={mk.id} className="flex items-center gap-2.5 py-2">
-              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[15px] font-black ${huruf === "A" ? "bg-[var(--accent)] text-white" : huruf === "B" ? "bg-[#ddf4ff] text-[#0b6fa3]" : huruf === "C" ? "bg-[var(--amber-soft)] text-[var(--text)]" : "bg-[var(--surface-2)] text-[var(--dim)]"}`} aria-label={`Nilai ${huruf === "—" ? "belum bernilai" : huruf}`}>{huruf}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] leading-tight font-extrabold text-[var(--text)]">{mk.kode} · {mk.title}</span>
-                <span className="block text-[12px] leading-snug font-semibold text-[var(--dim)]">
-                  Semester {mk.semester} · {sks} SKS · {done}/{total} pertemuan · jeda rekam {jeda ? "sudah" : "belum"}
+          {bukti.transkrip.map((r) => {
+            const mk = mkById.get(r.mkId)!;
+            return (
+              <li key={r.mkId} className="flex items-center gap-2.5 py-2">
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[15px] font-black ${r.huruf === "A" ? "bg-[var(--accent)] text-white" : r.nilai !== null ? "bg-[#ddf4ff] text-[#0b6fa3]" : "bg-[var(--surface-2)] text-[var(--dim)]"}`} aria-label={`Nilai ${r.nilai === null ? "belum bernilai" : r.huruf}`}>{r.huruf}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px] leading-tight font-extrabold text-[var(--text)]">{mk.kode} · {mk.title}</span>
+                  <span className="block text-[12px] leading-snug font-semibold text-[var(--dim)]">
+                    Semester {mk.semester} · {r.sks} SKS · dipelajari {r.dipelajari}/{r.pertemuan} · paham {r.paham} ·
+                    jeda rekam {r.jedaRekam ? "terbukti" : "belum"} · ujian {r.ujianSkor > 0 ? r.ujianSkor : "belum"}
+                    {r.nilai !== null ? ` · nilai ${r.nilai}` : ` · belum bernilai, kurang: ${r.kurang.join(", ")}`}
+                  </span>
                 </span>
-              </span>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
         <p className="mt-2 text-[12px] leading-snug font-semibold text-[var(--dim)]">
-          Transkrip ini cermin latihanmu di aplikasi, bukan ijazah resmi. Nilai naik karena pertemuan dan rekaman nyata, bukan karena membuka halaman ini.
+          Transkrip ini cermin bukti latihanmu di aplikasi, bukan ijazah resmi. Membuka halaman ini tidak menaikkan nilai apa pun.
         </p>
       </div>
     </section>
@@ -247,7 +300,7 @@ function GamePanel({ state }: { state: AppState }) {
                 <Flame className="h-3.5 w-3.5" aria-hidden="true" /> {game.streak} hari beruntun (terbaik {game.maxStreak})
               </span>
               <span className="inline-flex items-center gap-1">
-                <Star className="h-3.5 w-3.5 fill-[#ffc800] text-[#ffc800]" aria-hidden="true" /> {game.totalStars}/{game.maxStars} bintang
+                <Star className="h-3.5 w-3.5 fill-[#ffc800] text-[#ffc800]" aria-hidden="true" /> {game.totalStars}/{game.maxStars} bintang bukti (paham {game.bukti.bintangPaham} · bersuara {game.bukti.bintangBersuara} · transfer {game.bukti.bintangTransfer})
               </span>
             </p>
           </div>
@@ -320,12 +373,12 @@ function Missions({ state }: { state: AppState }) {
     onError: () => setErr("Status misi gagal disimpan. Periksa koneksi lalu coba lagi."),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ["state"] }),
   });
-  const doneCount = MISSIONS.filter((m) => doneMap.has(m.key)).length;
+  const doneCount = MISSIONS.filter((m) => (doneMap.get(m.key)?.note ?? "").trim().length > 0).length;
 
   return (
     <>
-      <SectionTitle sub="Tujuan akhir semua latihan di aplikasi: tampil nyata di depan orang sungguhan. Selesaikan berurutan, sekecil apa pun langkahnya.">
-        Misi Tampil Nyata ({doneCount}/{MISSIONS.length})
+      <SectionTitle sub="Tujuan akhir semua latihan: tampil nyata di depan orang sungguhan. Bintang transfer + XP hanya bila ada catatan refleksi sesudah melakukannya — tanpa refleksi, misi tercatat tapi belum jadi bukti transfer.">
+        Misi Tampil Nyata + Refleksi ({doneCount}/{MISSIONS.length})
       </SectionTitle>
       <SpeechBubble character="tini" mood="semangat" pose="tepuk" avatarSize={48} name="Tini · Penonton nyatamu nanti" className="mb-3">
         Aku menunggu penampilan nyatamu. Mulai dari misi paling kecil dulu, ya.
@@ -357,14 +410,19 @@ function Missions({ state }: { state: AppState }) {
                   <p className="mt-0.5 text-sm text-[var(--dim)]">
                     {m.detail} <span className="font-medium text-[var(--accent-text)]">(Berani Bertahap langkah {m.rung})</span>
                   </p>
-                  {isDone && rec?.note && <p className="mt-1.5 rounded-xl bg-[var(--amber-soft)] p-2.5 text-sm text-[var(--text)]">“{rec.note}”</p>}
+                  {isDone && rec?.note && <p className="mt-1.5 rounded-xl bg-[var(--amber-soft)] p-2.5 text-sm text-[var(--text)]">Refleksi: “{rec.note}” · bintang transfer terbukti</p>}
+                  {isDone && !rec?.note?.trim() && (
+                    <p className="mt-1.5 rounded-xl bg-[var(--surface-2)] p-2.5 text-sm font-semibold text-[var(--dim)]">
+                      Tercatat selesai, tapi belum bukti transfer karena belum ada refleksi. Batalkan tanda lalu simpan lagi dengan refleksi untuk mendapat bintang transfer + {XP.mission} XP.
+                    </p>
+                  )}
                   {!isDone && (
                     <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                       <input
                         {...FIELDS.setMissionDone.note}
                         value={notes[m.key] ?? ""}
                         onChange={(e) => setNotes((n) => ({ ...n, [m.key]: e.target.value }))}
-                        placeholder="Catatan singkat setelah melakukannya (opsional)"
+                        placeholder="Refleksi singkat setelah melakukannya (wajib untuk bintang transfer)"
                         aria-label={`Catatan untuk misi: ${m.title}`}
                         className="min-w-0 flex-1 rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text)]"
                       />
@@ -374,7 +432,7 @@ function Missions({ state }: { state: AppState }) {
                         onClick={() => toggle.mutate({ missionKey: m.key, done: true, note: (notes[m.key] ?? "").trim() })}
                         className="btn-3d border-[#e6a800] shrink-0 rounded-2xl bg-[#ffc800] px-4 py-2.5 text-sm font-extrabold text-[#7a5200]"
                       >
-                        Sudah Kulakukan · +{XP.mission} XP ✓
+                        {(notes[m.key] ?? "").trim() ? `Sudah Kulakukan + Refleksi · +${XP.mission} XP ✓` : "Sudah Kulakukan (tanpa refleksi, tanpa XP)"}
                       </button>
                     </div>
                   )}
@@ -447,6 +505,7 @@ function SessionCard({ session: s, evaluations }: { session: SessionItem; evalua
             </span>
             ·<span>{fmtDuration(s.seconds)}</span>·<span>{s.fillers} kata pengisi</span>
             {s.anxietyBefore >= 0 && s.anxietyAfter >= 0 && <span>· grogi {s.anxietyBefore}→{s.anxietyAfter}</span>}
+            ·<span>{s.hasMedia ? (s.dinilaiAi ? "sudah dinilai AI" : "belum dinilai AI") : "catatan manual, bukan bukti bersuara"}</span>
           </span>
         </span>
         <ChevronDown aria-hidden="true" className={`mt-0.5 h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${open ? "rotate-180" : ""}`} />
@@ -517,8 +576,13 @@ function SessionCard({ session: s, evaluations }: { session: SessionItem; evalua
               <p className="mt-1 rounded-xl bg-[var(--surface-2)] p-3 text-sm whitespace-pre-wrap text-[var(--text)]">{s.transcript}</p>
             </details>
           )}
+          {s.hasMedia && !s.dinilaiAi && (
+            <p className="text-sm font-semibold text-[var(--dim)]">
+              Rekaman ini privat di perangkatmu dan belum dinilai AI. Penilaian lokal di bawah (bila ada) bukan penilaian AI.
+            </p>
+          )}
           {evaluations.map((e) => (
-            <EvaluationCard key={e.id} ev={e} topic="Evaluasi AI sesi ini" />
+            <EvaluationCard key={e.id} ev={e} topic={e.source === "tanpa-ai" ? "Penilaian lokal (bukan AI)" : "Penilaian AI sesi ini"} />
           ))}
           {deleteError && (
             <p role="alert" className="text-sm font-medium text-[var(--record)]">

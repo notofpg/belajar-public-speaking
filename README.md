@@ -1,24 +1,36 @@
-# Belajar Public Speaking — Gunung Belajar Public Speaking
+# Belajar Public Speaking — Kuliah Public Speaking & Ilmu Komunikasi
 
 Belajar Public Speaking adalah aplikasi belajar **public speaking dari nol sampai bisa**, dibuat
-khusus untuk orang introvert yang grogi tampil di depan orang. Versi ini
-adalah **Gunung Belajar Public Speaking**: perjalanan naik gunung dari kaki sampai puncak.
+khusus untuk orang introvert yang grogi tampil di depan orang. Bentuknya
+kuliah: **8 semester, 13 mata kuliah, 100 pertemuan**, dari berani beli
+kuota di warung sampai jualan mobil dan pidato panggung.
 
 ## Isi aplikasi
 
-- **100 level dalam 10 bab**, digambar dari bawah ke atas: Level 1 di kaki
-  gunung, Level 100 di puncak. Satu tombol besar **LANJUT NAIK** selalu
-  menunjukkan langkah berikutnya.
+- **Peta Kuliah** dari bawah ke atas (Semester 1 di bawah, Wisuda di
+  atas), satu tombol utama **Lanjut Pertemuan**, ujian tiap ganti
+  semester (lulus skor 70+ membuka semester berikutnya, tanpa hukuman).
 - Menu sederhana: **Belajar / Materi / Latihan / Guru AI / Profil**.
-- **88 materi dalam 11 tahap** (penjelasan, contoh skrip yang bisa
-  ditiru, dan praktik tiap materi), plus video dan bacaan pilihan.
-- **Bank 120 topik latihan dalam 10 kategori** dengan target durasi
-  bertahap (30 detik sampai 5 menit), contoh pembuka, panduan isi,
-  dan topik berganti-ganti tidak berulang.
-- **Sesi Latihan** yang jelas: pilih kategori dan topik, cek napas/postur/
-  pembuka, rekam suara/video, transkrip
-  otomatis bila browser mendukung, hitung kata pengisi, nilai diri, jurnal.
-- **Guru AI** sebagai guru public speaking yang tahu level dan progresmu.
+- **Perpustakaan: 88 bacaan lama** untuk pendalaman bebas (Tandai
+  Selesai hanya catatan bacaan — **tanpa XP, tanpa bintang**), plus
+  video teknik dan bacaan pilihan.
+- **Menu Latihan terpisah dari soal**: rekam suara/video berkali-kali,
+  tema acak, riwayat privat di IndexedDB perangkat (rekaman, tanggal,
+  topik, durasi, transkrip/kata pengisi, status dinilai AI/belum),
+  bisa dihapus. Penilaian AI opsional; bila gagal, rekaman tetap
+  tersimpan berstatus belum dinilai AI.
+- **Kejujuran progres**: belajar tidak dikunci, yang dikunci hanya
+  klaim. *Dipelajari* terpisah dari *Berani Bicara* (mengaku mencoba).
+  Bintang hanya dari bukti — paham (kuis benar, maks 100), bersuara
+  (rekaman jeda per mata kuliah, maks 13), transfer (misi nyata +
+  refleksi, maks 12). XP dihitung ulang dari bukti unik, jadi
+  pengulangan, catatan manual, bacaan Perpustakaan, dan evaluasi
+  berulang tidak menggandakan XP. Melewati semua 100 pertemuan =
+  220 XP, 0 bintang, tanpa IPK, tanpa Wisuda. Transkrip/IPK dan
+  Wisuda hanya dari performa yang dinilai (ujian + bukti paham +
+  rekaman + transfer + rekaman dinilai AI).
+- **Guru AI** sebagai guru public speaking yang tahu posisi kuliah dan
+  progresmu.
 - **API key cukup ditempel**: Belajar Public Speaking mendeteksi sendiri providernya —
   Gemini (`AQ.` atau `AIza`), OpenAI (`sk-`), Claude (`sk-ant-`), Groq
   (`gsk_`), OpenRouter (`sk-or-`). Tidak perlu isi nama atau pilih provider.
@@ -27,11 +39,14 @@ adalah **Gunung Belajar Public Speaking**: perjalanan naik gunung dari kaki samp
 
 ## Satu sumber file
 
-Tampilan website ini disalin persis dari aplikasi Belajar Public Speaking di
-Muse (`client/src/` identik byte-per-byte). Yang berbeda hanya lapisan
-penyimpanan: di Muse data hidup di server Space, di website data hidup di
-browser pengguna sendiri (`client/src/api.ts`, localStorage + IndexedDB,
-per Chrome). Setiap perubahan UI dilakukan sekali di sumber yang sama.
+Perilaku website ini diselaraskan dengan aplikasi Belajar Public Speaking
+di Muse: model bukti yang sama (`client/src/bukti.ts`, diuji
+`npm run test:bukti`), menu Latihan terpisah, dan cangkang ringan satu
+jalur (menu dimuat malas, grafik SVG ringan, gambar karakter/thumbnail
+sebagai file statis yang digenerate saat build dari `scripts/`).
+Yang berbeda hanya lapisan penyimpanan: di website data hidup di
+browser pengguna sendiri (`client/src/api.ts`, localStorage + IndexedDB
+riwayat Latihan, per Chrome).
 
 ## PWA
 
@@ -53,7 +68,8 @@ server tetap lebih aman daripada key di browser.
 npm ci
 npm run dev        # pengembangan
 npm run typecheck  # periksa TypeScript
-npm run build      # build produksi ke dist/ (ikon PWA dibuat otomatis)
+npm run build      # build produksi ke dist/ (ikon + gambar dibuat otomatis)
+npm run test:bukti # uji model bukti (skip 100 = 220 XP, 0 bintang, tanpa Wisuda)
 npm run preview    # pratinjau hasil build
 ```
 

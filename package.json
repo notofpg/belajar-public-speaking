@@ -7,7 +7,7 @@
     "recharts": "^2.15.3",
     "tailwindcss-safe-area": "^1.3.0"
   },
-  "description": "Belajar Public Speaking \u2014 aplikasi belajar public speaking dari nol sampai bisa, 100 level dalam 10 bab, 88 materi, 120 topik latihan. Satu sumber file dengan versi Muse; PWA, data lokal di perangkat pengguna.",
+  "description": "Belajar Public Speaking — kuliah public speaking dari nol sampai bisa: 8 semester, 13 mata kuliah, 100 pertemuan, 88 bacaan Perpustakaan, menu Latihan terpisah. XP/bintang/IPK/Wisuda hanya dari bukti. PWA, data lokal di perangkat pengguna.",
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.13",
     "@types/react": "^19.2.14",
@@ -24,12 +24,14 @@
   "private": true,
   "scripts": {
     "icons": "node scripts/generate-icons.mjs",
-    "predev": "node scripts/generate-icons.mjs",
+    "predev": "node scripts/generate-icons.mjs && node scripts/generate-assets.mjs",
     "dev": "vite",
-    "prebuild": "node scripts/generate-icons.mjs",
+    "prebuild": "node scripts/generate-icons.mjs && node scripts/generate-assets.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "assets": "node scripts/generate-assets.mjs",
+    "test:bukti": "node scripts/uji-bukti.mjs"
   },
   "type": "module",
   "version": "2.0.0"

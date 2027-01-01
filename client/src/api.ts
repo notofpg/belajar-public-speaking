@@ -5,9 +5,20 @@
 // antar pengguna. Bentuk data & nama action sama persis dengan server Space
 // (server/src/actions.ts) supaya file UI tidak perlu diubah sama sekali.
 import {
-  askServerTeacher, askTeacher, detectProvider, hasGeminiKey, loadKeys, maskKey, PROVIDER_LABEL, saveKeys, synthesizeGeminiSpeech, synthesizeServerSpeech,
-  testKey, type Provider, type SavedKey,
-} from "./provider";
+  detectProvider, loadKeys, maskKey, PROVIDER_LABEL, saveKeys,
+  type Provider, type SavedKey,
+} from "./provider-keys";
+
+// Panggilan AI (provider.ts) dimuat malas saat benar-benar dipakai,
+// supaya chunk awal Beranda ringan di HP lemah.
+const providerMod = () => import("./provider");
+import type { BuktiPertemuan } from "./bukti";
+import { evaluasiAiSungguhan, xpSesi, XP_BUKTI } from "./bukti";
+import {
+  latihanAllSessions, latihanClearAll, latihanDeleteSession,
+  latihanGetMedia, latihanMigrateMissing, latihanPutSession,
+  type LatihanRow,
+} from "./latihan-db";
 
 export type ApiResponse<T, K extends keyof T> = T[K] extends (
   args: never,
@@ -31,14 +42,7 @@ interface ProfileRow {
   assessed_at: string | null;
 }
 interface DoneRow { done: boolean; at: string }
-interface SessionRow {
-  id: number; topic: string; mode: string; seconds: number;
-  targetSeconds: number; words: number; fillers: number;
-  anxietyBefore: number; anxietyAfter: number; ratingVoice: number;
-  ratingTempo: number; ratingConfidence: number; strength: string;
-  improvement: string; transcript: string; hasMedia: boolean;
-  mediaMime: string | null; created_at: string;
-}
+type SessionRow = LatihanRow;
 interface EvalRow {
   id: number; sessionId: number | null; source: string; overall: number;
   structure: number; clarity: number; delivery: number; strengths: string[];
@@ -51,7 +55,7 @@ interface DraftRow {
 interface Store {
   profile: ProfileRow | null;
   lessons: Record<string, DoneRow>;
-  days: Record<string, DoneRow & { anxietyBefore: number; anxietyAfter: number }>;
+  days: Record<string, DoneRow & { anxietyBefore: number; anxietyAfter: number; bukti?: BuktiPertemuan | null }>;
   ladder: Record<string, DoneRow & { anxiety: number }>;
   checklist: Record<string, DoneRow>;
   missions: Record<string, DoneRow & { note: string }>;
@@ -111,6 +115,45 @@ function completionAt(existing: DoneRow | undefined, done: boolean): string {
   return done && existing?.done ? existing.at : nowIso();
 }
 
+// Bukti yang sudah terbukti tidak hilang karena pengulangan: kuis
+// pernah benar tetap benar, pernah mencoba tetap tercatat. Yang
+// belum terbukti boleh naik kelas di kunjungan berikutnya.
+function mergeBukti(
+  lama: BuktiPertemuan | null | undefined,
+  baru: BuktiPertemuan | undefined,
+): BuktiPertemuan | null {
+  if (!baru) return lama ?? null;
+  return {
+    studied: (lama?.studied ?? false) || baru.studied,
+    quiz: lama?.quiz === "correct" || baru.quiz === "correct"
+      ? "correct"
+      : baru.quiz ?? lama?.quiz ?? null,
+    spoke: lama?.spoke === "tried" || baru.spoke === "tried"
+      ? "tried"
+      : baru.spoke ?? lama?.spoke ?? null,
+    video: lama?.video === "done" || baru.video === "done"
+      ? "done"
+      : baru.video ?? lama?.video ?? null,
+  };
+}
+
+// Sesi gabungan: riwayat Latihan (IndexedDB) + sesi lama localStorage
+// yang belum termigrasi, unik per id. Sesi lama disalin ke IndexedDB
+// tanpa menghapus aslinya.
+async function mergedSessions(store: Store): Promise<SessionRow[]> {
+  try {
+    await latihanMigrateMissing(store.sessions, mediaGet);
+  } catch { /* migrasi gagal: sesi lama tetap tampil dari localStorage */ }
+  let latihan: SessionRow[] = [];
+  try {
+    latihan = await latihanAllSessions();
+  } catch { /* IndexedDB tidak tersedia: pakai localStorage saja */ }
+  const byId = new Map<number, SessionRow>();
+  for (const row of store.sessions) byId.set(row.id, row);
+  for (const row of latihan) byId.set(row.id, row);
+  return [...byId.values()].sort((a, b) => b.id - a.id);
+}
+
 // Rekaman sesi: IndexedDB (localStorage terlalu kecil untuk video).
 function idb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -157,7 +200,7 @@ function orderedSavedKeys(store: Store): SavedKey[] {
 const NO_KEY_MSG =
   "Di website, Guru AI memakai API key milikmu sendiri (gratis dari Google AI Studio). Tempel key-nya di Profil → Pengaturan, cukup tempel saja, provider terdeteksi otomatis.";
 
-const CHAT_SYSTEM = `Kamu adalah Guru AI, guru public speaking pribadi di aplikasi Belajar Public Speaking. Muridmu belajar dari nol (banyak yang introvert dan grogi) menuju public speaker handal lewat peta 100 level dalam 10 bab. Jawab dalam Bahasa Indonesia yang hangat, sederhana, dan konkret seperti guru: beri contoh kalimat dan satu latihan kecil yang bisa langsung dicoba. Jangan terlalu panjang.`;
+const CHAT_SYSTEM = `Kamu adalah Guru AI, guru public speaking pribadi di aplikasi Belajar Public Speaking. Muridmu belajar dari nol (banyak yang introvert dan grogi) menuju public speaker handal lewat kuliah 8 semester, 13 mata kuliah, 100 pertemuan. Jawab dalam Bahasa Indonesia yang hangat, sederhana, dan konkret seperti guru: beri contoh kalimat dan satu latihan kecil yang bisa langsung dicoba. Jangan terlalu panjang.`;
 const EVAL_SYSTEM = `Kamu adalah Guru AI Belajar Public Speaking, guru public speaking berbahasa Indonesia yang suportif dan jujur. Nilai latihan bicara dari transkrip dan metrik. Balas HANYA JSON valid tanpa markdown: {"overall":0-100,"structure":0-100,"clarity":0-100,"delivery":0-100,"strengths":["..."],"improvements":["..."],"advice":"..."}. strengths 2-4 kekuatan konkret, improvements 2-4 perbaikan dengan cara konkret, advice satu sesi latihan berikutnya yang spesifik.`;
 
 
@@ -215,10 +258,10 @@ function localTeacherReply(text: string, nextLevel: number): string {
     return "Bagus, berani menjawab itu kemajuannya. Pertanyaan 2 (lebih sulit): \u201cKenapa penonton harus peduli dengan topikmu?\u201d Jawab 45 detik: mulai dengan \u201cBuat Bapak/Ibu, manfaatnya adalah\u2026\u201d. Selesai? Tulis \u201csudah\u201d lagi, atau rekam jawabanmu di menu Latihan supaya dapat penilaian.";
   }
   return [
-    `Halo! Ini mode bawaan tanpa API key \u2014 panduanku dari materi aplikasi, bukan AI. Level berikutnya buatmu: Level ${nextLevel}.`,
+    `Halo! Ini mode bawaan tanpa API key \u2014 panduanku dari materi aplikasi, bukan AI. Pertemuan berikutnya buatmu: Pertemuan ${nextLevel}.`,
     "Yang bisa kulakukan di mode ini: pilih mode di atas (Belajar, Latihan Dadakan, Simulasi Penonton, Buatkan Naskah, Tenangkan Grogi, Kuis), atau tulis kebutuhanmu, mis. \u201caku grogi\u201d atau \u201cbantu kerangka pidato\u201d.",
     "Mau jawaban AI sungguhan yang bebas bertanya apa saja? Tempel API key gratis (mis. Gemini dari Google AI Studio) di Profil \u2192 Pengaturan \u2014 cukup tempel, sisanya otomatis.",
-    "Langkah terkecil sekarang: buka menu Belajar dan selesaikan satu level. Itu saja dulu.",
+    "Langkah terkecil sekarang: buka menu Belajar dan selesaikan satu pertemuan. Itu saja dulu.",
   ].join("\n");
 }
 
@@ -258,6 +301,12 @@ function localEvaluation(args: {
 export const api = {
   async getState(_args: Record<string, never>) {
     const s = loadStore();
+    const sessionsAll = await mergedSessions(s);
+    const dinilaiAiIds = new Set(
+      s.evaluations
+        .filter((e) => e.sessionId != null && evaluasiAiSungguhan(e.source))
+        .map((e) => e.sessionId as number),
+    );
     const keys = loadKeys();
     const active = keys.find((k) => keyId(k) === s.activeKey) ?? keys[0];
     const doneTimes = (rec: Record<string, DoneRow>) =>
@@ -269,6 +318,9 @@ export const api = {
       doneLessons: Object.entries(s.lessons).filter(([, v]) => v.done).map(([k]) => k),
       days: Object.entries(s.days).map(([day, v]) => ({
         day: Number(day), done: v.done,
+        // Bukti per pertemuan; progres lama tanpa bukti = null
+        // (Dipelajari saja, 0 bintang — lihat bukti.ts).
+        bukti: v.bukti ?? null,
         anxietyBefore: v.anxietyBefore, anxietyAfter: v.anxietyAfter,
         // Sama seperti server Space: waktu level selesai, untuk
         // pengulangan terjadwal. Progres lama memakai waktu simpanannya.
@@ -277,8 +329,14 @@ export const api = {
       ladder: Object.entries(s.ladder).map(([rung, v]) => ({
         rung: Number(rung), done: v.done, anxiety: v.anxiety,
       })),
-      sessions: [...s.sessions].sort((a, b) => b.id - a.id).slice(0, 100),
-      evaluations: [...s.evaluations].sort((a, b) => b.id - a.id).slice(0, 100),
+      // Riwayat Latihan dari IndexedDB (+ sesi lama), unik per id.
+      // dinilaiAi hanya penilaian AI sungguhan; penilaian lokal
+      // "tanpa-ai" tetap berstatus belum dinilai AI.
+      sessions: sessionsAll.slice(0, 200).map((x) => ({
+        ...x,
+        dinilaiAi: x.hasMedia && dinilaiAiIds.has(x.id),
+      })),
+      evaluations: [...s.evaluations].sort((a, b) => b.id - a.id).slice(0, 500),
       drafts: [...s.drafts].sort((a, b) => b.updated_at.localeCompare(a.updated_at)),
       checkedItems: Object.entries(s.checklist).filter(([, v]) => v.done).map(([k]) => k),
       missions: Object.entries(s.missions).filter(([, v]) => v.done)
@@ -289,7 +347,7 @@ export const api = {
         lessons: doneTimes(s.lessons), days: doneTimes(s.days),
         ladder: doneTimes(s.ladder), missions: doneTimes(s.missions),
         checklist: doneTimes(s.checklist),
-        sessions: s.sessions.map((x) => ({ id: x.id, topic: x.topic, at: x.created_at, seconds: x.seconds })),
+        sessions: sessionsAll.map((x) => ({ id: x.id, topic: x.topic, at: x.created_at, seconds: x.seconds, hasMedia: x.hasMedia })),
         evaluations: s.evaluations.map((x) => x.created_at),
         chat: s.chat.filter((m) => m.role === "user").map((m) => m.created_at),
       },
@@ -300,8 +358,12 @@ export const api = {
           .sort((a, b) => a.date.localeCompare(b.date)),
       },
       totals: {
-        sessions: s.sessions.length,
-        sessionXp: s.sessions.reduce((a, x) => a + 20 + Math.min(20, Math.floor(x.seconds / 60) * 5), 0),
+        sessions: sessionsAll.length,
+        // XP sesi hanya rekaman terbukti, unik, berbatas anti-farming.
+        sessionXp: Math.min(
+          XP_BUKTI.sessionTotalCap,
+          sessionsAll.reduce((a, x) => a + xpSesi(x), 0),
+        ),
         evaluations: s.evaluations.length,
         chatUser: Math.max(s.chat.filter((m) => m.role === "user").length, s.chatTotalUser),
       },
@@ -340,11 +402,16 @@ export const api = {
     s.lessons[args.lessonId] = { done: args.done, at: completionAt(s.lessons[args.lessonId], args.done) };
     saveStore(s); return ok;
   },
-  async setDayProgress(args: { day: number; done: boolean; anxietyBefore?: number; anxietyAfter?: number }) {
+  async setDayProgress(args: {
+    day: number; done: boolean; anxietyBefore?: number; anxietyAfter?: number;
+    bukti?: BuktiPertemuan;
+  }) {
     const s = loadStore(); const k = String(args.day);
     s.days[k] = {
       done: args.done, at: completionAt(s.days[k], args.done),
-      anxietyBefore: args.anxietyBefore ?? -1, anxietyAfter: args.anxietyAfter ?? -1,
+      anxietyBefore: args.anxietyBefore ?? s.days[k]?.anxietyBefore ?? -1,
+      anxietyAfter: args.anxietyAfter ?? s.days[k]?.anxietyAfter ?? -1,
+      bukti: mergeBukti(s.days[k]?.bukti, args.bukti),
     };
     saveStore(s); return ok;
   },
@@ -382,32 +449,44 @@ export const api = {
     media?: { dataBase64: string; mimeType: string };
   }) {
     const s = loadStore(); const id = s.nextId++;
-    let hasMedia = false;
+    let blob: Blob | null = null;
     if (args.media?.dataBase64) {
       const bytes = Uint8Array.from(atob(args.media.dataBase64), (c) => c.charCodeAt(0));
-      await mediaPut(id, new Blob([bytes], { type: args.media.mimeType }));
-      hasMedia = true;
+      blob = new Blob([bytes], { type: args.media.mimeType });
     }
-    s.sessions.push({
+    const row: SessionRow = {
       id, topic: args.topic, mode: args.mode, seconds: args.seconds,
       targetSeconds: args.targetSeconds ?? 60, words: args.words ?? 0,
       fillers: args.fillers ?? 0, anxietyBefore: args.anxietyBefore ?? -1,
       anxietyAfter: args.anxietyAfter ?? -1, ratingVoice: args.ratingVoice ?? 0,
       ratingTempo: args.ratingTempo ?? 0, ratingConfidence: args.ratingConfidence ?? 0,
       strength: args.strength ?? "", improvement: args.improvement ?? "",
-      transcript: args.transcript ?? "", hasMedia,
-      mediaMime: hasMedia ? args.media!.mimeType : null, created_at: nowIso(),
-    });
+      transcript: args.transcript ?? "", hasMedia: blob !== null,
+      mediaMime: blob ? args.media!.mimeType : null, created_at: nowIso(),
+    };
+    // Riwayat Latihan hidup di IndexedDB sendiri; localStorage hanya
+    // cadangan bila IndexedDB gagal, supaya sesi tidak hilang.
+    try {
+      await latihanPutSession(row, blob);
+    } catch {
+      if (blob) await mediaPut(id, blob);
+      s.sessions.push(row);
+    }
     saveStore(s); return { id };
   },
   async getSessionMediaUrl(args: { sessionId: number }) {
-    const blob = await mediaGet(args.sessionId);
+    const blob = (await latihanGetMedia(args.sessionId)) ?? (await mediaGet(args.sessionId));
     return { url: blob ? URL.createObjectURL(blob) : null };
   },
   async deleteSession(args: { id: number }) {
     const s = loadStore();
     s.sessions = s.sessions.filter((x) => x.id !== args.id);
-    saveStore(s); await mediaDelete(args.id); return ok;
+    saveStore(s);
+    // Hapus riwayat + rekaman di kedua tempat (IndexedDB Latihan dan
+    // media lama), supaya tidak muncul lagi lewat migrasi salinan.
+    try { await latihanDeleteSession(args.id); } catch { /* abaikan */ }
+    await mediaDelete(args.id);
+    return ok;
   },
   async saveDraft(args: {
     id?: number; kind?: "struktur" | "prep"; title: string;
@@ -437,6 +516,7 @@ export const api = {
     saveStore(s); return ok;
   },
   async addAiKey(args: { apiKey: string }) {
+    const { testKey } = await providerMod();
     const { provider, key, model, models } = await testKey(args.apiKey);
     const existing = loadKeys().filter((k) => k.key !== key);
     const saved: SavedKey = { provider, key, addedAt: Date.now(), model, models };
@@ -493,6 +573,7 @@ export const api = {
     let keyFailure = "";
     if (s.aiMode === "key" && keys.length > 0) {
       try {
+        const { askTeacher } = await providerMod();
         const r = await askTeacher(keys, EVAL_SYSTEM, [{ role: "user", text: prompt }]);
         text = r.text; source = SPACE_PROVIDER[r.provider];
       } catch (e) {
@@ -503,6 +584,7 @@ export const api = {
     }
     if (!text) {
       try {
+        const { askServerTeacher } = await providerMod();
         const r = await askServerTeacher(EVAL_SYSTEM, [{ role: "user", text: prompt }]);
         text = r.text; source = "bawaan-server";
       } catch {
@@ -524,7 +606,19 @@ export const api = {
       const a = cleaned.indexOf("{"), b = cleaned.lastIndexOf("}");
       parsed = JSON.parse(a >= 0 && b > a ? cleaned.slice(a, b + 1) : cleaned);
     } catch {
-      throw new Error("Guru AI menjawab dengan format yang tidak bisa dibaca. Rekamanmu sudah tersimpan — coba minta penilaian lagi sebentar lagi.");
+      // Penilaian AI gagal dibaca: rekaman tetap tersimpan dan
+      // berstatus belum dinilai AI. Yang disimpan hanya penilaian
+      // lokal berlabel jujur "tanpa-ai", bukan klaim dinilai AI.
+      const local = localEvaluation(args);
+      const evaluation: EvalRow = {
+        id: s.nextId++, sessionId: args.sessionId ?? null, source: "tanpa-ai",
+        ...local,
+        advice: `${local.advice} (Catatan: jawaban Guru AI tidak bisa dibaca, jadi sesi ini belum dinilai AI. Rekamanmu tetap tersimpan — coba minta penilaian lagi sebentar lagi.)`,
+        created_at: nowIso(),
+      };
+      s.aiLastPath = "lokal";
+      s.evaluations.push(evaluation); saveStore(s);
+      return { evaluation };
     }
     const jepit = (v: number) => Math.min(100, Math.max(0, Math.round(Number(v) || 0)));
     parsed = { ...parsed, overall: jepit(parsed.overall), structure: jepit(parsed.structure), clarity: jepit(parsed.clarity), delivery: jepit(parsed.delivery),
@@ -548,7 +642,7 @@ export const api = {
     let nextLevel = 1;
     while (nextLevel <= 100 && done.includes(nextLevel)) nextLevel++;
     const profileLine = s.profile?.assessed_at
-      ? `Profil murid: nama ${s.profile.name || "(tidak diisi)"}, cemas dasar ${s.profile.baselineAnxiety}/10, situasi paling ditakuti: ${s.profile.fearedSituation || "—"}, tujuan: ${s.profile.goal || "—"}, level berikutnya: ${nextLevel}, latihan ${s.profile.dailyMinutes} menit/hari.`
+      ? `Profil murid: nama ${s.profile.name || "(tidak diisi)"}, cemas dasar ${s.profile.baselineAnxiety}/10, situasi paling ditakuti: ${s.profile.fearedSituation || "—"}, tujuan: ${s.profile.goal || "—"}, pertemuan berikutnya: ${nextLevel}, latihan ${s.profile.dailyMinutes} menit/hari.`
       : "Murid belum mengisi Penilaian Awal (ada di menu Profil).";
     const history = s.chat.slice(-10).map((m) => ({
       role: (m.role === "user" ? "user" : "assistant") as "user" | "assistant",
@@ -561,6 +655,7 @@ export const api = {
     let keyFailure = "";
     if (s.aiMode === "key" && keys.length > 0) {
       try {
+        const { askTeacher } = await providerMod();
         const r = await askTeacher(keys, `${CHAT_SYSTEM}\n${profileLine}`, [...history, { role: "user", text: args.text }]);
         reply = r.text; source = SPACE_PROVIDER[r.provider];
       } catch (e) {
@@ -570,6 +665,7 @@ export const api = {
     }
     if (!reply) {
       try {
+        const { askServerTeacher } = await providerMod();
         const r = await askServerTeacher(`${CHAT_SYSTEM}\n${profileLine}`, [...history, { role: "user", text: args.text }]);
         reply = r.text; source = "bawaan-server";
       } catch {
@@ -620,12 +716,14 @@ export const api = {
   async resetProgress(_args: Record<string, never>) {
     const s = loadStore();
     for (const sess of s.sessions) await mediaDelete(sess.id);
+    try { await latihanClearAll(); } catch { /* abaikan */ }
     const fresh = emptyStore();
     fresh.aiMode = s.aiMode; fresh.activeKey = s.activeKey;
     fresh.dailyTargetMinutes = s.dailyTargetMinutes || 15;
     saveStore(fresh); return ok;
   },
   async speakText(args: { text: string }) {
+    const { hasGeminiKey, synthesizeGeminiSpeech, synthesizeServerSpeech } = await providerMod();
     const blob = hasGeminiKey() ? await synthesizeGeminiSpeech(args.text) : await synthesizeServerSpeech(args.text);
     const bytes = new Uint8Array(await blob.arrayBuffer());
     let binary = "";

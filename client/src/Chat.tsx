@@ -15,13 +15,13 @@ const MODES = [
     id: "belajar",
     label: "Belajar",
     Icon: BookOpen,
-    prompt: "[Mode: Belajar] Ajari aku materi levelku saat ini langkah demi langkah, dengan contoh kalimat, lalu beri aku satu latihan kecil.",
+    prompt: "[Mode: Belajar] Ajari aku materi pertemuan kuliahku saat ini langkah demi langkah, dengan contoh kalimat, lalu beri aku satu latihan kecil.",
   },
   {
     id: "dadakan",
     label: "Latihan Dadakan",
     Icon: Zap,
-    prompt: "[Mode: Latihan Dadakan] Latih aku bicara dadakan sesuai levelku: beri satu topik, tunggu jawabanku, lalu nilai jawabanku seperti guru.",
+    prompt: "[Mode: Latihan Dadakan] Latih aku bicara dadakan sesuai pertemuan kuliahku: beri satu topik, tunggu jawabanku, lalu nilai jawabanku seperti guru.",
   },
   {
     id: "simulasi",
@@ -45,7 +45,7 @@ const MODES = [
     id: "kuis",
     label: "Kuis",
     Icon: Sparkles,
-    prompt: "[Mode: Kuis] Beri aku satu pertanyaan kuis public speaking sesuai levelku. Tunggu jawabanku, lalu nilai dan jelaskan singkat.",
+    prompt: "[Mode: Kuis] Beri aku satu pertanyaan kuis public speaking sesuai pertemuan kuliahku. Tunggu jawabanku, lalu nilai dan jelaskan singkat.",
   },
 ] as const;
 
@@ -186,7 +186,7 @@ export function Chat({
         <div className="min-w-0 flex-1">
           <h1 className="font-display page-title text-[var(--text)]">Guru AI</h1>
           <p className="body-dim mt-0.5">
-            Bu Laras tahu levelmu.{" "}
+            Bu Laras tahu posisi kuliahmu.{" "}
             <button type="button" onClick={goSettings} className="min-h-0 py-0 font-semibold text-[var(--accent-text)] underline">
               API key
             </button>

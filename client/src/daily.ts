@@ -103,7 +103,7 @@ export function useDailyTracker(enabled: boolean, recording: boolean) {
         (now - lastInteraction < 5 * 60_000 || now < keepAliveUntil || recordingRef.current);
       if (!active || elapsed <= 0) return;
       // Layar hanya digambar ulang tiap kelipatan 15 detik, bukan tiap detik,
-      // supaya peta 100 level tetap mulus di HP.
+      // supaya peta 100 pertemuan tetap mulus di HP.
       const before = store.pending;
       store = { ...store, pending: before + elapsed };
       if (Math.floor(before / 15) !== Math.floor(store.pending / 15)) emit();

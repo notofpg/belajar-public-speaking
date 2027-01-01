@@ -9,11 +9,11 @@
 // semester sebelumnya dianggap lulus. Yang selesai tetap terbuka
 // untuk pengulangan; yang belum gilirannya terkunci di atas peta.
 //
-// Soal ujian = soal skenario mata kuliah semester itu (pendalaman.ts),
+// Soal ujian = soal skenario mata kuliah semester itu (soalUjian
+// di pendalaman.ts, dimuat malas bersama layar ujian),
 // situasi nyata yang tekniknya sudah diajarkan di pertemuan — bukan
 // materi baru yang belum diajarkan. Tanpa suara, seperti kuis biasa.
 import { MATA_KULIAH, SEMESTER_JUDUL, type MataKuliah } from "./kuliah";
-import { kuisSkenario } from "./pendalaman";
 import type { AppState } from "./types";
 
 export const SKOR_LULUS = 70;
@@ -43,28 +43,6 @@ export function semesterInfo(semester: number): SemesterInfo {
 
 export function semesterOfDay(day: number): number {
   return SEMESTERS.find((s) => day >= s.from && day <= s.to)?.semester ?? 8;
-}
-
-export interface SoalUjian {
-  q: string;
-  options: string[];
-  correct: number;
-  why: string;
-  mkKode: string;
-  mkTitle: string;
-}
-
-/** Soal ujian satu semester: 4 skenario tiap mata kuliahnya. */
-export function soalUjian(semester: number): SoalUjian[] {
-  const info = semesterInfo(semester);
-  const soal: SoalUjian[] = [];
-  for (const mk of info.mataKuliah) {
-    for (let i = 0; i < 4; i++) {
-      const s = kuisSkenario(mk.id, mk.from + i, mk.from);
-      soal.push({ ...s, mkKode: mk.kode, mkTitle: mk.title });
-    }
-  }
-  return soal;
 }
 
 type Progres = Pick<AppState, "days" | "exams">;
