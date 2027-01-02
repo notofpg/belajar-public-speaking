@@ -222,7 +222,7 @@ export const BIBO_SUMMARIES: BiboSummary[] = [
   {
     videoId: "heidi-grant",
     teknik: "permintaan spesifik Heidi Grant: sebut yang kamu butuhkan, tanpa minta maaf berlebihan",
-    pembuka: "Video KOM102 dari Heidi Grant di TED: cara meminta sesuatu dan mendapat jawaban iya. Ini persis keterampilan warungmu.",
+    pembuka: "Video KOM201 dari Heidi Grant di TED: cara meminta sesuatu dan mendapat jawaban iya. Ini persis keterampilan warungmu.",
     inti: [
       "Orang tidak bisa membaca pikiranmu. Kebutuhan yang tidak diucapkan tidak akan dibantu.",
       "Minta dengan sangat spesifik: apa yang kamu butuhkan dan kenapa. Permintaan samar membuat orang ragu.",
@@ -241,7 +241,7 @@ export const BIBO_SUMMARIES: BiboSummary[] = [
   {
     videoId: "moulthrop",
     teknik: "seni bertanya Dan Moulthrop: sederhana, tulus, dan jangan takut bertanya",
-    pembuka: "Video KOM201 dari Dan Moulthrop di TEDx: seni mengajukan pertanyaan. Kabar baiknya, orang sebenarnya senang ditanya.",
+    pembuka: "Video KOM202 dari Dan Moulthrop di TEDx: seni mengajukan pertanyaan. Kabar baiknya, orang sebenarnya senang ditanya.",
     inti: [
       "Jangan takut bertanya. Sering kita diam padahal butuh informasi, padahal orang senang bercerita.",
       "Bertanya lahir dari rasa ingin tahu yang tulus pada orang dan situasinya.",

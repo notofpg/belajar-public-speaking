@@ -1,7 +1,7 @@
 // Kurikulum akademik Belajar Public Speaking — lapisan kuliah di atas
 // 100 pertemuan: capaian belajar per mata kuliah, standar kompetensi
-// bertingkat, teori mikro pertemuan 1–9 (irisan uji KOM101 + awal
-// KOM102), latihan mendengar, tangga pendengar, checkpoint performa,
+// bertingkat, teori mikro pertemuan 1–16 (KOM101 + KOM102 orang terdekat +
+// awal KOM201 transaksi), latihan mendengar, tangga pendengar, checkpoint performa,
 // empat benang spiral (Teori, Mendengar, Etika/Literasi,
 // Riset/Portofolio) untuk 13 mata kuliah, dan jalur akademik Ilmu
 // Komunikasi. Modul ini hanya dimuat malas (pertemuan, Perpustakaan,
@@ -73,10 +73,25 @@ export const CAPAIAN_MK: CapaianMk[] = [
   {
     chapterId: 2, standar: "Pemula → Bisa bicara",
     capaian: [
-      "Menyapa dan menyampaikan kebutuhan spesifik dalam satu kalimat (apa, berapa, untuk siapa)",
+      "Memilih satu orang aman dan menyepakati aturan masukan (satu pujian, satu saran)",
+      "Mengirim pesan suara di bawah 1 menit ke orang aman, atau rekaman setara bila belum ada",
+      "Mendengar cerita teman/keluarga lalu memparafrase intinya sebelum menanggapi",
+      "Ngobrol nyata 3–5 menit dengan teman/keluarga: pembuka, pertanyaan terbuka, penutup sopan",
+    ],
+    spiral: {
+      teori: "Komunikasi interpersonal: pengungkapan diri bertahap dan paparan bertahap membangun keberanian yang aman.",
+      mendengar: "Parafrase isi dan rasa cerita orang terdekat sebelum memberi pendapat.",
+      etika: "Hormati batas orang amanmu; masukan yang diminta, bukan dihakimi. Jaga cerita orang lain.",
+      riset: "Artefak: catatan satu obrolan nyata dengan orang terdekat — pembuka dan pertanyaan terbuka yang berhasil.",
+    },
+  },
+  {
+    chapterId: 3, standar: "Bisa bicara",
+    capaian: [
+      "Menyapa penjual dikenal dan menyampaikan kebutuhan spesifik dalam satu kalimat (apa, berapa, untuk siapa)",
       "Mendengar harga/nomor lalu mengulang intinya dengan benar",
-      "Menjawab perubahan kecil (harga beda, stok kosong) tanpa membeku",
-      "Simulasi transaksi 45–60 detik di rekaman suara atau ke satu orang aman",
+      "Menjawab perubahan kecil (harga beda, stok kosong, kembalian kurang) tanpa membeku",
+      "Satu transaksi nyata selesai sendiri di warung, mulai dari penjual langganan",
     ],
     spiral: {
       teori: "Komunikasi interpersonal transaksional: konteks dan norma menentukan kalimat yang tepat.",
@@ -86,31 +101,18 @@ export const CAPAIAN_MK: CapaianMk[] = [
     },
   },
   {
-    chapterId: 3, standar: "Bisa bicara",
-    capaian: [
-      "Bertanya ke orang asing dengan rumus permisi–pertanyaan–ulangi inti–terima kasih",
-      "Minta tolong spesifik dan menolak dengan sopan tanpa alasan panjang",
-      "Komplain fakta–dampak–permintaan dengan nada tenang",
-    ],
-    spiral: {
-      teori: "Asertivitas, relasi kuasa, komunikasi antarbudaya, dan konflik kecil sehari-hari.",
-      mendengar: "Dengarkan jawaban sampai selesai; parafrase sebelum menanggapi.",
-      etika: "Hormati waktu dan batas orang lain; “tidak” yang jelas lebih sopan daripada janji kosong.",
-      riset: "Artefak: dua pertanyaan nyata tercatat kalimat persisnya + responsnya.",
-    },
-  },
-  {
     chapterId: 4, standar: "Bisa bicara",
     capaian: [
-      "Membuka obrolan dengan pengamatan bersama",
-      "Dua pertanyaan terbuka dan mendengar empatik tanpa memotong",
+      "Bertanya ke orang asing dengan rumus permisi–pertanyaan–ulangi inti–terima kasih",
+      "Minta tolong spesifik dan komplain fakta–dampak–permintaan ke petugas",
+      "Perkenalan 20 detik, pembuka pengamatan bersama, dan dua pertanyaan terbuka ke orang baru",
       "Berbagi cerita kecil secukupnya dan menutup obrolan dengan sopan",
     ],
     spiral: {
-      teori: "Komunikasi interpersonal: pengungkapan diri bertahap membangun relasi.",
-      mendengar: "Mendengar empatik: parafrase isi dan rasa sebelum memberi pendapat.",
-      etika: "Jaga cerita orang lain; jangan memaksa topik pribadi.",
-      riset: "Artefak: catatan satu obrolan 5 menit — pertanyaan terbuka yang berhasil.",
+      teori: "Asertivitas, relasi kuasa, dan komunikasi antarbudaya dalam pertemuan dengan orang baru.",
+      mendengar: "Dengarkan jawaban sampai selesai; parafrase sebelum menanggapi.",
+      etika: "Hormati waktu dan batas orang asing; “tidak” yang jelas lebih sopan daripada janji kosong.",
+      riset: "Artefak: dua pertanyaan nyata tercatat kalimat persisnya + responsnya.",
     },
   },
   {
@@ -245,7 +247,7 @@ export function capaianOf(chapterId: number): CapaianMk {
   return CAPAIAN_MK.find((c) => c.chapterId === chapterId) ?? CAPAIAN_MK[0]!;
 }
 
-/* ---------- Teori mikro pertemuan 1–9 (irisan uji) ----------
+/* ---------- Teori mikro pertemuan 1–16 ----------
    Satu konsep per pertemuan, teori sebelum praktik: penjelasan
    sederhana, kenapa tekniknya bekerja, kesalahan umum. Contoh
    naskah bagus tetap di langkah Contoh Siap Ucap pertemuan itu. */
@@ -295,20 +297,62 @@ export const TEORI_MIKRO: TeoriMikro[] = [
     kesalahan: "Menilai latihan pertama dengan standar pidato orang yang sudah bertahun-tahun tampil.",
   },
   {
-    day: 7, konsep: "Konteks & norma interpersonal: sapaan membuka pintu",
-    penjelasan: "Setiap tempat punya norma tak tertulis. Di warung Indonesia, sapaan (“Permisi, Bu”) dan senyum singkat adalah tanda hormat yang membuat transaksi berikutnya lancar. Norma bukan basa-basi kosong; itu cara menunjukkan kamu menghargai orangnya sebelum meminta sesuatu.",
+    day: 7, konsep: "Tangga pendengar: paparan bertahap yang manusiawi",
+    penjelasan: "Keberanian bicara dibangun per anak tangga pendengar: sendiri, rekaman suara, satu orang aman, teman/keluarga, penjual dikenal, penjual baru, orang asing, lalu kelompok dan panggung. Tiap anak tangga diulang sampai terasa biasa sebelum naik. Melompat langsung ke warung atau orang asing bukan berani — itu resep membeku lalu menyimpulkan “aku memang tidak bisa”.",
+    kenapa: "Otak belajar “ini aman” dari pengalaman selesai di tingkat yang sanggup kamu lewati. Satu orang aman memberi pengalaman selesai itu dengan risiko sosial paling kecil.",
+    kesalahan: "Menganggap latihan ke orang terdekat “belum sungguhan”, lalu memaksa diri ke situasi paling menakutkan.",
+  },
+  {
+    day: 8, konsep: "Komunikasi termediasi: pesan suara sebagai jembatan",
+    penjelasan: "Pesan suara menghilangkan tatap muka tapi mempertahankan pendengar nyata. Dalam ilmu komunikasi ini komunikasi termediasi: saluran berubah, keberaniannya tetap dilatih. Karena kamu memilih waktu dan bisa merekam sekali dengan tenang, bebannya lebih ringan daripada bicara langsung — tepat untuk anak tangga pertama menuju orang lain.",
+    kenapa: "Didengar orang lain tanpa melihat reaksinya memutus lingkaran takut dinilai, sambil tetap membuktikan suaramu sampai ke manusia sungguhan.",
+    kesalahan: "Merekam ulang belasan kali mengejar sempurna, sampai pesan tidak pernah terkirim.",
+  },
+  {
+    day: 9, konsep: "Pengungkapan diri bertahap membangun relasi",
+    penjelasan: "Orang merasa dekat bukan karena satu pengakuan besar, tapi karena cerita kecil yang bertukar sedikit demi sedikit. Pengungkapan diri bertahap: kamu cerita sedikit, dia menanggapi, kepercayaan tumbuh. Cerita 1 menit ke orang aman melatih persis itu — berbagi secukupnya, lalu mendengar tanggapannya.",
+    kenapa: "Kalau pendengarmu bisa menyebut satu hal yang dia ingat dari ceritamu, pesanmu terbukti sampai. Itu ukuran berhasil yang nyata, bukan rasa grogimu.",
+    kesalahan: "Menunggu cerita yang hebat dulu, padahal cerita hari ini yang sederhana justru paling mudah didengar.",
+  },
+  {
+    day: 10, konsep: "Mendengar empatik: parafrase isi dan rasa",
+    penjelasan: "Mendengar aktif punya dua lapis: isi (apa yang terjadi) dan rasa (bagaimana perasaan orangnya). Parafrase yang baik menyebut keduanya: “Jadi perjalanan pulangnya yang paling capek, dan kamu kesal karena selalu begitu.” Orang yang merasa dipahami akan bercerita lebih jujur dan mendengarkanmu balik.",
+    kenapa: "Parafrase sebelum menanggapi mencegah salah paham dan memberi otakmu waktu menyusun jawaban — keterampilan inti ngobrol, wawancara, sampai jualan.",
+    kesalahan: "Menyiapkan cerita balasan selagi orang masih bicara, lalu menjawab hal yang tidak dia katakan.",
+  },
+  {
+    day: 11, konsep: "Pertanyaan terbuka dan pengamatan bersama",
+    penjelasan: "Obrolan ringan dibuka dari hal yang sama-sama kalian alami: tempat, makanan, acara, cuaca. Sesudah itu pertanyaan terbuka (apa, bagaimana, ceritakan) mengundang cerita, sedangkan pertanyaan ya/tidak menutupnya. Ke teman/keluarga kamu melatih pola ini di tempat paling santai sebelum memakainya ke orang baru.",
+    kenapa: "Pendengar yang bertanya dengan tulus tidak perlu bekerja keras menghibur; lawan bicara yang bercerita merasa dihargai.",
+    kesalahan: "Membuka dengan pertanyaan pribadi atau pujian berlebihan yang membuat orang waspada.",
+  },
+  {
+    day: 12, konsep: "Asertivitas ke orang dekat: jelas dan menghormati",
+    penjelasan: "Asertif berarti menyampaikan kebutuhan dengan jelas sambil menghormati orang lain — bukan agresif menuntut, bukan pasif memendam. Permintaan spesifik (apa, kapan, berapa lama) mudah dikabulkan; penolakan jelas dengan alasan singkat menjaga hubungan. Ke orang dekat, dua-duanya aman dilatih karena relasinya sudah kuat.",
+    kenapa: "Kalimat asertif yang sudah jadi kebiasaan ke orang dekat akan keluar sendiri nanti ke penjual, petugas, dan atasan.",
+    kesalahan: "Alasan penolakan yang panjang berputar-putar, yang justru membuka tawar-menawar dan rasa bersalah.",
+  },
+  {
+    day: 13, konsep: "Kompetensi interpersonal: tepat konteks, efektif tujuan",
+    penjelasan: "Ngobrol 3–5 menit dengan teman/keluarga menggabungkan semua bekal semester ini: pembuka, pertanyaan terbuka, mendengar, parafrase, cerita kecil, penutup sopan. Kompeten bukan berarti tanpa canggung; kompeten berarti tepat untuk konteksnya dan tujuannya tercapai — kalian benar-benar bertukar cerita.",
+    kenapa: "Bukti ngobrol nyata dengan orang terdekat adalah fondasi sebelum penjual dan orang asing. Anak tangga berikutnya berdiri di atas pengalaman selesai ini.",
+    kesalahan: "Menilai obrolan pertama dengan standar pembawa acara, lalu menganggap canggung sesekali sebagai kegagalan.",
+  },
+  {
+    day: 14, konsep: "Konteks & norma interpersonal: sapaan membuka pintu",
+    penjelasan: "Setiap tempat punya norma tak tertulis. Di warung Indonesia, sapaan (“Permisi, Bu”) dan senyum singkat adalah tanda hormat yang membuat transaksi berikutnya lancar. Norma bukan basa-basi kosong; itu cara menunjukkan kamu menghargai orangnya sebelum meminta sesuatu. Mulai dari penjual yang sudah kamu kenal wajahnya.",
     kenapa: "Tiga detik pertama yang hangat menurunkan ketegangan dua pihak — penjual lebih sabar, kamu lebih tenang.",
     kesalahan: "Langsung menyebut pesanan tanpa menyapa, atau berdiri lama tanpa bicara berharap ditebak.",
   },
   {
-    day: 8, konsep: "Pesan spesifik: apa, berapa, untuk siapa",
+    day: 15, konsep: "Pesan spesifik: apa, berapa, untuk siapa",
     penjelasan: "Pesan yang spesifik menjawab tiga hal dalam satu kalimat: apa yang diminta, berapa/jenisnya, untuk siapa atau nomor mana. “Beli kuota Telkomsel 10 giga, nomornya 0812…” selesai dalam satu napas. Permintaan kabur memaksa penjual bertanya balik, dan di situlah panik biasanya datang.",
     kenapa: "Otak yang sudah hafal satu kalimat lengkap tidak perlu mengarang di depan etalase.",
     kesalahan: "Minta maaf berlapis (“maaf, anu, kalau boleh…”) sehingga kebutuhanmu sendiri tidak terdengar.",
   },
   {
-    day: 9, konsep: "Etika & hak bertanya: asertif, bukan memohon",
-    penjelasan: "Bertanya harga adalah hak pembeli. Asertif berarti menyampaikan kebutuhan dengan jelas sambil menghormati orang lain — bukan agresif menuntut, bukan pasif memendam. Penjual menjawab harga ratusan kali sehari; pertanyaanmu bukan beban.",
+    day: 16, konsep: "Etika & hak bertanya: asertif, bukan memohon",
+    penjelasan: "Bertanya harga adalah hak pembeli. Asertif yang kamu latih ke orang dekat sekarang dipakai ke penjual: jelas, ramah, tanpa memohon. Penjual menjawab harga ratusan kali sehari; pertanyaanmu bukan beban. Konfirmasi jawaban dengan mengulang intinya supaya tidak salah dengar.",
     kenapa: "Kalau bertanya terasa sebagai hak, bukan keberanian luar biasa, kamu berhenti menghindar dan mulai mendapat informasi untuk memutuskan.",
     kesalahan: "Langsung membayar berapa pun harganya karena malu bertanya, lalu menyesal di rumah.",
   },
@@ -376,43 +420,43 @@ export const MENDENGAR_PER_PERTEMUAN: Record<number, LatihanMendengar> = {
     why: "Parafrase menjaga makna tanpa menambah klaim yang tidak dikatakan.",
   },
   7: {
-    dengar: "Permisi, Bu. Selamat siang. Beli gula satu kilo, ya.",
-    pertanyaan: "Urutan bicara pembeli tadi?",
-    options: ["Sapa dulu, baru sebut kebutuhan", "Sebut kebutuhan, lalu pergi tanpa sapa", "Tanya harga dulu, sapa belakangan"],
+    dengar: "Boleh, latihan saja ke aku. Satu pujian dulu, baru satu saran. Tidak lebih dari itu.",
+    pertanyaan: "Aturan masukan yang disepakati tadi?",
+    options: ["Satu pujian dulu, baru satu saran", "Semua kekurangan disebut sekaligus", "Tidak boleh ada masukan sama sekali"],
     correct: 0,
-    why: "Sapaan membuka pintu sebelum permintaan — norma yang membuat transaksi lancar.",
+    why: "Aturan masukan yang jelas membuat latihan ke orang aman terasa aman sungguhan.",
   },
   8: {
-    dengar: "Bu, beli kuota yang lima giga untuk nomor saya sendiri. Berapa harganya?",
-    pertanyaan: "Tiga hal spesifik yang disebut pembeli?",
-    options: ["Kuota, 5 giga, untuk nomornya sendiri", "Pulsa, 50 ribu, untuk temannya", "Kuota, 10 giga, belum tahu untuk siapa"],
+    dengar: "Halo, ini aku. Besok jadi ketemu jam sembilan di warung kopi dekat rumah. Kabari ya.",
+    pertanyaan: "Maksud pesan suara tadi?",
+    options: ["Konfirmasi ketemu besok jam 9 di warung kopi dekat rumah", "Membatalkan pertemuan besok", "Meminta dibelikan kopi sekarang"],
     correct: 0,
-    why: "Apa, berapa, untuk siapa — tiga hal itu yang membuat pesan spesifik.",
+    why: "Pesan suara yang baik: sapa, maksud spesifik, satu penutup yang mudah dibalas.",
   },
   9: {
-    dengar: "Yang ini harganya delapan belas ribu. Yang lebih kecil ada, dua belas ribu.",
-    pertanyaan: "Harga yang lebih kecil berapa?",
-    options: ["12 ribu", "18 ribu", "8 ribu"],
+    dengar: "Tadi pagi aku berangkat lebih awal, lalu di jalan motorku mogok sebentar. Sekarang sudah sampai dan lagi istirahat.",
+    pertanyaan: "Parafrase cerita tadi yang paling tepat?",
+    options: ["Berangkat awal, motor mogok sebentar, sekarang sudah sampai dan istirahat", "Motor rusak parah dan tidak jadi berangkat", "Berangkat terlambat karena bangun kesiangan"],
     correct: 0,
-    why: "Mendengar dua harga dan membedakannya adalah bekal memutuskan tanpa panik.",
+    why: "Parafrase menjaga urutan dan makna tanpa menambah klaim yang tidak dikatakan.",
   },
 };
 
 /** Latihan mendengar di pertemuan pertama tiap mata kuliah lanjutan. */
 export const MENDENGAR_PER_MK: Record<number, LatihanMendengar> = {
   3: {
+    dengar: "Kuota yang sepuluh giga harganya dua puluh lima ribu. Yang lima giga lima belas ribu.",
+    pertanyaan: "Konfirmasi harga yang benar untuk yang 10 giga?",
+    options: ["“Yang 10 giga dua puluh lima ribu, betul ya, Bu?”", "“Yang 10 giga lima belas ribu, betul ya, Bu?”", "“Semuanya lima puluh ribu, betul ya, Bu?”"],
+    correct: 0,
+    why: "Konfirmasi angka dengan mengulang intinya membunuh salah dengar transaksi.",
+  },
+  4: {
     dengar: "Jalan ke pasar lurus saja, lalu belok kiri di pertigaan kedua. Pasar ada di sebelah kanan.",
     pertanyaan: "Parafrase arah yang benar?",
     options: ["Lurus, belok kiri di pertigaan kedua, pasar di kanan", "Belok kanan dulu, lalu lurus sampai pasar di kiri", "Putar balik, pasar ada di belakang"],
     correct: 0,
     why: "Mengulang inti arah memastikan kamu paham dan terlihat sopan.",
-  },
-  4: {
-    dengar: "Saya kerja di sini sudah dua tahun. Awalnya canggung, tapi lama-lama betah karena teman-temannya baik.",
-    pertanyaan: "Pertanyaan terbuka lanjutan yang paling nyambung?",
-    options: ["“Gimana ceritanya bisa betah di sini?”", "“Kerja di sini, ya?”", "“Gajinya berapa?”"],
-    correct: 0,
-    why: "Pertanyaan terbuka mengundang cerita; ya/tidak mematikan obrolan.",
   },
   5: {
     dengar: "Servis motor bisa besok jam sembilan pagi. Bawa buku servisnya, ya. Biayanya sekitar seratus lima puluh ribu.",
@@ -509,8 +553,7 @@ export const TANGGA_PENDENGAR: AnakTanggaPendengar[] = [
 export function tanggaAwalMk(chapterId: number): string {
   if (chapterId <= 1) return "rekaman";
   if (chapterId === 2) return "orang-aman";
-  if (chapterId <= 4) return "teman-keluarga";
-  if (chapterId <= 6) return "penjual-dikenal";
+  if (chapterId === 3) return "penjual-dikenal";
   return "orang-asing";
 }
 
@@ -543,10 +586,17 @@ export const CHECKPOINTS: Checkpoint[] = [
     seconds: 60,
   },
   {
-    id: "C", sesudahPertemuan: 9,
-    title: "Checkpoint C — Simulasi Transaksi",
-    topic: "Checkpoint C KOM102: Simulasi transaksi baru",
-    desc: "Simulasi transaksi 45–60 detik, bukan beli kuota persis: sapa, kebutuhan spesifik satu kalimat, lalu penjual mengubah harga atau stok kosong — jawab tanpa membeku. Di rekaman suara atau ke satu orang aman.",
+    id: "C", sesudahPertemuan: 13,
+    title: "Checkpoint C — Ngobrol Orang Terdekat",
+    topic: "Checkpoint C KOM102: Cerita dan ngobrol orang terdekat",
+    desc: "Rekam suara 60 detik: cerita kecilmu lalu satu pertanyaan terbuka untuk pendengarmu, seolah ke teman/keluarga. Atau lakukan langsung ke orang terdekat dan catat refleksinya. Ini bukti anak tangga aman sebelum warung.",
+    seconds: 60,
+  },
+  {
+    id: "D", sesudahPertemuan: 19,
+    title: "Checkpoint D — Simulasi Transaksi",
+    topic: "Checkpoint D KOM201: Simulasi transaksi baru",
+    desc: "Simulasi transaksi 45–60 detik, bukan beli kuota persis: sapa penjual dikenal, kebutuhan spesifik satu kalimat, lalu penjual mengubah harga atau stok kosong — jawab tanpa membeku. Rekaman suara cukup.",
     seconds: 60,
   },
 ];
@@ -557,8 +607,8 @@ export function checkpointSesudah(day: number): Checkpoint | null {
 
 /** Tes tunda: skenario berbeda tanpa contoh terlihat, 3–7 hari sesudah irisan. */
 export const TES_TUNDA = {
-  topic: "Tes tunda irisan: transaksi skenario baru",
-  desc: "Skenario berbeda dari latihanmu, tanpa melihat contoh: beli barang lain di tempat lain, penjual mengubah satu hal di tengah. Rekam suara 45–60 detik. Ini pengulangan terjadwal, bukan ujian yang menghukum.",
+  topic: "Tes tunda irisan: ngobrol dan transaksi skenario baru",
+  desc: "Skenario berbeda dari latihanmu, tanpa melihat contoh: cerita kecil ke orang terdekat lalu transaksi barang lain, penjual mengubah satu hal di tengah. Rekam suara 45–60 detik. Ini pengulangan terjadwal, bukan ujian yang menghukum.",
   seconds: 60,
 };
 

@@ -311,9 +311,9 @@ export function StartFlow({
    umum. Dipakai di langkah 5 sesudah latihan, sebelum memilih rasa. */
 const CHAPTER_FOCUS: Record<number, string> = {
   1: "Fokus berikutnya: napas 3 putaran, lalu bicara pelan. Yang dilatih keberanian bersuara, bukan kesempurnaan.",
-  2: "Fokus berikutnya: hafalkan satu kalimat lengkapmu (sapa, kebutuhan, terima kasih) sampai keluar tanpa berpikir.",
-  3: "Fokus berikutnya: satu pertanyaan jelas, dengarkan, ulangi intinya. Jangan minta maaf berlebihan.",
-  4: "Fokus berikutnya: tanya pertanyaan terbuka lalu dengarkan sampai selesai. Pendengar baik selalu disukai.",
+  2: "Fokus berikutnya: satu pesan suara terkirim ke orang aman, lalu satu pertanyaan terbuka ke teman/keluarga. Ini jembatan sebelum warung.",
+  3: "Fokus berikutnya: hafalkan kalimat lengkapmu (sapa, kebutuhan, harga, terima kasih) di penjual langganan.",
+  4: "Fokus berikutnya: satu pertanyaan jelas ke orang asing, dengarkan, ulangi intinya; lalu pertanyaan terbuka.",
   5: "Fokus berikutnya: tulis tiga baris sebelum menelepon — siapa kamu, keperluan, yang kamu butuhkan.",
   6: "Fokus berikutnya: satu ide inti, maksimal tiga poin, jeda sebelum kalimat penting.",
   7: "Fokus berikutnya: kesimpulan dulu, bukti menyusul, berhenti tepat waktu.",
@@ -719,7 +719,7 @@ export function GuidedLevel({
               <span className="text-[17px] leading-relaxed">{def.goal}</span>
             </SpeechBubble>
             <p className="mt-3 rounded-2xl bg-[var(--surface-2)] px-3.5 py-2.5 text-[13.5px] leading-snug font-bold text-[var(--text)]">
-              Materi singkat{video ? ", video" : ""}, contoh, coba ucapkan, satu soal. Tanpa rekam, tanpa kirim apa pun.
+              Materi singkat{video ? ", video" : ""}, contoh, coba ucapkan, satu soal. ±{def.minutes} menit. Tanpa rekam wajib, tanpa kirim apa pun.
             </p>
             {day === chapter.from && capaianOf(chapter.id) && (
               <details className="mt-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3.5 py-2">

@@ -157,7 +157,7 @@ export function App() {
   const firstLoadDone = useRef(false);
 
   const state = useQuery({ queryKey: ["state"], queryFn: () => api.getState({}) });
-  const soundOn = useSyncExternalStore(subscribeSoundEnabled, isSoundEnabled, () => true);
+  const soundOn = useSyncExternalStore(subscribeSoundEnabled, isSoundEnabled, () => false);
 
   // Target harian: hitung waktu belajar aktif selama aplikasi terbuka
   // (berhenti saat ditutup/diam lama; rekaman tetap dihitung). Lihat daily.ts.

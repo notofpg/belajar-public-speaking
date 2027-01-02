@@ -29,7 +29,8 @@
       "@hatch/space-sdk/fields": [
         "./client/src/space-sdk-fields.ts"
       ]
-    }
+    },
+    "allowImportingTsExtensions": true
   },
   "include": [
     "client",

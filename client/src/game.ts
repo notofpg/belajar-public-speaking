@@ -16,7 +16,7 @@ import { CHAPTERS, LEVELS, MISSIONS, TOTAL_LEVELS } from "./curriculum";
 import { MATA_KULIAH, latihanRekamOf } from "./kuliah";
 import { XP_BUKTI, hitungBukti, xpSesi, type HasilBukti } from "./bukti";
 import { statusPortofolio } from "./akademik-store";
-import { langkahBerikutnya } from "./ujian";
+import { langkahBerikutnya, statusUjian } from "./ujian";
 import type { AppState, TabId } from "./types";
 
 export const XP = {
@@ -66,9 +66,9 @@ export interface BossDef {
 
 export const BOSSES: BossDef[] = [
   { chapter: 1, week: 1, title: "Ujian KOM101: Suara Pertamamu", challenge: "Rekam bicara 1 menit penuh, sendiri, topik yang kamu kuasai.", topic: "Ujian KOM101 — bicara 1 menit", minSeconds: 60 },
-  { chapter: 2, week: 2, title: "Ujian KOM102: Warung Nyata", challenge: "Beli kuota atau barang lain di warung, sendiri, dari sapa sampai terima kasih.", topic: "Ujian KOM102 — transaksi warung nyata", minSeconds: 60 },
-  { chapter: 3, week: 3, title: "Ujian KOM201: Bertanya Nyata", challenge: "Tanya satu hal sungguhan ke orang yang belum kamu kenal.", topic: "Ujian KOM201 — bertanya nyata", minSeconds: 60 },
-  { chapter: 4, week: 4, title: "Ujian KOM202: Ngobrol 5 Menit", challenge: "Ngobrol 5 menit dengan orang baru: dengarkan, tanya terbuka, tutup sopan.", topic: "Ujian KOM202 — ngobrol nyata", minSeconds: 120 },
+  { chapter: 2, week: 2, title: "Ujian KOM102: Ngobrol Orang Terdekat", challenge: "Ngobrol nyata 3–5 menit dengan teman/keluarga: pembuka, pertanyaan terbuka, dengarkan, tutup sopan.", topic: "Ujian KOM102 — ngobrol orang terdekat", minSeconds: 60 },
+  { chapter: 3, week: 3, title: "Ujian KOM201: Warung Nyata", challenge: "Beli kuota atau barang lain di warung langganan, sendiri, dari sapa sampai terima kasih.", topic: "Ujian KOM201 — transaksi warung nyata", minSeconds: 60 },
+  { chapter: 4, week: 4, title: "Ujian KOM202: Tanya & Ngobrol Nyata", challenge: "Tanya satu hal sungguhan ke orang yang belum kamu kenal, lalu obrolan ringan sebentar.", topic: "Ujian KOM202 — bertanya nyata", minSeconds: 60 },
   { chapter: 5, week: 5, title: "Ujian KOM301: Telepon Nyata", challenge: "Satu telepon sungguhan yang selama ini kamu hindari.", topic: "Ujian KOM301 — telepon nyata", minSeconds: 60 },
   { chapter: 6, week: 6, title: "Ujian KOM302: Bicara 3 Menit", challenge: "Ide inti, pembuka mengait, cerita, ajakan. Pendengar bisa menyebut pesanmu.", topic: "Ujian KOM302 — bicara 3 menit", minSeconds: 180 },
   { chapter: 7, week: 7, title: "Ujian KOM401: Presentasi", challenge: "Presentasi 5 menit tepat waktu plus tanya-jawab.", topic: "Ujian KOM401 — presentasi 5 menit", minSeconds: 300 },
@@ -203,6 +203,29 @@ export function computeGame(
     evaluations: state.evaluations,
     missions: state.missions,
     exams: state.exams,
+    ujianPerforma: Object.fromEntries(
+      [1, 2, 3, 4, 5, 6, 7, 8].map((sem) => [
+        String(sem),
+        statusUjian(
+          {
+            exams: state.exams,
+            activity: {
+              sessions: state.activity.sessions.map((x) => ({
+                topic: x.topic, seconds: x.seconds,
+                mode: x.hasMedia ? "audio" : "tanpa-rekam", recorded: x.hasMedia,
+              })),
+            },
+          },
+          sem,
+        ).performa,
+      ]),
+    ),
+    ujianRefleksi: Object.fromEntries(
+      [1, 2, 3, 4, 5, 6, 7, 8].map((sem) => [
+        String(sem),
+        statusUjian({ exams: state.exams, activity: { sessions: [] } }, sem).refleksi,
+      ]),
+    ),
     mataKuliah: MATA_KULIAH.map((mk) => ({ ...mk, jedaTopic: latihanRekamOf(mk.id).topic })),
     totalMisi: MISSIONS.length,
     ladderDone: rungsDone,

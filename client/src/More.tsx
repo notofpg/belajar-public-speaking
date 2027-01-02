@@ -15,6 +15,7 @@ import { TARGET_CHOICES } from "./DailyTarget";
 import { bacaTugasAkademik } from "./akademik-store";
 import { latihanAllSessions } from "./latihan-db";
 import { todayKey } from "./game";
+import { APP_VERSION_LABEL } from "./version";
 
 const FIELDS = actionFields<typeof Actions>();
 
@@ -45,6 +46,9 @@ export function Pengaturan({
       </details>
       <ResetProgressCard onResetDone={onResetDone} />
       <HelpCard />
+      <p className="mt-6 text-center text-[12.5px] font-bold text-[var(--dim)]">
+        Belajar Public Speaking · {APP_VERSION_LABEL}
+      </p>
     </div>
   );
 }
@@ -58,7 +62,7 @@ export function More({ state }: { state: AppState }) {
    Pilihan tersimpan di perangkat ini dan sama dengan ikon speaker
    di bagian atas layar. */
 function SoundSettings() {
-  const soundOn = useSyncExternalStore(subscribeSoundEnabled, isSoundEnabled, () => true);
+  const soundOn = useSyncExternalStore(subscribeSoundEnabled, isSoundEnabled, () => false);
 
   const toggle = () => {
     if (soundOn) {
@@ -71,7 +75,7 @@ function SoundSettings() {
 
   return (
     <div>
-      <SectionTitle sub="Pop lembut dan pendek saat mengetuk tombol. Volume kecil, tidak mengagetkan.">
+      <SectionTitle sub="Bawaannya mati. Nyalakan hanya kalau kamu suka: pop lembut dan pendek saat mengetuk tombol, volume kecil.">
         Suara
       </SectionTitle>
       <Card>

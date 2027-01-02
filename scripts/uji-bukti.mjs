@@ -7,6 +7,8 @@ import { hitungBukti, xpSesi } from "../client/src/bukti.ts";
 import { antreanPengulangan, adaPengulanganJatuhTempo } from "../client/src/pengulangan.ts";
 import { SOAL_TRANSFER, soalTransferUjian } from "../client/src/soal-transfer.ts";
 import { KUIS_SKENARIO } from "../client/src/pendalaman.ts";
+import { KULIAH_LEVELS as LEVELS } from "../client/src/kuliah.ts";
+import { statusUjian } from "../client/src/ujian.ts";
 
 const MK = [
   [1, 1, "KOM101", 1, 6], [2, 1, "KOM102", 7, 13], [3, 2, "KOM201", 14, 19],
@@ -134,6 +136,7 @@ const skipDay = (day) => ({
   }));
   const r = hitungBukti({
     ...dasar, days, exams,
+    ujianPerforma: { 1: true }, ujianRefleksi: { 1: true },
     sessions: [{ id: 1, topic: MK[0].jedaTopic, mode: "audio", seconds: 60, hasMedia: true }],
     evaluations: [{ sessionId: 1, source: "bawaan-server" }],
     missions: [{ key: "misi-suara", note: "Refleksi nyata." }],
@@ -166,8 +169,9 @@ const skipDay = (day) => ({
     { id: 102, topic: "Tanya-jawab sulit simulasi penonton", mode: "audio", seconds: 180, hasMedia: true },
     { id: 103, topic: "Mengajar teman teknik jeda", mode: "audio", seconds: 240, hasMedia: true },
   );
+  const semuaBenar = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((x) => [x, true]));
   const r = hitungBukti({
-    ...dasar, days, exams, sessions,
+    ...dasar, days, exams, sessions, ujianPerforma: semuaBenar, ujianRefleksi: semuaBenar,
     evaluations: [
       { sessionId: 1, source: "bawaan-server" },
       { sessionId: 2, source: "gemini" },
@@ -212,6 +216,82 @@ const skipDay = (day) => ({
   const ujian = soalTransferUjian(MK.slice(0, 2).map((m) => ({ id: m.id, kode: m.kode, title: m.kode })));
   assert.equal(ujian.length, 8);
   console.log("ok 10 soal transfer 4/MK, tidak duplikat kuis pelajaran");
+}
+
+// 11. Ujian campuran: kuis 100 tanpa performa/refleksi = belum
+//     dinilai penuh (bukan lulus); + rekaman >=30 dtk + refleksi
+//     >=40 huruf = lulus penuh. Ketik/manual bukan bukti bicara.
+{
+  const tanpa = statusUjian({ exams: { 1: 100 }, activity: { sessions: [] } }, 1);
+  assert.equal(tanpa.kuisLulus, true);
+  assert.equal(tanpa.lulus, false);
+  assert.match(tanpa.label, /belum dinilai/);
+  const ketik = statusUjian(
+    { exams: { 1: 100 }, activity: { sessions: [{ topic: "Ujian Semester 1 performa: situasi baru", seconds: 90, mode: "tanpa-rekam", recorded: false }] } },
+    1,
+    "Refleksi panjang yang cukup untuk lulus ujian ini ya.",
+  );
+  assert.equal(ketik.performa, false);
+  assert.equal(ketik.lulus, false);
+  const penuh = statusUjian(
+    { exams: { 1: 75 }, activity: { sessions: [{ topic: "Ujian Semester 1 performa: situasi baru", seconds: 65, hasMedia: true }] } },
+    1,
+    "Refleksi panjang yang cukup untuk lulus ujian ini ya.",
+  );
+  assert.equal(penuh.lulus, true);
+  // Transkrip: kuis lulus tanpa performa/refleksi = belum bernilai.
+  const r = hitungBukti({
+    ...dasar,
+    days: [{ day: 1, done: true, bukti: { studied: true, quiz: "correct", spoke: "tried", video: "done", transfer: "done", transferNote: "refleksi misi nyata cukup panjang" } }],
+    sessions: [{ id: 1, topic: MK[0].jedaTopic, mode: "audio", seconds: 60, hasMedia: true }],
+    exams: { 1: 100 },
+  });
+  assert.equal(r.transkrip[0].nilai, null);
+  assert.ok(r.transkrip[0].kurang.some((k) => k.includes("belum dinilai penuh")));
+  console.log("ok 11 ujian kuis saja belum lulus; performa+refleksi baru lulus penuh");
+}
+
+// 12. Gerbang anak tangga: transfer warung (19) tanpa bukti orang
+//     aman tidak naik; sesudah bukti 8, naik. Misi tetap tercatat.
+{
+  const misi = (day) => ({
+    day, done: true,
+    bukti: { studied: true, quiz: "correct", spoke: "tried", video: "done", transfer: "done", transferNote: "Situasi nyata | kalimat | respons | hasil | diubah" },
+  });
+  const lompat = hitungBukti({ ...dasar, days: [misi(19)] });
+  assert.equal(lompat.transfer, 0, "warung tanpa anak tangga aman tidak boleh jadi klaim transfer");
+  const urut = hitungBukti({ ...dasar, days: [misi(8), misi(19)] });
+  assert.equal(urut.transfer, 2);
+  console.log("ok 12 transfer warung menunggu bukti orang aman");
+}
+
+// 13. Urutan tangga: tidak ada Misi Nyata sebelum pertemuan 8, dan
+//     misi nyata pertama orang aman (8, 13) sebelum warung (19).
+{
+  const misiNyata = LEVELS.filter((l) => l.kind === "Misi Nyata").map((l) => l.level);
+  assert.deepEqual(misiNyata, [8, 13, 19, 27, 33, 98]);
+  for (const l of LEVELS.slice(0, 13)) {
+    assert.ok(!/warung|orang asing/i.test(l.title), `pertemuan ${l.level} melompat: ${l.title}`);
+  }
+  console.log("ok 13 misi nyata berurutan orang aman -> warung -> orang asing");
+}
+
+// 14. Materi vs label menit jujur: median materi awal naik, label
+//     menit tidak lagi belasan untuk latihan 1 menit.
+{
+  const kata = (t) => t.trim().split(/\s+/).length;
+  const awal = LEVELS.slice(0, 27).map((l) => kata(l.lesson)).sort((a, b) => a - b);
+  const medianAwal = awal[Math.floor(awal.length / 2)];
+  assert.ok(medianAwal >= 40, `median materi pertemuan 1-27 harus >=40 kata, dapat ${medianAwal}`);
+  const menit = LEVELS.map((l) => l.minutes).sort((a, b) => a - b);
+  assert.ok(menit[Math.floor(menit.length / 2)] <= 8, "median label menit harus <=8");
+  assert.ok(Math.max(...menit) <= 28, "label menit maksimum harus <=28");
+  for (const l of LEVELS) {
+    if (l.kind === "Latihan" && l.targetSeconds <= 60) {
+      assert.ok(l.minutes <= 7, `pertemuan ${l.level} latihan 1 menit dilabeli ${l.minutes} menit`);
+    }
+  }
+  console.log(`ok 14 materi awal median ${medianAwal} kata, label menit median ${menit[Math.floor(menit.length / 2)]}`);
 }
 
 console.log("SEMUA UJI BUKTI LULUS");

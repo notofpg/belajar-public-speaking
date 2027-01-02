@@ -1,14 +1,17 @@
-// Layar Ujian Semester: intro singkat -> soal skenario satu per layar
-// (pendek, pas satu layar HP tanpa scroll, judul utuh, tanpa suara)
-// -> hasil. Lulus 70+ membuka semester berikutnya. Belum lulus:
-// ulasan terarah per mata kuliah + pembahasan soal yang terlewat,
-// boleh coba lagi kapan saja, tanpa hukuman dan tanpa skor turun
-// (yang disimpan skor terbaik).
+// Layar Ujian Semester CAMPURAN: intro -> soal transfer satu per
+// layar (tanpa suara) -> performa bicara terekam di menu Latihan ->
+// refleksi -> hasil. Klaim "lulus" hanya bila kuis 70+ DAN performa
+// terbukti DAN refleksi ada; tanpa bukti bicara statusnya belum
+// dinilai, bukan lulus. Belajar tidak dikunci: kuis 70+ saja membuka
+// semester berikutnya, performa/refleksi boleh menyusul dan diulang
+// tanpa batas. Ketik bukan bukti bicara, rekaman privat, AI bukan
+// hakim tunggal.
 import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, ChevronRight, GraduationCap, RotateCcw } from "lucide-react";
 import { api } from "./api";
-import { SKOR_LULUS, semesterInfo, skorUjian } from "./ujian";
+import { PERFORMA_UJIAN, REFLEKSI_UJIAN_MIN, SKOR_LULUS, kunciRefleksiUjian, semesterInfo, skorUjian, statusUjian, topikPerformaUjian } from "./ujian";
+import { RUBRIK_LATIHAN } from "./kurikulum-akademik";
 import { soalTransferUjian } from "./soal-transfer";
 import { CharacterAvatar, Mascot, SpeechBubble } from "./game-ui";
 import { playSound } from "./sound";
@@ -35,7 +38,7 @@ export function UjianSemester({
   const best = skorUjian(state, semester);
   const [phase, setPhase] = useState<"intro" | "soal" | "performa" | "hasil">("intro");
   const [refleksiUjian, setRefleksiUjian] = useState(() => {
-    try { return window.localStorage.getItem(`bicara-ujian-refleksi-${semester}`) ?? ""; } catch { return ""; }
+    try { return window.localStorage.getItem(kunciRefleksiUjian(semester)) ?? ""; } catch { return ""; }
   });
   const [idx, setIdx] = useState(0);
   const [pick, setPick] = useState<number | null>(null);
@@ -44,7 +47,14 @@ export function UjianSemester({
 
   const benar = answers.filter((a, i) => a === soal[i]?.correct).length;
   const skor = soal.length > 0 ? Math.round((benar / soal.length) * 100) : 0;
-  const lulus = skor >= SKOR_LULUS;
+  const kuisLulus = skor >= SKOR_LULUS;
+  // Status penuh membaca skor terbaik tersimpan + performa + refleksi.
+  const status = statusUjian(
+    { exams: { ...state.exams, [String(semester)]: Math.max(best, skor) }, activity: state.activity },
+    semester,
+    refleksiUjian,
+  );
+  const lulus = status.lulus;
 
   const save = useMutation({
     mutationFn: (score: number) => api.saveSemesterExam({ semester, score }),
@@ -108,23 +118,36 @@ export function UjianSemester({
         <div className="pop-in mt-3">
           <SpeechBubble character="bibo" mood="semangat" pose="bicara" avatarSize={60} name="Bibo · Ujian semester" className="text-left">
             <span className="text-[15.5px] leading-relaxed">
-              Ujian campuran: {soal.length} soal transfer situasi BARU dari {info.mataKuliah.map((m) => m.title).join(" dan ")}
-              {" "}(bukan soal yang sama dengan kuis pelajaran), lalu performa rekam singkat dan refleksi.
-              Tekniknya sudah diajarkan; situasinya baru, untuk membuktikan kamu bisa memakainya.
+              Ujian campuran tiga bagian: {soal.length} soal transfer situasi BARU dari {info.mataKuliah.map((m) => m.title).join(" dan ")},
+              lalu performa bicara terekam dan refleksi. Tekniknya sudah diajarkan; situasinya baru,
+              untuk membuktikan kamu bisa memakainya — bukan cuma memilih jawaban.
             </span>
           </SpeechBubble>
           <ul className="mt-3 space-y-1.5 rounded-2xl bg-[var(--surface-2)] px-3.5 py-3 text-[13.5px] leading-snug font-bold text-[var(--text)]">
-            <li>Lulus: skor {SKOR_LULUS} atau lebih{semester < 8 ? `, Semester ${semester + 1} terbuka` : ". Wisuda juga menunggu bukti rekaman dinilai dan misi nyata"}. </li>
-            <li>Belum lulus: dapat ulasan bagian yang perlu diulang, lalu boleh coba lagi. Tanpa hukuman.</li>
-            <li>Soal tanpa suara, pembahasan hanya sesudah menjawab. Skor terbaikmu yang disimpan{best > 0 ? ` (sekarang ${best})` : ""}.</li>
-            <li>Performa dan refleksi tidak mengunci kelulusan semester; keduanya bukti untuk transkrip dan Wisuda.</li>
+            <li>{status.kuisLulus ? "✓" : "○"} Kuis transfer skor {SKOR_LULUS}+{best > 0 ? ` (terbaikmu ${best})` : ""}. Soal tanpa suara, pembahasan sesudah menjawab.</li>
+            <li>{status.performa ? "✓" : "○"} Performa bicara terekam di menu Latihan{status.performa ? ` (${status.performaJumlah} percobaan, terbaik ${status.performaDetikTerbaik} detik)` : ""}. Ketik bukan bukti bicara; rekamanmu privat.</li>
+            <li>{status.refleksi ? "✓" : "○"} Refleksi tertulis singkat sesudah performa.</li>
+            <li><strong>Lulus</strong> hanya bila ketiganya ada. Tanpa bukti bicara statusnya <strong>belum dinilai</strong>, bukan lulus.</li>
+            <li>Belajar tidak dikunci: kuis {SKOR_LULUS}+ saja{semester < 8 ? ` membuka Semester ${semester + 1}` : " membuka jalan Wisuda"}, performa/refleksi boleh menyusul dan diulang tanpa batas, tanpa hukuman.</li>
           </ul>
           <button
             type="button"
             onClick={mulai}
             className="btn-3d sticky-action-safe mt-4 flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border-[#5b21b6] bg-[#7c3aed] px-5 py-3 text-base font-black tracking-wide text-white uppercase shadow-[0_6px_16px_rgba(43,51,80,0.18)]"
           >
-            <GraduationCap className="h-5 w-5" aria-hidden="true" /> Mulai Ujian
+            <GraduationCap className="h-5 w-5" aria-hidden="true" /> Mulai Bagian Kuis
+          </button>
+          {onPractice && !status.performa && (
+            <button
+              type="button"
+              onClick={() => onPractice(topikPerformaUjian(semester), PERFORMA_UJIAN[semester]?.detik ?? 120)}
+              className="btn-3d mt-2 flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 font-black text-white"
+            >
+              Rekam Performa Dulu di Menu Latihan
+            </button>
+          )}
+          <button type="button" onClick={() => setPhase("performa")} className="mt-1 w-full py-2 font-bold text-[var(--dim)] underline">
+            Lihat bagian performa &amp; refleksi
           </button>
           <button type="button" onClick={onBack} className="mt-1 w-full py-2 font-bold text-[var(--dim)] underline">
             Nanti saja, kembali ke peta
@@ -133,7 +156,6 @@ export function UjianSemester({
       </div>
     );
   }
-
   if (phase === "soal") {
     const s = soal[idx]!;
     const answered = pick !== null;
@@ -216,20 +238,41 @@ export function UjianSemester({
 
 
   if (phase === "performa") {
+    const performaInfo = PERFORMA_UJIAN[semester] ?? { prompt: "Bicara memakai teknik semester ini di situasi baru.", detik: 120 };
     return (
       <div className="w-full">
         {header}
         <div className="pop-in mt-3">
           <SpeechBubble character="laras" mood="senang" pose="bicara" avatarSize={52} name="Bu Laras · Performa & refleksi ujian" className="text-left">
-            Kuis transfer selesai. Sekarang bagian performa: rekam suara singkat memakai teknik semester ini di situasi baru, lalu tulis refleksinya. Boleh dilewati — kelulusan semester tidak dikunci oleh ini, tapi transkrip dan Wisuda membaca buktinya.
+            Bagian performa: {performaInfo.prompt} Rekam suaramu di menu Latihan (sekitar {Math.round(performaInfo.detik / 60)} menit, minimal 30 detik terbukti).
+            Boleh diulang tanpa batas, percobaan terbaik yang dibaca. Rekaman privat di perangkatmu dan tidak wajib dikirim ke AI.
           </SpeechBubble>
+          <ul className="mt-3 space-y-1.5 rounded-2xl bg-[var(--surface-2)] px-3.5 py-3 text-[13.5px] leading-snug font-bold text-[var(--text)]" aria-label="Status tiga bagian ujian">
+            <li>{status.kuisLulus ? "✓" : "○"} Kuis transfer {status.skor > 0 ? `skor terbaik ${status.skor}` : "belum dikerjakan"}</li>
+            <li>{status.performa ? "✓" : "○"} Performa terekam{status.performa ? ` — ${status.performaJumlah} percobaan, terbaik ${status.performaDetikTerbaik} detik` : " — belum ada. Tanpa ini status ujian belum dinilai, bukan lulus"}</li>
+            <li>{status.refleksi ? "✓" : "○"} Refleksi tertulis{status.refleksi ? "" : ` — minimal ${REFLEKSI_UJIAN_MIN} huruf`}</li>
+          </ul>
+          <details className="mt-3 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-3.5 py-2">
+            <summary className="min-h-[44px] cursor-pointer py-2 text-[14px] font-black text-[var(--text)]" aria-label="Rubrik performa ujian">
+              Rubrik performa — yang dilihat, bukan vonis tunggal
+            </summary>
+            <ul className="list-disc space-y-0.5 pb-2 pl-5 text-[13.5px] leading-snug font-semibold text-[var(--text)]">
+              {RUBRIK_LATIHAN.map((r) => (
+                <li key={r.id}><strong>{r.label}:</strong> {r.petunjuk}</li>
+              ))}
+            </ul>
+            <p className="pb-2 text-[12.5px] leading-snug font-semibold text-[var(--dim)]">
+              Nilai dirimu dengan rubrik ini, minta satu pendengar manusia bila bisa, atau pakai penilaian AI di menu Latihan sebagai pendapat tambahan.
+              AI bukan hakim tunggal dan bisa keliru; bukti rekaman + refleksimu yang utama. Ketik bukan bukti bicara.
+            </p>
+          </details>
           {onPractice && (
             <button
               type="button"
-              onClick={() => onPractice(`Ujian Semester ${semester} performa: situasi baru`, 120)}
+              onClick={() => onPractice(topikPerformaUjian(semester), performaInfo.detik)}
               className="btn-3d mt-3 flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 font-black text-white"
             >
-              Rekam Performa di Menu Latihan
+              {status.performa ? "Rekam Performa Lagi (Percobaan Terbaik)" : "Rekam Performa di Menu Latihan"}
             </button>
           )}
           <label htmlFor="refleksi-ujian" className="mt-4 block text-sm font-black text-[var(--text)]">
@@ -242,11 +285,16 @@ export function UjianSemester({
             rows={4}
             onChange={(e) => {
               setRefleksiUjian(e.target.value);
-              try { window.localStorage.setItem(`bicara-ujian-refleksi-${semester}`, e.target.value); } catch { /* abaikan */ }
+              try { window.localStorage.setItem(kunciRefleksiUjian(semester), e.target.value); } catch { /* abaikan */ }
             }}
             placeholder="Situasi barunya apa? Kalimat/teknik apa yang kamu pakai? Hasilnya? Yang akan kamu ubah?"
             className="mt-1.5 w-full rounded-xl border-2 border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-[var(--text)]"
           />
+          <p className="mt-1 text-[12.5px] font-bold text-[var(--dim)]" role="status">
+            {refleksiUjian.trim().length >= REFLEKSI_UJIAN_MIN
+              ? "Refleksi cukup. ✓"
+              : `Tulis ${Math.max(0, REFLEKSI_UJIAN_MIN - refleksiUjian.trim().length)} huruf lagi supaya refleksi tercatat.`}
+          </p>
           <button
             type="button"
             onClick={() => setPhase("hasil")}
@@ -255,7 +303,7 @@ export function UjianSemester({
             Lihat Hasil Ujian <ChevronRight className="h-5 w-5" aria-hidden="true" />
           </button>
           <button type="button" onClick={() => setPhase("hasil")} className="mt-1 w-full py-2 font-bold text-[var(--dim)] underline">
-            Lewati performa & refleksi — tanpa hukuman
+            Lewati performa &amp; refleksi — belajar lanjut tetap terbuka, status belum dinilai
           </button>
         </div>
       </div>
@@ -280,12 +328,21 @@ export function UjianSemester({
           <CharacterAvatar character="raka" mood={lulus ? "bangga" : "senang"} pose="tepuk" size={48} decorative />
         </div>
         <h2 className="font-display mt-2 text-[26px] leading-tight font-black text-[var(--text)]">
-          {lulus ? `Lulus! Skor ${skor}` : `Skor ${skor} — sedikit lagi`}
+          {lulus
+            ? `Lulus! Skor kuis ${status.skor}`
+            : kuisLulus || status.kuisLulus
+              ? "Kuis lulus — ujian belum dinilai penuh"
+              : `Skor kuis ${skor} — sedikit lagi`}
         </h2>
         <p className="mt-1 text-[14px] font-bold text-[var(--dim)]">
-          {benar} dari {soal.length} soal betul · lulus mulai {SKOR_LULUS}
-          {best > skor ? ` · skor terbaikmu tetap ${best}` : ""}
+          {answers.length > 0 ? `${benar} dari ${soal.length} soal betul · ` : ""}kuis lulus mulai {SKOR_LULUS}
+          {best > skor && answers.length > 0 ? ` · skor terbaikmu tetap ${best}` : ""}
         </p>
+        <ul className="mx-auto mt-3 max-w-sm space-y-1 rounded-2xl bg-[var(--surface-2)] px-3.5 py-3 text-left text-[13.5px] leading-snug font-bold text-[var(--text)]" aria-label="Status tiga bagian ujian">
+          <li>{status.kuisLulus ? "✓" : "○"} Kuis transfer{status.skor > 0 ? ` — skor terbaik ${status.skor}` : ""}</li>
+          <li>{status.performa ? "✓" : "○"} Performa bicara terekam{status.performa ? ` — terbaik ${status.performaDetikTerbaik} detik` : " — belum ada"}</li>
+          <li>{status.refleksi ? "✓" : "○"} Refleksi tertulis{status.refleksi ? "" : " — belum cukup"}</li>
+        </ul>
         <SpeechBubble
           character={lulus ? "laras" : "raka"}
           mood={lulus ? "bangga" : "senang"}
@@ -296,12 +353,14 @@ export function UjianSemester({
         >
           {lulus
             ? semester === 8
-              ? "Ujian akhir lulus — itu bukti paham yang kuat. Wisuda juga menunggu rekaman yang dinilai dan misi nyata plus refleksi di menu Latihan dan Profil."
-              : `Semester ${semester} tuntas dan ujiannya lulus. Semester ${semester + 1} terbuka di atas peta — naik satu tingkat lagi.`
-            : "Belum lulus bukan gagal. Baca ulasan di bawah, ulangi pertemuan yang ditunjuk, lalu coba lagi. Skor terbaikmu tidak akan turun."}
+              ? "Ujian akhir lulus penuh: kuis, performa terekam, dan refleksi. Wisuda juga menunggu bukti lintas mata kuliah dan portofolio di Profil."
+              : `Semester ${semester} lulus penuh: kuis, performa terekam, dan refleksi. Semester ${semester + 1} terbuka di atas peta — naik satu tingkat lagi.`
+            : status.kuisLulus
+              ? `Kuisnya lulus dan belajar berikutnya terbuka. Klaim lulus ujiannya menunggu: ${status.kurang.join(", ")}. Boleh menyusul kapan kamu siap, tanpa hukuman dan tanpa mengulang kuis.`
+              : "Belum lulus bukan gagal. Baca ulasan di bawah, ulangi pertemuan yang ditunjuk, lalu coba lagi. Skor terbaikmu tidak akan turun."}
         </SpeechBubble>
 
-        {!lulus && salahPerMk.length > 0 && (
+        {!status.kuisLulus && salahPerMk.length > 0 && (
           <div className="mx-auto mt-3 max-w-sm rounded-2xl border-2 border-[var(--amber)] bg-[var(--amber-soft)] px-3.5 py-3 text-left">
             <p className="font-display text-[15px] font-black text-[var(--text)]">Ulasan terarah untukmu</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13.5px] leading-snug font-semibold text-[var(--text)]">
@@ -313,7 +372,7 @@ export function UjianSemester({
             </ul>
           </div>
         )}
-        {!lulus && salah.length > 0 && (
+        {!status.kuisLulus && salah.length > 0 && (
           <div className="mx-auto mt-3 max-w-sm space-y-2 text-left">
             {salah.map(({ s }) => (
               <div key={s.q} className="rounded-2xl bg-[var(--surface-2)] px-3.5 py-2.5">
@@ -341,13 +400,15 @@ export function UjianSemester({
         )}
 
         <div className="mx-auto mt-4 max-w-sm space-y-2">
-          {lulus ? (
+          {status.kuisLulus ? (
             <button
               type="button"
               onClick={onLanjut}
               className="btn-3d sticky-action-safe flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 text-base font-black tracking-wide text-white uppercase shadow-[0_6px_16px_rgba(43,51,80,0.18)]"
             >
-              {semester === 8 ? "Lanjut ke Bukti Wisuda" : `Lanjut Semester ${semester + 1}`}
+              {lulus
+                ? semester === 8 ? "Lanjut ke Bukti Wisuda" : `Lanjut Semester ${semester + 1}`
+                : semester === 8 ? "Lanjut Belajar — Performa Menyusul" : `Lanjut Semester ${semester + 1} — Performa Menyusul`}
               <ChevronRight className="h-5 w-5" aria-hidden="true" />
             </button>
           ) : (
@@ -357,6 +418,15 @@ export function UjianSemester({
               className="btn-3d sticky-action-safe flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border-[#5b21b6] bg-[#7c3aed] px-5 py-3 text-base font-black tracking-wide text-white uppercase shadow-[0_6px_16px_rgba(43,51,80,0.18)]"
             >
               <RotateCcw className="h-5 w-5" aria-hidden="true" /> Coba Lagi
+            </button>
+          )}
+          {!lulus && (
+            <button
+              type="button"
+              onClick={() => setPhase("performa")}
+              className="btn-3d flex min-h-[50px] w-full items-center justify-center gap-2 rounded-2xl border-[var(--accent-strong)] bg-[var(--accent)] px-5 py-3 font-black text-white"
+            >
+              Lengkapi Performa &amp; Refleksi
             </button>
           )}
           <button type="button" onClick={onBack} className="w-full py-2 font-bold text-[var(--dim)] underline">

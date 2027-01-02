@@ -18,6 +18,10 @@
 //   bunyi prioritas tinggi (selesai level) mengunci bunyi lain sesaat,
 //   dan satu ketukan hanya menghasilkan satu bunyi (pointerdown yang
 //   dibatalkan bila jari bergerak untuk scroll).
+// - Bawaan MATI: suara hanya menyala bila pengguna sendiri pernah
+//   menyalakannya (pilihan lama "1" dihormati, "0" tetap mati, belum
+//   pernah memilih = mati). Saklarnya jelas di Pengaturan → Suara
+//   dan ikon speaker di atas layar.
 // - Hormati mode senyap sebisa mungkin: memakai Web Audio (bukan elemen
 //   <audio> yang bisa menembus mode senyap di sebagian HP), tidak pernah
 //   bunyi sendiri tanpa ketukan pengguna, konteks audio ditidurkan saat
@@ -39,9 +43,10 @@ const listeners = new Set<() => void>();
 export function isSoundEnabled(): boolean {
   if (enabledCache !== null) return enabledCache;
   try {
-    enabledCache = window.localStorage.getItem(STORAGE_KEY) !== "0";
+    // Bawaan mati; hanya pilihan eksplisit pengguna ("1") yang menyalakan.
+    enabledCache = window.localStorage.getItem(STORAGE_KEY) === "1";
   } catch {
-    enabledCache = true;
+    enabledCache = false;
   }
   return enabledCache;
 }
@@ -61,7 +66,7 @@ export function subscribeSoundEnabled(cb: () => void): () => void {
   listeners.add(cb);
   const onStorage = (e: StorageEvent) => {
     if (e.key === STORAGE_KEY) {
-      enabledCache = e.newValue !== "0";
+      enabledCache = e.newValue === "1";
       cb();
     }
   };

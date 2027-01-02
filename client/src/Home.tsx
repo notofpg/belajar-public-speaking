@@ -32,10 +32,12 @@ import {
   semesterInfo,
   semesterOfDay,
   skorUjian,
+  statusUjian,
   ujianLulus,
   ujianTerbuka,
 } from "./ujian";
 const UjianSemester = lazy(() => import("./UjianSemester").then((m) => ({ default: m.UjianSemester })));
+import { APP_VERSION } from "./version";
 import type { AppState, TabId } from "./types";
 
 export interface GoOpts {
@@ -257,7 +259,8 @@ export function Home({
   };
 
   const nodeUjian = (semester: number) => {
-    const lulus = ujianLulus(state, semester);
+    const status = statusUjian(state, semester);
+    const lulus = status.lulus;
     const terbuka = ujianTerbuka(state, semester);
     const isCurrent = langkah.kind === "ujian" && langkah.semester === semester;
     const skor = skorUjian(state, semester);
@@ -284,7 +287,9 @@ export function Home({
             isCurrent
               ? `Kamu di sini: Ujian Semester ${semester}. Ketuk untuk mulai ujian.`
               : lulus
-                ? `Ujian Semester ${semester} sudah lulus${skor > 0 ? `, skor terbaik ${skor}` : ""}. Ketuk untuk mengulang.`
+                ? `Ujian Semester ${semester} sudah lulus penuh${skor > 0 ? `, skor kuis ${skor}` : ""}. Ketuk untuk mengulang.`
+                : status.kuisLulus
+                  ? `Ujian Semester ${semester}: kuis lulus, performa belum dinilai. Ketuk untuk melengkapi performa dan refleksi.`
                 : terbuka
                   ? `Ujian Semester ${semester}. Ketuk untuk mulai ujian.`
                   : `Ujian Semester ${semester}, masih terkunci. Selesaikan pertemuan semester ini dulu.`
@@ -327,12 +332,12 @@ export function Home({
           </span>
           <span className={`line-clamp-2 w-full text-center text-[11px] leading-tight font-bold ${terbuka ? "text-[#7c3aed]" : "text-[var(--dim)]"}`}>
             {lulus
-              ? skor > 0
-                ? `Lulus · skor ${skor}`
-                : "Lulus"
-              : semester === 8
-                ? "Ujian akhir sebelum Wisuda"
-                : `Lulus membuka Semester ${semester + 1}`}
+              ? `Lulus · skor ${skor}`
+              : status.kuisLulus
+                ? "Kuis lulus · performa belum dinilai"
+                : semester === 8
+                  ? "Ujian campuran akhir sebelum Wisuda"
+                  : `Kuis ${SKOR_LULUS}+ membuka Semester ${semester + 1}`}
           </span>
         </button>
       </div>
@@ -430,7 +435,7 @@ export function Home({
         <div className="min-w-0">
           <h2 className="font-display text-[19px] leading-tight font-extrabold text-[var(--text)]">Peta Kuliah</h2>
           <p className="text-[13px] font-semibold text-[var(--dim)]">
-            Naik dari bawah ke atas · 8 semester · 13 mata kuliah · {doneCount}/100 pertemuan dipelajari · ketuk banner semester lain untuk membukanya
+            Naik dari bawah ke atas · 8 semester · 13 mata kuliah · 100 pertemuan · {APP_VERSION} · ketuk banner semester lain untuk membukanya
           </p>
         </div>
         {doneCount >= 8 && (

@@ -267,7 +267,7 @@ function Transkrip({ state }: { state: AppState }) {
   const mkById = new Map(MATA_KULIAH.map((mk) => [mk.id, mk]));
   return (
     <section aria-label="Transkrip Nilai Jurusan" className="mb-4">
-      <SectionTitle sub="Nilai hanya dari performa yang dinilai: ujian semester lulus + bukti paham (kuis benar) + rekaman jeda mata kuliah + misi nyata ber-refleksi. Kurang satu saja = belum bernilai.">
+      <SectionTitle sub="Nilai hanya dari performa yang dinilai: ujian campuran lulus penuh (kuis 70+ + performa terekam + refleksi) + bukti paham + rekaman jeda + misi nyata ber-refleksi. Tanpa rekaman bicara tidak ada nilai dan tidak ada IPK.">
         Transkrip Nilai Jurusan
       </SectionTitle>
       <div className="game-card p-3.5">

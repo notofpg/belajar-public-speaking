@@ -20,6 +20,7 @@ import { CHARACTERS, CharacterAvatar, MAIN_CAST, Mascot, QoriAvatar, SakaAvatar,
 const Learn = lazy(() => import("./Learn").then((m) => ({ default: m.Learn })));
 const ResetProgressCard = lazy(() => import("./More").then((m) => ({ default: m.ResetProgressCard })));
 const Progress = lazy(() => import("./Progress").then((m) => ({ default: m.Progress })));
+import { APP_VERSION_LABEL } from "./version";
 import type { AppState } from "./types";
 
 export type SayaView = "menu" | "progres" | "penilaian" | "pengaturan";
@@ -251,6 +252,9 @@ export function Saya({
 
       <p className="mt-5 text-center text-sm font-semibold text-[var(--dim)]">
         Belajar hariannya di menu <strong className="text-[var(--text)]">Belajar</strong> di bawah ya.
+      </p>
+      <p className="mt-2 text-center text-[12.5px] font-bold text-[var(--dim)]">
+        Belajar Public Speaking · {APP_VERSION_LABEL}
       </p>
     </div>
   );

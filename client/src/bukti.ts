@@ -29,8 +29,9 @@
 //   + penilaian awal = 20 + 100×2 = 220 XP, 0 bintang, tanpa IPK,
 //   tanpa Wisuda — meski semua ujian semester skor 100.
 // - Transkrip/IPK hanya mata kuliah yang punya SEMUA: ujian semester
-//   lulus (skor nyata ≥70), bukti paham di mata kuliah itu, rekaman
-//   jeda mata kuliah itu, dan ≥1 transfer. Selain itu "belum bernilai"
+//   lulus PENUH (kuis ≥70 + performa terekam + refleksi), bukti paham
+//   di mata kuliah itu, rekaman jeda mata kuliah itu, dan ≥1 transfer.
+//   Tanpa bukti bicara tidak ada nilai/IPK. Selain itu "belum bernilai"
 //   dan IPK belum ada (null) bila belum ada mata kuliah bernilai.
 // - Wisuda hanya bila SEMUA syarat bukti lintas mata kuliah
 //   terpenuhi (lihat wisudaSyarat): 100 pertemuan, 8 ujian lulus,
@@ -95,8 +96,12 @@ export interface InputBukti {
   sessions: SesiBukti[];
   evaluations: EvaluasiBukti[];
   missions: MisiBukti[];
-  /** Skor terbaik ujian per semester, kunci "1".."8". */
+  /** Skor terbaik kuis ujian per semester, kunci "1".."8". */
   exams: Record<string, number>;
+  /** Performa ujian terekam terbukti per semester (kunci "1".."8"). */
+  ujianPerforma?: Record<string, boolean>;
+  /** Refleksi ujian tertulis cukup per semester (kunci "1".."8"). */
+  ujianRefleksi?: Record<string, boolean>;
   mataKuliah: MataKuliahBukti[];
   /** Jumlah misi nyata yang ada (maks bintang transfer). */
   totalMisi: number;
@@ -248,22 +253,43 @@ export function hitungBukti(input: InputBukti): HasilBukti {
 
   // Transfer: misi nyata + refleksi tidak kosong, unik per misi,
   // ditambah misi pertemuan dengan refleksi terstruktur per mata kuliah.
+  // Gerbang anak tangga: transfer warung (19) hanya naik bila bukti
+  // anak tangga aman (8/13) ada; orang asing (27) menunggu aman/
+  // penjual; telepon (33) menunggu sebelumnya. Misi tetap tercatat,
+  // belajar tidak dikunci — klaim bintangnya yang menunggu urutan.
   const misiUnik = new Map<string, MisiBukti>();
   for (const m of input.missions) if (!misiUnik.has(m.key)) misiUnik.set(m.key, m);
   const transferMisi = [...misiUnik.values()].filter((m) => m.note.trim().length > 0).length;
+  const transferHari = (d: number) => {
+    const b = hariUnik.get(d)?.bukti;
+    return b?.transfer === "done" && (b.transferNote ?? "").trim().length >= 10;
+  };
+  const gerbangTransfer: Record<number, number[]> = {
+    19: [8, 13],
+    27: [8, 13, 19],
+    33: [8, 13, 19, 27],
+  };
   const transferMkSet = new Set<number>();
   for (const mk of input.mataKuliah) {
     for (let d = mk.from; d <= mk.to; d++) {
-      const b = hariUnik.get(d)?.bukti;
-      if (b?.transfer === "done" && (b.transferNote ?? "").trim().length >= 10) transferMkSet.add(mk.id);
+      if (!transferHari(d)) continue;
+      const butuh = gerbangTransfer[d];
+      if (butuh && !butuh.some((x) => transferHari(x))) continue;
+      transferMkSet.add(mk.id);
     }
   }
   const transfer = transferMisi + transferMkSet.size;
 
   // Bersuara: rekaman jeda terbukti, satu bintang per mata kuliah.
+  // Topik jeda urutan lama tetap terbaca sebagai bukti MK barunya.
+  const aliasJeda: Record<number, string[]> = {
+    3: ["Ruang Latihan KOM102: Beli kuota di warung"],
+    4: ["Ruang Latihan KOM201: Tanya arah lalu komplain sopan", "Ruang Latihan KOM202: Perkenalan 20 detik + cerita kecil"],
+  };
   const jedaMk = new Set<number>();
   for (const mk of input.mataKuliah) {
-    if (rekaman.some((s) => s.topic === mk.jedaTopic)) jedaMk.add(mk.id);
+    const topics = [mk.jedaTopic, ...(aliasJeda[mk.id] ?? [])];
+    if (rekaman.some((s) => topics.includes(s.topic))) jedaMk.add(mk.id);
   }
   const bintangBersuara = jedaMk.size;
   const bintangTransfer = Math.min(transfer, input.totalMisi);
@@ -292,7 +318,9 @@ export function hitungBukti(input: InputBukti): HasilBukti {
     const ujianSkor = input.exams[String(mk.semester)] ?? 0;
     const jedaRekam = jedaMk.has(mk.id);
     const kurang: string[] = [];
-    if (ujianSkor < SKOR_LULUS_BUKTI) kurang.push(`ujian Semester ${mk.semester} lulus (skor ${SKOR_LULUS_BUKTI}+)`);
+    if (ujianSkor < SKOR_LULUS_BUKTI) kurang.push(`kuis ujian Semester ${mk.semester} skor ${SKOR_LULUS_BUKTI}+`);
+    else if (!input.ujianPerforma?.[String(mk.semester)] || !input.ujianRefleksi?.[String(mk.semester)])
+      kurang.push(`ujian Semester ${mk.semester} belum dinilai penuh (performa terekam + refleksi)`);
     if (pahamMk < 1) kurang.push("bukti paham (kuis benar)");
     if (!jedaRekam) kurang.push("rekaman jeda mata kuliah");
     if (!transferMkSet.has(mk.id) && transferMisi < 1) kurang.push("transfer mata kuliah ini (misi nyata + refleksi)");
@@ -323,7 +351,10 @@ export function hitungBukti(input: InputBukti): HasilBukti {
       : null;
 
   const ujianSemuaLulus = [1, 2, 3, 4, 5, 6, 7, 8].every(
-    (s) => (input.exams[String(s)] ?? 0) >= SKOR_LULUS_BUKTI,
+    (s) =>
+      (input.exams[String(s)] ?? 0) >= SKOR_LULUS_BUKTI &&
+      input.ujianPerforma?.[String(s)] === true &&
+      input.ujianRefleksi?.[String(s)] === true,
   );
   const topikRekaman = (re: RegExp, minDetik = 0) =>
     rekaman.some((x) => re.test(x.topic) && x.seconds >= minDetik);
@@ -334,7 +365,7 @@ export function hitungBukti(input: InputBukti): HasilBukti {
   const portofolio = input.portofolio ?? { artefak: 0, proyekAkhir: false };
   const wisudaSyarat: SyaratWisuda[] = [
     { id: "pertemuan", label: `100 pertemuan dipelajari (${dipelajari}/100)`, done: dipelajari >= 100 },
-    { id: "ujian", label: "8 ujian semester lulus (skor nyata 70+)", done: ujianSemuaLulus },
+    { id: "ujian", label: "8 ujian semester lulus penuh (kuis 70+ + performa terekam + refleksi)", done: ujianSemuaLulus },
     { id: "paham", label: `Bintang paham dari kuis benar (${bintangPaham}/70)`, done: bintangPaham >= 70 },
     { id: "bersuara-mk", label: `Bukti bersuara di mata kuliah berbeda (${jedaMk.size}/10 dari 13)`, done: jedaMk.size >= 10 },
     { id: "transfer", label: `Transfer misi nyata + refleksi di konteks berbeda (${transfer}/4)`, done: transfer >= 4 },

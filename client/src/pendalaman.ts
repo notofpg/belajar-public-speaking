@@ -26,35 +26,35 @@ export const PENDALAMAN: Pendalaman[] = [
   {
     chapterId: 2,
     konsep: [
-      { nama: "Skrip transaksi", isi: "Urutan tetap yang dihafal sekali: sapa → sebut kebutuhan spesifik (apa, berapa, untuk siapa) → tanya harga → bayar → terima kasih. Otak yang hafal urutan tidak perlu mengarang di depan etalase." },
+      { nama: "Tangga pendengar", isi: "Sendiri → rekaman → satu orang aman → teman/keluarga → penjual dikenal → orang asing → kelompok → panggung. Naik satu anak tangga hanya bila yang sekarang terasa biasa. Melompat langsung ke warung bukan berani, itu resep membeku." },
+      { nama: "Satu orang aman & aturan masukan", isi: "Satu orang yang kamu percaya tidak akan mengejek, dengan aturan: satu pujian dulu, baru satu saran. Belum punya? Rekaman suara dan Guru AI adalah teman latihan pertama — anak tangga setara." },
+      { nama: "Mendengar aktif & parafrase", isi: "Hadir penuh, jangan menyiapkan jawaban di tengah, lalu parafrase isi dan rasanya: “Jadi maksudmu…”. Orang merasa didengar, percakapan hidup sendiri." },
+      { nama: "Pengungkapan diri bertahap", isi: "Cerita kecil bertukar sedikit demi sedikit membangun kedekatan. Dia cerita sedikit, kamu sedikit; pamer dan interogasi menjauhkan." },
+    ],
+    kesalahan: ["Menganggap latihan ke orang terdekat belum sungguhan, lalu memaksa diri ke orang asing.", "Merekam pesan suara belasan kali sampai tidak jadi kirim.", "Menyiapkan cerita balasan selagi orang masih bicara."],
+    latihanMingguan: "Dua pesan suara terkirim ke orang aman + satu obrolan nyata 3–5 menit dengan teman/keluarga. Catat pembuka dan pertanyaan terbuka yang berhasil.",
+  },
+  {
+    chapterId: 3,
+    konsep: [
+      { nama: "Skrip transaksi", isi: "Urutan tetap yang dihafal sekali: sapa → sebut kebutuhan spesifik (apa, berapa, untuk siapa) → tanya harga → bayar → terima kasih. Mulai dari penjual langganan; otak yang hafal urutan tidak perlu mengarang di depan etalase." },
       { nama: "Permintaan spesifik tanpa minta maaf berlebihan", isi: "Penelitian Heidi Grant: permintaan yang spesifik dan tanpa permintaan maaf berlapis jauh lebih sering dikabulkan. “Beli kuota 10 giga, nomornya…” mengalahkan “maaf, anu, kalau boleh…”." },
       { nama: "Rencana cadangan (if-then)", isi: "Siapkan kalimat berikutnya untuk stok kosong, harga kemahalan, dan kembalian kurang sebelum masuk. Panik datang dari tidak punya kalimat berikutnya, bukan dari kejadiannya." },
       { nama: "Komplain fakta, bukan tuduhan", isi: "Sebut yang diterima, sebut yang seharusnya, minta dicek. Nada ramah membuat penjual mau membantu, bukan membela diri." },
     ],
     kesalahan: ["Berdiri lama di depan etalase tanpa menyapa, berharap penjual menebak.", "Tidak menyiapkan nomor HP/uang kecil, lalu panik mencarinya.", "Langsung pergi tanpa pamit saat stok kosong, lalu merasa gagal seharian."],
-    latihanMingguan: "Tiga transaksi nyata minggu ini (warung, fotokopi, bengkel, apa pun). Satu di antaranya tanya harga dulu sebelum memutuskan.",
-  },
-  {
-    chapterId: 3,
-    konsep: [
-      { nama: "Asertif, bukan agresif/pasif", isi: "Asertif = menyampaikan kebutuhan dengan jelas sambil menghormati orang lain. Pasif memendam, agresif menyerang; asertif di tengah dan bisa dilatih kalimat demi kalimat." },
-      { nama: "Rumus bertanya", isi: "Permisi → satu pertanyaan jelas → dengarkan → ulangi intinya → terima kasih. Mengulangi inti memastikan kamu paham dan terlihat sopan." },
-      { nama: "Permintaan kecil & spesifik", isi: "“Jagakan tas 5 menit” mudah dikabulkan; “tolongin dong” membingungkan. Spesifik soal apa, kapan, berapa lama." },
-      { nama: "Menolak tanpa alasan panjang", isi: "Terima kasih → tolak jelas → alasan singkat bila perlu → selesai. Alasan panjang membuka tawar-menawar dan rasa bersalah." },
-    ],
-    kesalahan: ["Minta maaf lima kali sebelum bertanya, sehingga pertanyaan terdengar seperti beban.", "Bertanya sambil berjalan menjauh, lalu jawaban tidak terdengar.", "Komplain dengan marah; petugas membantu orang yang memudahkannya."],
-    latihanMingguan: "Dua pertanyaan nyata ke orang yang belum dikenal + satu penolakan sopan. Catat kalimat persis yang kamu pakai.",
+    latihanMingguan: "Tiga transaksi nyata minggu ini, mulai warung langganan (fotokopi, bengkel, apa pun). Satu di antaranya tanya harga dulu sebelum memutuskan.",
   },
   {
     chapterId: 4,
     konsep: [
-      { nama: "Mendengar aktif", isi: "Hadir penuh, jangan menyiapkan jawaban di tengah, lalu parafrase: “Jadi maksudmu…”. Orang merasa didengar, percakapan hidup sendiri." },
-      { nama: "Pertanyaan terbuka", isi: "Mulai dengan apa/bagaimana/ceritakan. Pertanyaan ya-tidak mematikan obrolan; pertanyaan terbuka mengundang cerita." },
-      { nama: "Pengamatan bersama", isi: "Pembuka teraman: tempat, acara, antrean, cuaca. Bukan pertanyaan pribadi, bukan pujian berlebihan." },
-      { nama: "Tukar-menukar cerita kecil", isi: "Dia cerita sedikit, kamu sedikit. Cerita kecil yang jujur mendekatkan; pamer dan interogasi menjauhkan." },
+      { nama: "Rumus bertanya ke orang asing", isi: "Permisi → satu pertanyaan jelas → dengarkan → ulangi intinya → terima kasih. Mengulangi inti memastikan kamu paham dan terlihat sopan. Orang umumnya senang ditanya dengan tulus." },
+      { nama: "Asertif, bukan agresif/pasif", isi: "Asertif = menyampaikan kebutuhan dengan jelas sambil menghormati orang lain. Permintaan kecil dan spesifik mudah dikabulkan; komplain fakta–dampak–permintaan didengar petugas." },
+      { nama: "Pertanyaan terbuka & pengamatan bersama", isi: "Pembuka teraman: tempat, acara, antrean, cuaca. Lalu mulai dengan apa/bagaimana/ceritakan; pertanyaan ya-tidak mematikan obrolan." },
+      { nama: "Perkenalan 20 detik", isi: "Nama, dari mana/kegiatan, satu hal ringan. Disiapkan sekali, dipakai seumur hidup — kenalan baru, wawancara, sampai showroom." },
     ],
-    kesalahan: ["Menyiapkan cerita balasan selagi orang masih bicara.", "Bertanya beruntun seperti wawancara kerja tanpa berbagi apa pun.", "Kabur tanpa penutup; orang mengingat akhir percakapan."],
-    latihanMingguan: "Satu obrolan 5 menit dengan orang baru/jarang diajak bicara. Target: dua pertanyaan terbuka dan satu cerita kecilmu.",
+    kesalahan: ["Minta maaf lima kali sebelum bertanya, sehingga pertanyaan terdengar seperti beban.", "Bertanya sambil berjalan menjauh, lalu jawaban tidak terdengar.", "Kabur tanpa penutup; orang mengingat akhir percakapan."],
+    latihanMingguan: "Dua pertanyaan nyata ke orang yang belum dikenal + satu obrolan ringan 3 menit. Catat kalimat persis yang kamu pakai.",
   },
   {
     chapterId: 5,
@@ -173,9 +173,9 @@ export interface Rubrik {
 
 export const RUBRIK_UJIAN: Record<number, Rubrik> = {
   1: { kriteria: ["Napas 3 putaran sebelum mulai", "Bicara 1 menit penuh, tempo pelan, akhir kata tuntas", "Jeda diam menggantikan “eee”"], standar: "Selesai 1 menit tanpa berhenti di tengah = lulus. Grogi boleh tetap ada.", catatan: "Yang dinilai keberanian bersuara, bukan kesempurnaan." },
-  2: { kriteria: ["Sapa + kalimat kebutuhan spesifik", "Tanya harga / dengarkan jawaban", "Bayar dan terima kasih, pamit sopan"], standar: "Satu transaksi nyata selesai sendiri = lulus, walau grogi.", catatan: "Stok kosong pun lulus bila kamu memakai rencana cadanganmu dengan sopan." },
-  3: { kriteria: ["Satu pertanyaan jelas ke orang asing", "Dengarkan dan ulangi intinya", "Terima kasih, tanpa minta maaf berlebihan"], standar: "Bertanya sungguhan ke 1 orang = lulus.", catatan: "Jawaban orang tidak dinilai; keberanian bertanyamu yang dinilai." },
-  4: { kriteria: ["Pembuka pengamatan bersama", "Minimal 2 pertanyaan terbuka", "Mendengar sampai selesai + cerita kecilmu", "Penutup sopan"], standar: "Ngobrol nyata ±5 menit = lulus.", catatan: "Canggung sesekali itu normal dan tidak mengurangi nilai." },
+  2: { kriteria: ["Pembuka pengamatan bersama ke teman/keluarga", "Minimal 1 pertanyaan terbuka + mendengar sampai selesai", "Parafrase atau cerita kecilmu", "Penutup sopan"], standar: "Ngobrol nyata 3–5 menit dengan orang terdekat selesai = lulus, walau canggung sesekali.", catatan: "Ini anak tangga aman sebelum warung. Belum punya orang aman? Rekaman simulasi + refleksi tercatat jujur, misi nyatanya menyusul kapan siap." },
+  3: { kriteria: ["Sapa + kalimat kebutuhan spesifik", "Tanya harga / dengarkan dan konfirmasi jawaban", "Bayar dan terima kasih, pamit sopan"], standar: "Satu transaksi nyata selesai sendiri = lulus, walau grogi. Mulai dari penjual langganan.", catatan: "Stok kosong pun lulus bila kamu memakai rencana cadanganmu dengan sopan." },
+  4: { kriteria: ["Satu pertanyaan jelas ke orang asing", "Dengarkan dan ulangi intinya", "Terima kasih, tanpa minta maaf berlebihan", "Obrolan ringan sebentar bila memungkinkan"], standar: "Bertanya sungguhan ke 1 orang baru = lulus; ngobrol adalah bonusnya.", catatan: "Jawaban orang tidak dinilai; keberanian bertanyamu yang dinilai." },
   5: { kriteria: ["Tiga baris persiapan tertulis", "Sapa, sebut nama, keperluan jelas", "Konfirmasi ulang hasil/waktu sebelum menutup"], standar: "Satu telepon nyata selesai = lulus.", catatan: "Kalau lawan bicara tidak mengangkat, pesan suara yang rapi tetap dihitung usaha ujian — ulangi besok." },
   6: { kriteria: ["Satu ide inti yang bisa disebut pendengar", "Pembuka mengait, maksimal 3 poin / cerita STAR", "Penutup satu ajakan konkret", "±3 menit, kartu poin saja"], standar: "Pendengar bisa menyebut pesan intimu = lulus.", catatan: "Lupa satu kalimat dan pulih dengan jeda itu keterampilan, bukan kegagalan." },
   7: { kriteria: ["Kesimpulan di kalimat pertama (BLUF)", "Bukti/data dengan arti dan tindakan", "Menjawab pertanyaan tanpa mengarang", "Tepat waktu 5–7 menit"], standar: "Pesan jelas + tepat waktu + tenang menjawab = lulus.", catatan: "Slide bagus tidak menyelamatkan pesan yang tidak jelas; sebaliknya pesan jelas menyelamatkan slide sederhana." },
@@ -202,22 +202,22 @@ export const KUIS_SKENARIO: Record<number, Skenario[]> = {
     ["Orang sering minta kamu mengulang kalimat. Perbaikan pertama?", "Buka mulut lebih lebar, tuntaskan akhir kata, tempo sedikit pelan.", "Berteriak lebih keras di setiap kalimat.", "Bicara lebih cepat sebelum mereka bosan.", "Kejelasan lahir dari artikulasi dan tempo, bukan volume."],
   ],
   2: [
-    ["Di warung, kamu mau beli kuota tapi mulai panik. Kalimat mana yang menyelesaikan transaksi?", "“Permisi Bu, beli kuota 10 giga ya. Nomornya 0812…”", "“Maaf Bu, anu, kalau boleh, saya… mungkin kuota…”", "Berdiri diam sampai ibu warung menebak kebutuhanmu.", "Permintaan spesifik tanpa minta maaf berlebihan jauh lebih mudah dikabulkan (Heidi Grant)."],
+    ["Kamu mau latihan bicara tapi belum berani ke orang asing. Anak tangga yang benar berikutnya?", "Satu orang aman: pesan suara atau cerita 1 menit ke orang yang kamu percaya.", "Langsung beli sesuatu di warung yang belum pernah kamu datangi.", "Menunggu sampai berani sendiri tanpa latihan ke siapa pun.", "Tangga pendengar: sendiri, rekaman, satu orang aman, teman/keluarga, baru penjual dan orang asing."],
+    ["Temanmu bercerita panjang soal harinya. Yang membuatmu disukai sebagai teman ngobrol?", "Dengarkan sampai selesai, lalu parafrase: “Jadi yang paling capek itu… Terus gimana?”", "Siapkan cerita balasan selagi dia bicara.", "Potong dengan cerita yang lebih hebat.", "Mendengar aktif dan parafrase membuat orang merasa dipahami; percakapan hidup sendiri."],
+    ["Pesan suaramu ke orang aman sudah direkam 8 kali dan belum terkirim. Yang benar?", "Rekam sekali, dengarkan sekali, kirim. Di bawah 1 menit: sapa, maksud, penutup.", "Rekam terus sampai tanpa satu pun kesalahan.", "Batalkan, tidak usah didengar orang lain selamanya.", "Sempurna bukan syarat pesan suara; terkirim adalah syaratnya."],
+    ["Kamu harus pergi di tengah obrolan seru dengan keluarga. Penutup yang baik?", "“Senang ngobrol. Aku duluan ya, ditunggu di rumah. Kapan-kapan lanjut lagi.”", "Kabur diam-diam saat dia menoleh.", "Bilang “sudah ya” lalu langsung berbalik.", "Orang mengingat akhir percakapan: rangkum senangnya, sebut alasan, harapan bertemu lagi."],
+  ],
+  3: [
+    ["Di warung langganan, kamu mau beli kuota tapi mulai panik. Kalimat mana yang menyelesaikan transaksi?", "“Permisi Bu, beli kuota 10 giga ya. Nomornya 0812…”", "“Maaf Bu, anu, kalau boleh, saya… mungkin kuota…”", "Berdiri diam sampai ibu warung menebak kebutuhanmu.", "Permintaan spesifik tanpa minta maaf berlebihan jauh lebih mudah dikabulkan (Heidi Grant)."],
     ["Penjual bilang stok yang kamu mau habis. Tindakan terlatih?", "“Oh habis ya. Yang mirip ada, Bu?” atau pamit sopan.", "Langsung pergi tanpa bilang apa-apa dan merasa gagal.", "Membeku di depan etalase sampai penjual pergi.", "Panik datang dari tidak punya kalimat berikutnya. Rencana cadangan adalah kalimat berikutnya itu."],
     ["Kembalianmu kurang Rp10.000. Cara bicara yang paling berhasil?", "“Bu, maaf, tadi uang saya lima puluh, kembaliannya dua puluh. Boleh dicek lagi?”", "“Bu, kembaliannya salah! Ibu gimana sih?”", "Diam saja, malu menanyakan uang sendiri.", "Komplain fakta tanpa tuduhan membuat penjual mau membantu, bukan membela diri."],
     ["Kamu tidak tahu harga barang dan malu bertanya. Pikiran yang benar?", "Tanya harga itu hak pembeli; penjual menjawabnya ratusan kali sehari.", "Bertanya harga membuatku terlihat miskin.", "Lebih baik langsung bayar berapa pun harganya.", "Penjual tidak menilai penanya harga. Bertanya sebelum memutuskan tanda pembeli pintar."],
   ],
-  3: [
-    ["Kamu tersesat dan harus tanya arah ke orang asing. Urutan yang benar?", "Permisi → satu pertanyaan jelas → dengarkan → ulangi intinya → terima kasih.", "Minta maaf lima kali dulu, baru bertanya sambil menjauh.", "Ikuti orang itu diam-diam berharap arahnya sama.", "Mengulangi inti memastikan kamu paham dan terlihat sopan."],
-    ["Teman mengajak pergi, kamu tidak bisa. Penolakan asertif?", "“Terima kasih sudah ngajak. Hari ini saya tidak bisa, ada urusan keluarga.”", "Alasan panjang 10 menit supaya dia tidak tersinggung.", "Iya saja, lalu tidak datang tanpa kabar.", "Alasan panjang membuka tawar-menawar. Jelas dan ramah itu cukup."],
-    ["Barang yang kamu beli kemarin rusak. Komplain yang didengar?", "Fakta → dampak untukmu → permintaan jelas, nada tenang.", "Marah-marah supaya petugas takut.", "Diam dan menanggung rugi sendiri.", "Petugas membantu orang yang memudahkannya: fakta, dampak, permintaan."],
-    ["Kamu butuh bantuan menjaga tas sebentar. Permintaan yang mudah dikabulkan?", "“Boleh minta tolong jagakan tas saya lima menit? Saya ke toilet sebentar.”", "“Tolongin dong…” tanpa menjelaskan apa dan berapa lama.", "Berharap orang di sebelah menebak kebutuhanmu.", "Permintaan kecil dan spesifik (apa, berapa lama) mudah dikabulkan."],
-  ],
   4: [
+    ["Kamu tersesat dan harus tanya arah ke orang asing. Urutan yang benar?", "Permisi → satu pertanyaan jelas → dengarkan → ulangi intinya → terima kasih.", "Minta maaf lima kali dulu, baru bertanya sambil menjauh.", "Ikuti orang itu diam-diam berharap arahnya sama.", "Mengulangi inti memastikan kamu paham dan terlihat sopan."],
     ["Di antrean, kamu mau membuka obrolan dengan orang sebelah. Pembuka teraman?", "Pengamatan bersama: “Rame juga ya hari ini. Sering ke sini, Kak?”", "“Gaji Kakak berapa?”", "Pujian berlebihan tentang penampilannya.", "Tempat/acara/antrean adalah pembuka aman; pertanyaan pribadi bukan."],
-    ["Lawan bicara bercerita panjang. Yang membuatmu disukai sebagai teman ngobrol?", "Dengarkan sampai selesai, lalu “Oh ya? Terus gimana?”", "Siapkan cerita balasan selagi dia bicara.", "Potong dengan cerita yang lebih hebat.", "Mendengar aktif menjaga percakapan hidup; orang suka pendengar yang hadir penuh."],
-    ["Obrolanmu selalu mati setelah dua kalimat. Perbaikan utamanya?", "Ganti pertanyaan ya/tidak jadi pertanyaan terbuka: “Gimana ceritanya bisa…?”", "Bertanya lebih banyak, lebih cepat, beruntun.", "Bicara tentang diri sendiri lebih lama.", "Pertanyaan terbuka mengundang cerita; ya/tidak mematikan obrolan."],
-    ["Kamu harus pergi di tengah obrolan yang menyenangkan. Penutup yang baik?", "“Senang ngobrol, Kak. Saya duluan ya. Sampai ketemu lagi.”", "Kabur diam-diam saat dia menoleh.", "Bilang “sudah ya” lalu langsung berbalik.", "Orang mengingat akhir percakapan: rangkum senangnya, sebut alasan, harapan bertemu lagi."],
+    ["Barang yang kamu beli kemarin rusak. Komplain yang didengar?", "Fakta → dampak untukmu → permintaan jelas, nada tenang.", "Marah-marah supaya petugas takut.", "Diam dan menanggung rugi sendiri.", "Petugas membantu orang yang memudahkannya: fakta, dampak, permintaan."],
+    ["Obrolanmu dengan orang baru selalu mati setelah dua kalimat. Perbaikan utamanya?", "Ganti pertanyaan ya/tidak jadi pertanyaan terbuka: “Gimana ceritanya bisa…?”", "Bertanya lebih banyak, lebih cepat, beruntun.", "Bicara tentang diri sendiri lebih lama.", "Pertanyaan terbuka mengundang cerita; ya/tidak mematikan obrolan."],
   ],
   5: [
     ["Kamu harus menelepon bengkel yang belum dikenal. Persiapan yang benar?", "Tulis 3 baris: siapa kamu, keperluan, yang kamu butuhkan.", "Telepon saja, nanti juga kepikiran di tengah.", "Hafalkan naskah 2 halaman kata per kata.", "Tanpa wajah, struktur 3 baris adalah peganganmu."],
@@ -283,4 +283,3 @@ export function kuisSkenario(chapterId: number, day: number, chapterFrom: number
   const options = pool.map((_, i) => pool[(i + shift) % 3]!);
   return { q, options, correct: options.indexOf(benar), why: `Pembahasan: ${why}` };
 }
-
